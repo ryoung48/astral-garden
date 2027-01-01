@@ -1,6 +1,7 @@
 import { expect, test } from "vitest"
 import { ATMOSPHERE } from "@/model/atmosphere"
 import { PLANET } from "@/model/planet"
+import { RINGS } from "@/model/rings"
 import { SEARCH } from "@/model/search"
 import { FACETS } from "@/model/search/facets"
 import { SPECTRUM } from "@/model/star/spectrum"
@@ -59,6 +60,15 @@ test("a count tells how many systems a filter would leave", () => {
 		expect([label, counts[idOf(label)]]).toEqual([label, search("Moon", "K orange", label).systems.length])
 	}
 	expect(counts[idOf("Black hole")]).toBe(search("Moon", "Black hole").systems.length)
+})
+
+test("ring filters find each kind of ring, or both", () => {
+	const minor = matching((ref) => ENTITIES.ringsOf(ref)?.tier === RINGS.MINOR)
+	const any = matching((ref) => ENTITIES.ringsOf(ref) !== null)
+	expect(minor.length).toBeGreaterThan(0)
+	expect(any.length).toBeGreaterThan(minor.length)
+	expect(sorted(search("Minor rings").systems)).toEqual(minor)
+	expect(sorted(search("Minor rings", "Complex rings").systems)).toEqual(any)
 })
 
 test("oversized moons are at least 40% as wide as their planet", () => {

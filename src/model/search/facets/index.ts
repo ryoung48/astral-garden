@@ -7,6 +7,7 @@ import { PASTA } from "@/model/pasta"
 import type { Word } from "@/model/pasta/types"
 import { PLANET } from "@/model/planet"
 import type { PlanetType } from "@/model/planet/types"
+import { RINGS } from "@/model/rings"
 import type { Choice, Facet, FindParams, Option, PickParams, Placement, WriteParams } from "@/model/search/facets/types"
 import { SEISMOLOGY } from "@/model/seismology"
 import { STAR } from "@/model/star"
@@ -234,6 +235,15 @@ const FACETS_LIST: Facet[] = [
 			{ label: "Oversized moon", note: "A moon at least 40% as wide as its planet. Ours is 27%.", words: "twin large big double planet" },
 		],
 		bits: solid(_featureBits),
+	},
+	{
+		title: "Rings",
+		about: "world",
+		choices: RINGS.TIERS.slice(RINGS.MINOR).map((tier) => ({ label: `${TEXT.capitalize(tier)} rings`, words: tier === "complex" ? "major saturn" : "ringed" })),
+		bits: solid((ref) => {
+			const rings = ENTITIES.ringsOf(ref)
+			return rings ? 1 << (rings.tier - RINGS.MINOR) : NOTHING
+		}),
 	},
 	{
 		title: "Body",

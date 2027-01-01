@@ -93,15 +93,19 @@ function worldOf(ref: EntityRef): World {
 	}
 }
 
-function listed({ system, entity }: EntityRef): number[] {
-	const below = [...trojansOf({ system, entity }), ...childrenOf({ system, entity })]
-	return [entity, ...below.flatMap((other) => listed({ system, entity: other }))]
+function below(ref: EntityRef): number[] {
+	return [...trojansOf(ref), ...childrenOf(ref)]
 }
 
-function depth(ref: EntityRef): number {
-	if (ref.entity === STAR.PRIMARY) return 0
-	const host = trojanHost(ref)
-	return 1 + depth({ system: ref.system, entity: host === NONE ? hostOf(ref) : host })
+function listed({ system, entity }: EntityRef): number[] {
+	return [entity, ...below({ system, entity }).flatMap((other) => listed({ system, entity: other }))]
+}
+
+function above(ref: EntityRef): number[] {
+	if (ref.entity === STAR.PRIMARY) return []
+	const trojan = trojanHost(ref)
+	const host = trojan === NONE ? hostOf(ref) : trojan
+	return [...above({ system: ref.system, entity: host }), host]
 }
 
 function _letter(star: number): string {
@@ -169,8 +173,9 @@ export const ENTITIES = {
 	trojansOf,
 	hostOf,
 	childrenOf,
+	below,
+	above,
 	listed,
-	depth,
 	centerName,
 	name,
 	designation,

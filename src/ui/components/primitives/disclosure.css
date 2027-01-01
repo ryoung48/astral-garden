@@ -1,0 +1,27 @@
+.disclosure {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: var(--size-disclosure);
+	height: var(--size-line);
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius-control);
+	background: transparent;
+	color: var(--color-muted);
+	cursor: pointer;
+	transition: background var(--duration-quick);
+}
+
+.disclosure:hover {
+	background: var(--color-hover);
+	color: var(--color-ink);
+}
+
+.disclosure .icon {
+	transition: transform var(--duration-quick);
+}
+
+.disclosure[aria-expanded="true"] .icon {
+	transform: rotate(90deg);
+}

@@ -83,3 +83,15 @@ test("every star is labeled when the whole system is in view", () => {
 	}
 	expect(missing).toBe(0)
 })
+
+test("every body in the list sits under the rows that reveal it", () => {
+	let broken = 0
+	for (const system of systems) {
+		for (const entity of ENTITIES.listed({ system, entity: 0 })) {
+			const above = ENTITIES.above({ system, entity })
+			if (above.length > 0 && !ENTITIES.below({ system, entity: above.at(-1)! }).includes(entity)) broken++
+			if (ENTITIES.isMoon({ system, entity }) && above.at(-1) !== ENTITIES.hostOf({ system, entity })) broken++
+		}
+	}
+	expect(broken).toBe(0)
+})

@@ -24,6 +24,7 @@ export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index,
 	const layout = useMemo(() => LAYOUT.build({ system, index }), [system, index])
 	const [selected, setSelected] = useState(0)
 	const [tab, setTab] = useState<InspectorTab>("details")
+	const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set(Array.from({ length: system.stars.count }, (_, star) => star)))
 	const view = useCamera(layout)
 	const surfaces = useSurfaces({ system, layout, selected })
 	const rocks = useRocks()
@@ -38,7 +39,10 @@ export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index,
 	const pick = (entity: number) => {
 		setSelected(entity)
 		setTab("details")
+		setOpen((shown) => new Set([...shown, ...ENTITIES.above({ system, entity })]))
 	}
+	const toggle = (entity: number) =>
+		setOpen((shown) => (shown.has(entity) ? new Set([...shown].filter((other) => other !== entity)) : new Set([...shown, entity])))
 	const inspect = (entity: number) => {
 		setSelected(entity)
 		if (ENTITIES.isBelt({ system, entity })) view.reset()
@@ -65,6 +69,8 @@ export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index,
 					tab={tab}
 					onTab={setTab}
 					onSelect={inspect}
+					open={open}
+					onToggle={toggle}
 				/>
 			}
 			status="Click a body for details, double-click to zoom in"

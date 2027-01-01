@@ -96,6 +96,20 @@
 	scrollbar-width: thin;
 }
 
+.system-bodies > li {
+	display: flex;
+}
+
+.system-bodies .row {
+	flex: 1;
+	min-width: 0;
+	padding: 0 var(--space-2);
+}
+
+.system-bodies .row:first-child {
+	margin-left: var(--size-disclosure);
+}
+
 .row-body {
 	grid-template-columns: auto minmax(0, 1fr);
 }

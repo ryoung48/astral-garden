@@ -54,6 +54,10 @@ function sharedHost(ref: EntityRef): number {
 	return host === NONE ? NONE : ref.system.stars.count + host
 }
 
+function isTrojan(ref: EntityRef): boolean {
+	return _isBody(ref) && ref.system.bodies.trojanAngle[bodyOf(ref)] !== 0
+}
+
 function hostOf(ref: EntityRef): number {
 	if (isStar(ref)) return ref.system.stars.parent[ref.entity]!
 	if (isMoon(ref)) return ref.system.stars.count + ref.system.moons.body[moonOf(ref)]!
@@ -220,6 +224,7 @@ export const ENTITIES = {
 	ringsOf,
 	beltOf,
 	sharedHost,
+	isTrojan,
 	sharersOf,
 	hostOf,
 	childrenOf,

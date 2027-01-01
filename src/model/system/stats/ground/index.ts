@@ -6,6 +6,7 @@ import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
 import type { PiecesParams, QuakesParams, RaiserParams, ShapeParams, TidesParams } from "@/model/system/stats/ground/types"
 import { SURVEY } from "@/model/system/survey"
+import { STAT } from "@/shared/stat"
 import type { Stat, StatInput } from "@/shared/stat/types"
 import { TEXT } from "@/shared/text"
 import { UNITS } from "@/shared/units"
@@ -107,11 +108,15 @@ function _crust({ ref, quakes: { stress, regime, crust } }: QuakesParams): Stat[
 	]
 }
 
-function of(ref: EntityRef): Stat[] {
+function surface(ref: EntityRef): Stat[] {
 	const { worlds, row } = ENTITIES.rowOf(ref)
-	if (worlds.kind[row] === PLANET.JOVIAN) return []
-	const quaking = { ref, quakes: SURVEY.quakes(ref) }
-	return [...(worlds.liquid[row] === MAKEUP.MOLTEN ? [] : [_continentality(ref)]), _activity(quaking), ..._crust(quaking)]
+	return worlds.kind[row] === PLANET.JOVIAN || worlds.liquid[row] === MAKEUP.MOLTEN ? [] : [_continentality(ref)]
 }
 
-export const GROUND_STATS = { of }
+function interior(ref: EntityRef): Stat[] {
+	if (ENTITIES.worldOf(ref).kind === PLANET.JOVIAN) return []
+	const quaking = { ref, quakes: SURVEY.quakes(ref) }
+	return [STAT.fold({ stat: _activity(quaking), related: _crust(quaking) })]
+}
+
+export const GROUND_STATS = { surface, interior }

@@ -71,6 +71,15 @@
 	font: var(--weight-strong) var(--text-reading) / var(--leading-tight) var(--font-display);
 }
 
+.system-identity button {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: help;
+}
+
 .system-stats {
 	min-height: 0;
 	overflow-y: auto;

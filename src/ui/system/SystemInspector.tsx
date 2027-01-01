@@ -10,6 +10,7 @@ import { Tabs } from "@/ui/components/composites/Tabs"
 import { Disclosure } from "@/ui/components/primitives/Disclosure"
 import { Row } from "@/ui/components/primitives/Row"
 import { Swatch } from "@/ui/components/primitives/Swatch"
+import { Tooltip } from "@/ui/components/primitives/Tooltip"
 import { SYSTEM_PAINT } from "@/ui/system/paint"
 import type { InspectorTab, SceneProps } from "@/ui/system/types"
 
@@ -99,13 +100,17 @@ export const SystemInspector: React.FC<SystemInspectorProps> = ({
 			<div className="system-identity">
 				<canvas ref={portrait} width={PORTRAIT_PIXELS} height={PORTRAIT_PIXELS} />
 				<div>
-					<h2>{title}</h2>
+					<h2>
+						<Tooltip stat={{ inputs: [{ label: catalog.label, value: catalog.value }, ...catalog.inputs] }} side="beside">
+							<button type="button">{title}</button>
+						</Tooltip>
+					</h2>
 					<small>{SYSTEM_STATS.kind({ system, entity: selected })}</small>
 				</div>
 			</div>
 			{tab === "details" ? (
 				<div className="system-stats">
-					{[catalog, ...SYSTEM_STATS.entity({ system, entity: selected })].map((stat) => (
+					{SYSTEM_STATS.entity({ system, entity: selected }).map((stat) => (
 						<StatReadout key={stat.label} stat={stat} side="beside" />
 					))}
 				</div>

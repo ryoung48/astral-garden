@@ -2,6 +2,7 @@ import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
 import type { DayParams } from "@/model/system/stats/spin/types"
 import { TIDES } from "@/model/tides"
+import { STAT } from "@/shared/stat"
 import type { Stat } from "@/shared/stat/types"
 import { TEXT } from "@/shared/text"
 import { UNITS } from "@/shared/units"
@@ -49,7 +50,7 @@ function _lock(ref: EntityRef): Stat {
 	}
 }
 
-function of(ref: EntityRef): Stat[] {
+function of(ref: EntityRef): Stat {
 	const { worlds, row } = ENTITIES.rowOf(ref)
 	const { bodies, moons } = ref.system
 	const years = bodies.years[ENTITIES.isMoon(ref) ? moons.body[row]! : row]!
@@ -58,19 +59,21 @@ function of(ref: EntityRef): Stat[] {
 	const year = years * UNITS.DAYS_PER_YEAR * UNITS.HOURS_PER_DAY
 	const sunrise = worlds.lock[row] === TIDES.STAR ? Number.POSITIVE_INFINITY : _sunrise({ day, tilt, year })
 	const direction = { label: "Direction", value: tilt > RETROGRADE_DEGREES ? "Retrograde" : "Prograde" }
-	return [
-		{
+	return STAT.fold({
+		stat: {
 			label: "Day",
 			value: sunrise === Number.POSITIVE_INFINITY ? "Never ends" : UNITS.hours(sunrise),
 			inputs: [{ label: "One full turn", value: UNITS.hours(day) }, { label: "Year", value: UNITS.years(years) }, direction],
 		},
-		_lock(ref),
-		{
-			label: "Axial tilt",
-			value: UNITS.degrees(tilt),
-			inputs: [direction, { label: "Earth", value: UNITS.degrees(23.4) }],
-		},
-	]
+		related: [
+			{
+				label: "Axial tilt",
+				value: UNITS.degrees(tilt),
+				inputs: [direction, { label: "Earth", value: UNITS.degrees(23.4) }],
+			},
+			_lock(ref),
+		],
+	})
 }
 
 export const SPIN_STATS = { of }

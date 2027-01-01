@@ -10,6 +10,33 @@
 	pointer-events: none;
 }
 
+.tooltip-wide {
+	columns: 2;
+	column-gap: var(--space-4);
+	width: min(var(--size-tooltip-wide), 100vw - 2 * var(--space-2));
+	padding-bottom: 0;
+}
+
+.tooltip-wide > section {
+	padding-bottom: var(--space-3);
+	break-inside: avoid;
+}
+
+.tooltip h3 {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space-3);
+	margin: 0;
+	padding-bottom: calc(var(--space-1) / 2);
+	font: var(--weight-medium) var(--text-body) / var(--leading-tight) var(--font-sans);
+}
+
+.tooltip h3 > strong {
+	font-family: var(--font-display);
+	font-weight: var(--weight-medium);
+	text-align: right;
+}
+
 .tooltip p {
 	padding-bottom: var(--space-2);
 }

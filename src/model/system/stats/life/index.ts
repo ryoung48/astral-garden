@@ -72,7 +72,7 @@ function _habitability(ref: EntityRef): Stat {
 }
 
 function of(ref: EntityRef): Stat[] {
-	return [_life(ref), _habitability(ref)]
+	return [_habitability(ref), _life(ref)]
 }
 
 export const LIFE_STATS = { of }

@@ -7,7 +7,8 @@ import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
-import type { AirParams, ConditionRow, TemperatureParams } from "@/model/system/stats/conditions/types"
+import type { AirParams, ConditionRow, ConditionStats, TemperatureParams } from "@/model/system/stats/conditions/types"
+import { STAT } from "@/shared/stat"
 import type { Stat } from "@/shared/stat/types"
 import { TEXT } from "@/shared/text"
 import { UNITS } from "@/shared/units"
@@ -57,7 +58,7 @@ function _temperature({ worlds, row, warmth, eccentricity }: TemperatureParams):
 	}
 }
 
-function _air({ worlds, row, warmth, age }: AirParams): Stat[] {
+function _air({ worlds, row, warmth, age }: AirParams): Stat {
 	const pressure = worlds.pressure[row]!
 	const thickness = { label: "Thickness", value: TEXT.capitalize(ATMOSPHERE.THICKNESSES[worlds.thickness[row]!]!) }
 	const kind = TEXT.capitalize(ATMOSPHERE.AIRS[worlds.air[row]!]!)
@@ -84,8 +85,8 @@ function _air({ worlds, row, warmth, age }: AirParams): Stat[] {
 	const hazards = ATMOSPHERE.hazardNames(GASES.hazardsIn({ ...dangers, hazards: worlds.hazards[row]! }))
 	const named = (found: number[]) => found.map((gas) => GASES.FORMULAS[gas]).join(", ")
 	const gases = GASES.ranked(shares).filter((gas) => shares[gas]! >= LEAST_SHARE)
-	return [
-		{
+	return STAT.fold({
+		stat: {
 			label: "Air",
 			value:
 				gases
@@ -95,7 +96,6 @@ function _air({ worlds, row, warmth, age }: AirParams): Stat[] {
 					.join(", ") || "None",
 			inputs: [
 				...gases.map((gas) => ({ label: TEXT.capitalize(GASES.NAMES[gas]!), value: `${TEXT.figure(shares[gas]! * 100)}%` })),
-				{ label: "Type", value: kind },
 				{ label: "Made of", value: TEXT.capitalize(PLANET.MATERIALS[worlds.material[row]!]!) },
 				{ label: "Escape speed", value: UNITS.kilometersPerSecond(GASES.escapeSpeed(bulk)) },
 				{ label: "Bare-rock warmth", value: UNITS.celsius(warmth) },
@@ -107,23 +107,25 @@ function _air({ worlds, row, warmth, age }: AirParams): Stat[] {
 				{ label: "System age", value: UNITS.billionYears(age) },
 			],
 		},
-		{
-			label: "Air type",
-			value: kind,
-			inputs: [
-				thickness,
-				...(worlds.oddity[row] ? [{ label: "Oddity", value: TEXT.capitalize(ATMOSPHERE.ODDITIES[worlds.oddity[row]!]!) }] : []),
-				{ label: "Hazards", value: hazards.length > 0 ? TEXT.capitalize(hazards.join(", ")) : "None" },
-				...(dangers.toxic.length > 0 ? [{ label: "Toxic gases", value: named(dangers.toxic) }] : []),
-				...(dangers.flammable.length > 0 ? [{ label: "Burns with oxygen", value: named(dangers.flammable) }] : []),
-			],
-		},
-		{
-			label: "Pressure",
-			value: UNITS.bar(pressure),
-			inputs: [{ label: "Air type", value: kind }, thickness, { label: "Earth", value: UNITS.bar(1) }],
-		},
-	]
+		related: [
+			{
+				label: "Air type",
+				value: kind,
+				inputs: [
+					thickness,
+					...(worlds.oddity[row] ? [{ label: "Oddity", value: TEXT.capitalize(ATMOSPHERE.ODDITIES[worlds.oddity[row]!]!) }] : []),
+					{ label: "Hazards", value: hazards.length > 0 ? TEXT.capitalize(hazards.join(", ")) : "None" },
+					...(dangers.toxic.length > 0 ? [{ label: "Toxic gases", value: named(dangers.toxic) }] : []),
+					...(dangers.flammable.length > 0 ? [{ label: "Burns with oxygen", value: named(dangers.flammable) }] : []),
+				],
+			},
+			{
+				label: "Pressure",
+				value: UNITS.bar(pressure),
+				inputs: [{ label: "Air type", value: kind }, thickness, { label: "Earth", value: UNITS.bar(1) }],
+			},
+		],
+	})
 }
 
 function _water({ worlds, row }: ConditionRow): Stat {
@@ -151,11 +153,15 @@ function _water({ worlds, row }: ConditionRow): Stat {
 	}
 }
 
-function of(ref: EntityRef): Stat[] {
+function of(ref: EntityRef): ConditionStats {
 	const at = ENTITIES.rowOf(ref)
 	const sun = ENTITIES.sunOf(ref)
 	const warmth = ORBIT.kelvin(sun)
-	return [_temperature({ ...at, warmth, eccentricity: sun.eccentricity }), ..._air({ ...at, warmth, age: sun.age }), _water(at)]
+	return {
+		temperature: _temperature({ ...at, warmth, eccentricity: sun.eccentricity }),
+		air: _air({ ...at, warmth, age: sun.age }),
+		water: _water(at),
+	}
 }
 
 export const CONDITION_STATS = { of }

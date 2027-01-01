@@ -1,6 +1,6 @@
 import React, { useId, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import type { Stat } from "@/shared/stat/types"
+import type { Stat, StatInput } from "@/shared/stat/types"
 import "./tooltip.css"
 
 type Anchor = {
@@ -14,14 +14,30 @@ type Anchor = {
 type Side = "below" | "beside"
 
 type TooltipProps = {
-	stat: Pick<Stat, "inputs" | "note">
+	stat: Pick<Stat, "inputs" | "note" | "related">
 	side: Side
 	children: React.ReactElement<Anchor>
 }
 
 const GAP_PX = 8
 
-const Bubble: React.FC<{ id: string; anchor: Element; side: Side; stat: TooltipProps["stat"] }> = ({ id, anchor, side, stat: { inputs, note } }) => {
+const Inputs: React.FC<{ inputs: StatInput[] }> = ({ inputs }) => (
+	<dl>
+		{inputs.map(({ label, value }) => (
+			<div key={label}>
+				<dt>{label}</dt>
+				<dd>{value}</dd>
+			</div>
+		))}
+	</dl>
+)
+
+const Bubble: React.FC<{ id: string; anchor: Element; side: Side; stat: TooltipProps["stat"] }> = ({
+	id,
+	anchor,
+	side,
+	stat: { inputs, note, related = [] },
+}) => {
 	const bubble = useRef<HTMLDivElement>(null)
 	useLayoutEffect(() => {
 		const { style, offsetWidth, offsetHeight } = bubble.current!
@@ -35,16 +51,21 @@ const Bubble: React.FC<{ id: string; anchor: Element; side: Side; stat: TooltipP
 		style.top = `${Math.max(GAP_PX, top)}px`
 	})
 	return createPortal(
-		<div role="tooltip" id={id} ref={bubble} className="tooltip">
-			{note && <p>{note}</p>}
-			<dl>
-				{inputs.map((input) => (
-					<div key={input.label}>
-						<dt>{input.label}</dt>
-						<dd>{input.value}</dd>
-					</div>
-				))}
-			</dl>
+		<div role="tooltip" id={id} ref={bubble} className={related.length > 0 ? "tooltip tooltip-wide" : "tooltip"}>
+			<section>
+				{note && <p>{note}</p>}
+				<Inputs inputs={inputs} />
+			</section>
+			{related.map((stat) => (
+				<section key={stat.label}>
+					<h3>
+						<span>{stat.label}</span>
+						<strong>{stat.value}</strong>
+					</h3>
+					{stat.note && <p>{stat.note}</p>}
+					<Inputs inputs={stat.inputs} />
+				</section>
+			))}
 		</div>,
 		document.body,
 	)

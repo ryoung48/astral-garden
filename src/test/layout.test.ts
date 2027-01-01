@@ -57,7 +57,8 @@ test(
 		let broken = 0
 		for (const system of systems) {
 			const entities = Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity }))
-			const stats = [...SYSTEM_STATS.overview(system), ...entities.flatMap(SYSTEM_STATS.entity)]
+			const listed = [...SYSTEM_STATS.overview(system), ...entities.flatMap(SYSTEM_STATS.entity)]
+			const stats = listed.flatMap((stat) => [stat, ...(stat.related ?? [])])
 			for (const stat of stats) {
 				if (new Set(stat.inputs.map(({ label }) => label)).size !== stat.inputs.length) broken++
 				if (stat.inputs.length === 0 || /NaN|undefined|Infinity/.test(JSON.stringify(stat))) broken++
@@ -67,6 +68,20 @@ test(
 	},
 	SLOW_MS,
 )
+
+test("the details tab lists at most ten lines and keeps every other stat in a tooltip", () => {
+	const folded = ["Mass", "Composition", "Air type", "Pressure", "Tidal lock", "Axial tilt", "Year", "Zone", "Eccentricity", "Inclination"]
+	let broken = 0
+	for (const system of systems) {
+		for (let entity = system.stars.count; entity < ENTITIES.count(system); entity++) {
+			if (ENTITIES.isBelt({ system, entity })) continue
+			const stats = SYSTEM_STATS.entity({ system, entity })
+			const tucked = new Set(stats.flatMap(({ related = [] }) => related.map(({ label }) => label)))
+			if (stats.length > 10 || !folded.every((label) => tucked.has(label))) broken++
+		}
+	}
+	expect(broken).toBe(0)
+})
 
 test("arid, oceanic and tectonic worlds freeze only where even the hottest season is below freezing", () => {
 	let frozen = 0

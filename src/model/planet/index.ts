@@ -98,8 +98,10 @@ const SMALL_JOVIAN = 16
 const SMALL_JOVIAN_SKEW = 2.4
 
 const MATERIALS = ["exotic ice", "mostly ice", "mostly rock", "rock and metal", "mostly metal", "compressed metal", "hydrogen and helium", "carbon"] as const
+const MOSTLY_ICE = 1
 const MOSTLY_ROCK = 2
 const ROCK_AND_METAL = 3
+const MOSTLY_METAL = 4
 const ENVELOPE = 6
 const CARBON = 7
 const CARBON_CHANCE = 0.03
@@ -210,6 +212,9 @@ export const PLANET = {
 	MELTBALL,
 	EARTH_KM,
 	MATERIALS,
+	ICE: MOSTLY_ICE,
+	ROCK: MOSTLY_ROCK,
+	METAL: MOSTLY_METAL,
 	CARBON,
 	type,
 	mix,

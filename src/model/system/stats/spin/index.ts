@@ -3,7 +3,7 @@ import type { DesignationParams } from "@/model/system/entities/types"
 import type { DayParams } from "@/model/system/stats/spin/types"
 import { SURVEY } from "@/model/system/survey"
 import { TIDES } from "@/model/tides"
-import type { Stat } from "@/shared/stat/types"
+import type { Stat, Tint } from "@/shared/stat/types"
 import { TEXT } from "@/shared/text"
 import { UNITS } from "@/shared/units"
 
@@ -35,14 +35,18 @@ function of(ref: DesignationParams): Stat {
 	const year = years * UNITS.DAYS_PER_YEAR * UNITS.HOURS_PER_DAY
 	const sunrise = worlds.lock[row] === TIDES.STAR ? Number.POSITIVE_INFINITY : _sunrise({ day, tilt, year })
 	const direction = tilt > RETROGRADE_DEGREES ? "retrograde" : "prograde"
+	const locked = worlds.lock[row] !== TIDES.FREE
+	const lock: Tint = { scale: "lock", at: worlds.lock[row]! }
+	const turn: Tint = { scale: "rotation", at: day }
 	return {
 		label: "Day",
 		value: sunrise === Number.POSITIVE_INFINITY ? "Never ends" : UNITS.hours(sunrise),
+		tint: locked ? lock : turn,
 		inputs: [
-			{ label: "One full turn", value: UNITS.hours(day) },
-			{ label: ENTITIES.isMoon(ref) ? "Planet's year" : "Year", value: UNITS.years(years) },
-			{ label: "Axial tilt", value: `${UNITS.degrees(tilt)}, ${direction}` },
-			{ label: "Tidal lock", value: _lock(ref) },
+			{ label: "One full turn", value: UNITS.hours(day), tint: turn },
+			{ label: ENTITIES.isMoon(ref) ? "Planet's year" : "Year", value: UNITS.years(years), tint: { scale: "period", at: years * UNITS.DAYS_PER_YEAR } },
+			{ label: "Axial tilt", value: `${UNITS.degrees(tilt)}, ${direction}`, tint: { scale: "tilt", at: tilt } },
+			{ label: "Tidal lock", value: _lock(ref), ...(locked ? { tint: lock } : {}) },
 			{ label: "Chance of locking", value: TEXT.percent(TIDES.chance(worlds.pull[row]!)) },
 		],
 	}

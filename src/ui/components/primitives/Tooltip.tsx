@@ -1,6 +1,8 @@
 import React, { useId, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import type { Stat } from "@/shared/stat/types"
+import { Swatch } from "@/ui/components/primitives/Swatch"
+import { STAT_COLOR } from "@/ui/components/stat-color"
 import "./tooltip.css"
 
 type Anchor = {
@@ -34,12 +36,16 @@ const Bubble: React.FC<{ id: string; anchor: Element; side: Side; stat: TooltipP
 		style.left = `${Math.max(GAP_PX, Math.min(beside ? at.right + GAP_PX : at.left, right))}px`
 		style.top = `${Math.max(GAP_PX, top)}px`
 	})
+	const tinted = inputs.some(({ tint }) => tint)
 	return createPortal(
 		<div role="tooltip" id={id} ref={bubble} className="tooltip">
 			<dl>
-				{inputs.map(({ label, value }) => (
+				{inputs.map(({ label, value, tint }) => (
 					<div key={label}>
-						<dt>{label}</dt>
+						<dt>
+							{tinted && <Swatch color={tint ? STAT_COLOR.css(tint) : STAT_COLOR.neutral} shape="round" />}
+							{label}
+						</dt>
 						<dd>{value}</dd>
 					</div>
 				))}

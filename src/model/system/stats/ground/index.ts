@@ -5,13 +5,14 @@ import { ENTITIES } from "@/model/system/entities"
 import type { DesignationParams, EntityRef } from "@/model/system/entities/types"
 import type { RaiserParams, ShapeParams, TidesParams } from "@/model/system/stats/ground/types"
 import { SURVEY } from "@/model/system/survey"
-import type { Stat, StatInput } from "@/shared/stat/types"
+import type { Stat, StatInput, Tint } from "@/shared/stat/types"
 import { TEXT } from "@/shared/text"
 
 const LAND_NAMES = { one: "continent", many: "continents" }
 const SEA_NAMES = { one: "major sea", many: "major seas" }
 const MOST_TIDES = 4
 const LEAST_POINTS = 0.01
+const SOURCES = { inner: 0, flexing: 1, surge: 2 }
 const HALF = 0.5
 const LEAST_SEA = 0.01
 
@@ -40,27 +41,36 @@ function _raiser({ ref, entity }: RaiserParams): string {
 
 function _tides({ ref, tides, surge }: TidesParams): StatInput[] {
 	const shown = tides.slice(0, MOST_TIDES).filter(({ meters }) => meters >= LEAST_POINTS)
+	const tint: Tint = { scale: "source", at: SOURCES.surge }
 	const rest = surge - shown.reduce((sum, { meters }) => sum + meters, 0)
 	return [
-		...shown.map(({ entity, meters }) => ({ label: `Surface tide from ${_raiser({ ref, entity })}`, value: TEXT.signed(meters) })),
-		...(rest >= LEAST_POINTS ? [{ label: "Other surface tides", value: TEXT.signed(rest) }] : []),
+		...shown.map(({ entity, meters }) => ({ label: `Surface tide from ${_raiser({ ref, entity })}`, value: TEXT.signed(meters), tint })),
+		...(rest >= LEAST_POINTS ? [{ label: "Other surface tides", value: TEXT.signed(rest), tint }] : []),
 	]
 }
 
 function of(ref: DesignationParams): Stat[] {
 	if (ENTITIES.worldOf(ref).kind === PLANET.JOVIAN) return []
 	const { residual, flexing, tides, surge, stress, regime, crust } = SURVEY.quakes(ref)
+	const tint: Tint = { scale: "quakes", at: regime }
 	return [
 		{
 			label: "Seismology",
 			value: `${TEXT.figure(_settled(stress))}, ${SEISMOLOGY.REGIMES[regime]}`,
+			tint,
 			inputs: [
-				{ label: "Heat left from forming", value: TEXT.figure(residual) },
+				{ label: "Heat left from forming", value: TEXT.figure(residual), tint: { scale: "source", at: SOURCES.inner } },
 				...(ENTITIES.isMoon(ref)
-					? [{ label: `Tidal flexing by ${ENTITIES.label({ ...ref, entity: ENTITIES.hostOf(ref) })}`, value: TEXT.signed(_settled(flexing)) }]
+					? [
+							{
+								label: `Tidal flexing by ${ENTITIES.label({ ...ref, entity: ENTITIES.hostOf(ref) })}`,
+								value: TEXT.signed(_settled(flexing)),
+								tint: { scale: "source" as const, at: SOURCES.flexing },
+							},
+						]
 					: []),
 				..._tides({ ref, tides, surge }),
-				{ label: "Total", value: TEXT.figure(_settled(stress)) },
+				{ label: "Total", value: TEXT.figure(_settled(stress)), tint },
 				...(crust === SEISMOLOGY.NONE ? [] : [{ label: "Crust", value: TEXT.capitalize(SEISMOLOGY.CRUSTS[crust]!) }]),
 			],
 		},

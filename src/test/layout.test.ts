@@ -4,6 +4,7 @@ import { PLANET } from "@/model/planet"
 import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
 import { SYSTEM_STATS } from "@/model/system/stats"
+import { STAT_COLOR } from "@/ui/components/stat-color"
 import { LAYOUT } from "@/ui/system/layout"
 import { TAGS } from "@/ui/system/tags"
 
@@ -83,6 +84,27 @@ test("the details tab lists the chosen lines in order and the size tooltip stays
 	}
 	expect(broken).toBe(0)
 })
+
+test(
+	"every planet and moon line has a swatch and every swatch has a color",
+	() => {
+		const bad: string[] = []
+		for (const system of systems) {
+			for (let entity = 0; entity < ENTITIES.count(system); entity++) {
+				const ref = { system, entity }
+				const world = !ENTITIES.isStar(ref) && !ENTITIES.isBelt(ref)
+				for (const stat of SYSTEM_STATS.entity({ ...ref, within: "AG 000-00" })) {
+					if (world && !stat.tint) bad.push(stat.label)
+					for (const { label, tint } of [stat, ...stat.inputs]) {
+						if (tint && !/^(#[0-9a-f]{6}|hsl\([\d.]+ \d+% [\d.]+%\))$/.test(STAT_COLOR.css(tint))) bad.push(`${label} ${JSON.stringify(tint)}`)
+					}
+				}
+			}
+		}
+		expect(bad).toEqual([])
+	},
+	SLOW_MS,
+)
 
 test("arid, oceanic and tectonic worlds freeze only where even the hottest season is below freezing", () => {
 	let frozen = 0

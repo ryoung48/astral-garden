@@ -1,4 +1,4 @@
-import type { Atmosphere, AtmosphereParams, Profile, YouthParams } from "@/model/atmosphere/types"
+import type { Atmosphere, AtmosphereParams, CodeParams, Profile, YouthParams } from "@/model/atmosphere/types"
 import { PLANET } from "@/model/planet"
 import { DICE } from "@/shared/dice"
 
@@ -37,7 +37,8 @@ const SULPHUR = 64
 const CORROSION = 128
 const MOST_HAZARDS = 3
 
-const CODES = { EXOTIC: 10, CORROSIVE: 11, INSIDIOUS: 12, ENVELOPE: 13, GIANT: 14, UNUSUAL: 15, HYDROGEN: 17 }
+const CODES = { EXOTIC: 10, CORROSIVE: 11, INSIDIOUS: 12, ENVELOPE: 13, GIANT: 14, UNUSUAL: 15, HELIUM: 16, HYDROGEN: 17 }
+const AIR_CODES = Uint8Array.of(VACUUM, TRACE, BREATHABLE, CODES.EXOTIC, CODES.CORROSIVE, CODES.INSIDIOUS)
 const KEPT_IN_YOUTH = Uint8Array.of(CODES.EXOTIC, CODES.CORROSIVE, CODES.INSIDIOUS, CODES.GIANT)
 const FIRST_AIR_CODE = 2
 const AIR_THICKNESS = Uint8Array.of(VERY_THIN, VERY_THIN, THIN, THIN, STANDARD, STANDARD, DENSE, DENSE)
@@ -178,6 +179,14 @@ function keptInYouth(code: number): boolean {
 	return KEPT_IN_YOUTH.includes(code)
 }
 
+function codeOf({ air, thickness, tainted }: CodeParams): number {
+	if (air === GAS) return thickness === HELIUM ? CODES.HELIUM : CODES.HYDROGEN
+	if (thickness === UNUSUAL) return CODES.UNUSUAL
+	if (air !== BREATHABLE) return AIR_CODES[air]!
+	if (thickness === VERY_DENSE) return CODES.ENVELOPE
+	return FIRST_AIR_CODE + AIR_THICKNESS.findIndex((other, row) => other === thickness && AIR_TAINTED[row] === Number(tainted))
+}
+
 function hazardNames(hazards: number): string[] {
 	return HAZARDS.filter((_, index) => hazards & (1 << index))
 }
@@ -207,5 +216,6 @@ export const ATMOSPHERE = {
 	roll,
 	youthCode,
 	keptInYouth,
+	codeOf,
 	hazardNames,
 }

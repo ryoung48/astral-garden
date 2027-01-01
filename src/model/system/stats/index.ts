@@ -12,7 +12,7 @@ import { LIFE_STATS } from "@/model/system/stats/life"
 import { SPIN_STATS } from "@/model/system/stats/spin"
 import type { PathParams } from "@/model/system/stats/types"
 import type { System } from "@/model/system/types"
-import type { Stat, StatInput } from "@/shared/stat/types"
+import type { Stat, StatInput, Tint } from "@/shared/stat/types"
 import { TEXT } from "@/shared/text"
 import { UNITS } from "@/shared/units"
 
@@ -37,26 +37,29 @@ function kind(ref: EntityRef): string {
 	return TEXT.capitalize(frozen ? `frozen ${PLANET.TYPES[type]}` : PLANET.TYPES[type]!)
 }
 
-function _path({ around, axis, eccentricity, inclination, years, mass, length, setting }: PathParams): Stat[] {
+function _path({ around, axis, eccentricity, inclination, years, mass, length, tint, setting }: PathParams): Stat[] {
+	const period: Tint = { scale: "period", at: years * UNITS.DAYS_PER_YEAR }
 	const direction = inclination > RETROGRADE_DEGREES ? "retrograde" : "prograde"
 	return [
 		{
 			label: "Orbit",
 			value: length(axis),
+			tint,
 			inputs: [
 				{ label: "Around", value: around },
 				{ label: "Nearest", value: length(axis * (1 - eccentricity)) },
 				{ label: "Farthest", value: length(axis * (1 + eccentricity)) },
-				{ label: "Eccentricity", value: TEXT.figure(eccentricity) },
-				{ label: "Inclination", value: `${UNITS.degrees(inclination)}, ${direction}` },
+				{ label: "Eccentricity", value: TEXT.figure(eccentricity), tint: { scale: "eccentricity", at: eccentricity } },
+				{ label: "Inclination", value: `${UNITS.degrees(inclination)}, ${direction}`, tint: { scale: "tilt", at: inclination } },
 				...setting,
 			],
 		},
 		{
 			label: "Year",
 			value: UNITS.years(years),
+			tint: period,
 			inputs: [
-				{ label: "Orbit", value: length(axis) },
+				{ label: "Orbit", value: length(axis), tint },
 				{ label: "Mass it orbits with", value: mass },
 			],
 		},
@@ -112,28 +115,31 @@ function _star(ref: DesignationParams): Stat[] {
 			years: stars.years[star]!,
 			mass: UNITS.suns(pairs),
 			length: UNITS.au,
+			tint: { scale: "period", at: stars.years[star]! * UNITS.DAYS_PER_YEAR },
 			setting: [],
 		}),
 	]
 }
 
-function _zone({ luminosity, axis }: { luminosity: number; axis: number }): StatInput {
-	return { label: "Zone", value: TEXT.capitalize(ORBIT.ZONES[ORBIT.zone({ luminosity, axis })]!) }
+function _zone({ luminosity, axis }: { luminosity: number; axis: number }): Required<StatInput> {
+	const zone = ORBIT.zone({ luminosity, axis })
+	return { label: "Zone", value: TEXT.capitalize(ORBIT.ZONES[zone]!), tint: { scale: "zone", at: zone } }
 }
 
 function _belt(ref: EntityRef): Stat[] {
 	const { belts } = ref.system
 	const belt = ENTITIES.beltOf(ref)
-	const shares = [
-		{ label: "Metal", value: `${belts.metal[belt]}%` },
-		{ label: "Stone", value: `${belts.stone[belt]}%` },
-		{ label: "Carbon", value: `${belts.carbon[belt]}%` },
-		{ label: "Ice", value: `${belts.ice[belt]}%` },
+	const shares: StatInput[] = [
+		{ label: "Metal", value: `${belts.metal[belt]}%`, tint: { scale: "material", at: PLANET.METAL } },
+		{ label: "Stone", value: `${belts.stone[belt]}%`, tint: { scale: "material", at: PLANET.ROCK } },
+		{ label: "Carbon", value: `${belts.carbon[belt]}%`, tint: { scale: "material", at: PLANET.CARBON } },
+		{ label: "Ice", value: `${belts.ice[belt]}%`, tint: { scale: "material", at: PLANET.ICE } },
 	]
 	const rest = { label: "Dust and the rest", value: `${_rest(ref)}%` }
-	const frost = [
-		{ label: "Bare-rock warmth", value: UNITS.celsius(ORBIT.kelvin(ENTITIES.sunOf(ref))) },
-		{ label: "Ice lasts below", value: UNITS.celsius(BELTS.SNOW_KELVIN) },
+	const warmth = ORBIT.kelvin(ENTITIES.sunOf(ref))
+	const frost: StatInput[] = [
+		{ label: "Bare-rock warmth", value: UNITS.celsius(warmth), tint: { scale: "temperature", at: warmth } },
+		{ label: "Ice lasts below", value: UNITS.celsius(BELTS.SNOW_KELVIN), tint: { scale: "temperature", at: BELTS.SNOW_KELVIN } },
 	]
 	return [
 		{
@@ -159,17 +165,22 @@ function _rest(ref: EntityRef): number {
 
 function _size(ref: EntityRef): Stat {
 	const { diameter, mass, material } = ENTITIES.worldOf(ref)
+	const { worlds, row } = ENTITIES.rowOf(ref)
 	const size = diameter / PLANET.EARTH_KM
+	const bulk: Tint = { scale: "size", at: worlds.size[row]! }
+	const heft: Tint = { scale: "mass", at: mass }
+	const makeup: Tint = { scale: "material", at: material }
 	return {
 		label: "Size",
 		value: UNITS.km(diameter),
+		tint: bulk,
 		inputs: [
-			{ label: "Diameter", value: UNITS.earths(size) },
-			{ label: "Mass", value: UNITS.earths(mass) },
-			{ label: "Volume", value: UNITS.earths(size ** 3) },
-			{ label: "Density", value: UNITS.earths(mass / size ** 3) },
-			{ label: "Gravity", value: `${TEXT.figure(PLANET.gravity({ mass, diameter }))} g` },
-			{ label: "Composition", value: TEXT.capitalize(PLANET.MATERIALS[material]!) },
+			{ label: "Diameter", value: UNITS.earths(size), tint: bulk },
+			{ label: "Mass", value: UNITS.earths(mass), tint: heft },
+			{ label: "Volume", value: UNITS.earths(size ** 3), tint: bulk },
+			{ label: "Density", value: UNITS.earths(mass / size ** 3), tint: makeup },
+			{ label: "Gravity", value: `${TEXT.figure(PLANET.gravity({ mass, diameter }))} g`, tint: heft },
+			{ label: "Composition", value: TEXT.capitalize(PLANET.MATERIALS[material]!), tint: makeup },
 		],
 	}
 }
@@ -184,6 +195,7 @@ function _body(ref: DesignationParams): Stat[] {
 	const { mass, luminosity } = ENTITIES.sunOf(ref)
 	const axis = bodies.axis[body]!
 	const belt = ENTITIES.isBelt(ref)
+	const zone = _zone({ luminosity, axis })
 	return [
 		..._path({
 			around: ENTITIES.centerLabel(ref),
@@ -193,7 +205,8 @@ function _body(ref: DesignationParams): Stat[] {
 			years: bodies.years[body]!,
 			mass: UNITS.suns(mass),
 			length: UNITS.au,
-			setting: [...(belt ? [_width(ref)] : []), _zone({ luminosity, axis })],
+			tint: zone.tint,
+			setting: [...(belt ? [_width(ref)] : []), zone],
 		}),
 		...(belt ? _belt(ref) : _world(ref)),
 	]
@@ -212,6 +225,7 @@ function _moon(ref: DesignationParams): Stat[] {
 			years: moons.days[moon]! / UNITS.DAYS_PER_YEAR,
 			mass: UNITS.earths(ENTITIES.worldOf(planet).mass + moons.mass[moon]!),
 			length: UNITS.km,
+			tint: { scale: "period", at: moons.days[moon]! },
 			setting: [_zone(ENTITIES.sunOf(ref))],
 		}),
 		..._world(ref),

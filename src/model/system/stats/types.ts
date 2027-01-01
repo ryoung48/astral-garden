@@ -1,4 +1,4 @@
-import type { StatInput } from "@/shared/stat/types"
+import type { StatInput, Tint } from "@/shared/stat/types"
 
 export type PathParams = {
 	around: string
@@ -8,5 +8,6 @@ export type PathParams = {
 	years: number
 	mass: string
 	length: (value: number) => string
+	tint: Tint
 	setting: StatInput[]
 }

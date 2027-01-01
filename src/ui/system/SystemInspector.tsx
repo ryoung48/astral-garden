@@ -43,7 +43,7 @@ const Bodies: React.FC<BodiesProps> = ({ system, selected, onSelect, names, open
 					{below > 0 && <Disclosure label={`Bodies around ${names[entity]}`} open={open.has(entity)} onToggle={() => onToggle(entity)} />}
 					<Row layout="body" aria-pressed={entity === selected} onClick={() => onSelect(entity)}>
 						<span>
-							<Swatch color={SYSTEM_PAINT.color({ system, entity })} shape="body" />
+							<Swatch color={SYSTEM_PAINT.color({ system, entity })} shape="round" />
 							{names[entity]}
 							{below > 0 && <small>{TEXT.figure(below)}</small>}
 						</span>

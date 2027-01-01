@@ -8,13 +8,21 @@ import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
 import type { AirParams, TemperatureParams } from "@/model/system/stats/conditions/types"
 import { GROUND_STATS } from "@/model/system/stats/ground"
-import type { Stat } from "@/shared/stat/types"
+import type { Stat, StatInput, Tint } from "@/shared/stat/types"
 import { TEXT } from "@/shared/text"
 import { UNITS } from "@/shared/units"
 
 const MAIN_GASES = 2
 const LEAST_MAIN_SHARE = 0.005
 const SPECIAL_SURFACES = { [MAKEUP.DEEP]: "Deep ocean", [MAKEUP.MOLTEN]: "Molten", [MAKEUP.CORE]: "No surface" }
+
+function _heat(kelvin: number): Pick<Required<StatInput>, "value" | "tint"> {
+	return { value: UNITS.celsius(kelvin), tint: { scale: "temperature", at: kelvin } }
+}
+
+function _change(kelvin: number): Pick<Required<StatInput>, "value" | "tint"> {
+	return { value: UNITS.warming(kelvin), tint: { scale: "warming", at: Math.round(kelvin) } }
+}
 
 function _temperature({ worlds, row, warmth }: TemperatureParams): Stat {
 	const albedo = worlds.albedo[row]!
@@ -25,17 +33,18 @@ function _temperature({ worlds, row, warmth }: TemperatureParams): Stat {
 	return {
 		label: "Temperature",
 		value: TEXT.capitalize(molten ? "molten" : PASTA.word({ kelvin: worlds.kelvin[row]!, hottest: worlds.hottest[row]!, coldest: worlds.coldest[row]! })),
+		tint: { scale: "temperature", at: worlds.kelvin[row]! },
 		inputs: [
-			{ label: "Bare rock in this starlight", value: UNITS.celsius(warmth) },
-			{ label: `Light reflected, ${TEXT.percent(albedo)}`, value: UNITS.warming(absorbed - warmth) },
-			{ label: `Greenhouse, × ${TEXT.figure(1 + greenhouse)}`, value: UNITS.warming(trapped - absorbed) },
+			{ label: "Bare rock in this starlight", ..._heat(warmth) },
+			{ label: `Light reflected, ${TEXT.percent(albedo)}`, ..._change(absorbed - warmth) },
+			{ label: `Greenhouse, × ${TEXT.figure(1 + greenhouse)}`, ..._change(trapped - absorbed) },
 			{
 				label: molten ? "Molten rock and seismic heat" : "Seismic heat",
-				value: UNITS.warming(worlds.kelvin[row]! - trapped),
+				..._change(worlds.kelvin[row]! - trapped),
 			},
-			{ label: "Average", value: UNITS.celsius(worlds.kelvin[row]!) },
-			{ label: "Hottest season", value: UNITS.celsius(worlds.hottest[row]!) },
-			{ label: "Coldest season", value: UNITS.celsius(worlds.coldest[row]!) },
+			{ label: "Average", ..._heat(worlds.kelvin[row]!) },
+			{ label: "Hottest season", ..._heat(worlds.hottest[row]!) },
+			{ label: "Coldest season", ..._heat(worlds.coldest[row]!) },
 		],
 	}
 }
@@ -63,6 +72,7 @@ function _air({ worlds, row, warmth, age }: AirParams): Stat {
 	})
 	const dangers = GASES.dangers({ shares, pressure, air: worlds.air[row]! })
 	const hazards = ATMOSPHERE.hazardNames(GASES.hazardsIn({ ...dangers, hazards: worlds.hazards[row]! }))
+	const makeup: Tint = { scale: "air", at: ATMOSPHERE.codeOf({ air: worlds.air[row]!, thickness: worlds.thickness[row]!, tainted: hazards.length > 0 }) }
 	const danger = (gas: number) => {
 		const names = [GASES.NAMES[gas]!, ...(dangers.toxic.includes(gas) ? ["toxic"] : []), ...(dangers.flammable.includes(gas) ? ["flammable"] : [])]
 		return TEXT.capitalize(names.join(", "))
@@ -76,13 +86,20 @@ function _air({ worlds, row, warmth, age }: AirParams): Stat {
 				.filter((gas) => shares[gas]! >= LEAST_MAIN_SHARE)
 				.map((gas) => `${GASES.FORMULAS[gas]} ${TEXT.percent(shares[gas]!)}`)
 				.join(", ") || "None",
+		tint: makeup,
 		inputs: [
-			{ label: "Type", value: TEXT.capitalize(ATMOSPHERE.AIRS[worlds.air[row]!]!) },
+			{ label: "Type", value: TEXT.capitalize(ATMOSPHERE.AIRS[worlds.air[row]!]!), tint: makeup },
 			{ label: "Thickness", value: TEXT.capitalize(ATMOSPHERE.THICKNESSES[worlds.thickness[row]!]!) },
 			{ label: "Pressure", value: UNITS.bar(pressure) },
-			...gases.map((gas) => ({ label: danger(gas), value: `${TEXT.figure(shares[gas]! * 100)}%` })),
+			...gases.map(
+				(gas): StatInput => ({
+					label: danger(gas),
+					value: `${TEXT.figure(shares[gas]! * 100)}%`,
+					...(dangers.toxic.includes(gas) || dangers.flammable.includes(gas) ? { tint: { scale: "danger", at: 1 } } : {}),
+				}),
+			),
 			...(worlds.oddity[row] ? [{ label: "Oddity", value: TEXT.capitalize(ATMOSPHERE.ODDITIES[worlds.oddity[row]!]!) }] : []),
-			{ label: "Hazards", value: hazards.length > 0 ? TEXT.capitalize(hazards.join(", ")) : "None" },
+			{ label: "Hazards", value: hazards.length > 0 ? TEXT.capitalize(hazards.join(", ")) : "None", tint: { scale: "danger", at: Number(hazards.length > 0) } },
 		],
 	}
 }
@@ -96,17 +113,19 @@ function _water(ref: EntityRef): Stat {
 	const freezing = CLIMATE.FREEZING[chemistry]!
 	const state = worlds.coldest[row]! >= freezing ? "Liquid" : worlds.hottest[row]! < freezing ? "Ice" : "Ice and liquid"
 	const dry = worlds.water[row] === 0
+	const tint: Tint = { scale: "surface", at: liquid }
 	const liquidInVacuum = worlds.air[row]! <= ATMOSPHERE.TRACE && state !== "Ice"
 	return {
 		label: "Hydrosphere",
 		value: special ?? `${TEXT.percent(worlds.water[row]!)} ${name.toLowerCase()}`,
+		tint,
 		inputs: [
-			{ label: "Surface covered", value: TEXT.percent(worlds.water[row]!) },
+			{ label: "Surface covered", value: TEXT.percent(worlds.water[row]!), tint },
 			...(dry || liquidInVacuum ? [] : [{ label: "State", value: state }]),
-			...(dry ? [] : [{ label: `${name} freezes at`, value: UNITS.celsius(freezing) }]),
+			...(dry ? [] : [{ label: `${name} freezes at`, ..._heat(freezing) }]),
 			...(dry || worlds.air[row]! <= ATMOSPHERE.TRACE
 				? []
-				: [{ label: `${name} boils at`, value: UNITS.celsius(CLIMATE.boiling({ chemistry, pressure: worlds.pressure[row]! })) }]),
+				: [{ label: `${name} boils at`, ..._heat(CLIMATE.boiling({ chemistry, pressure: worlds.pressure[row]! })) }]),
 			...(chemistry > MAKEUP.METHANE ? [{ label: "Rich in", value: TEXT.capitalize(MAKEUP.CHEMISTRIES[chemistry]!) }] : []),
 			...GROUND_STATS.coverage(ref),
 		],

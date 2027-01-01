@@ -10,6 +10,10 @@
 	pointer-events: none;
 }
 
+.tooltip .swatch {
+	--size-swatch: var(--space-2);
+}
+
 .tooltip dl > div {
 	display: flex;
 	justify-content: space-between;
@@ -18,6 +22,9 @@
 }
 
 .tooltip dt {
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-2);
 	color: var(--color-muted);
 }
 

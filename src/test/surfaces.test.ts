@@ -43,3 +43,19 @@ test("methane seas are not drawn as water", () => {
 		SURFACES.request({ world: { ...world, chemistry: MAKEUP.CHEMISTRIES.indexOf(chemistry) }, light: 0, radius: 10 }).colors.water
 	expect(sea("methane")).not.toEqual(sea("water"))
 })
+
+test("faster spin gives helians more bands, and heat changes their sky", () => {
+	const world = worlds.find(({ type }) => PLANET.TYPES[type] === "helian")!
+	const draw = (change: Partial<typeof world>) => SURFACES.request({ world: { ...world, ...change }, light: 0, radius: 10 })
+	expect(draw({ day: 12 }).dials.bands).toBeGreaterThan(draw({ day: 60 }).dials.bands!)
+	const skies = [1000, 500, 300, 190, 100, 40].map((kelvin) => draw({ kelvin }).colors.ramp!.join())
+	expect(new Set(skies).size).toBe(skies.length)
+})
+
+test("warm haze hides helian storms, which are most common on cold ones", () => {
+	const helians = worlds.filter(({ type }) => PLANET.TYPES[type] === "helian")
+	const stormy = (kelvin: number) => helians.filter((world) => SURFACES.request({ world: { ...world, kelvin }, light: 0, radius: 10 }).dials.gale! > 0).length
+	expect(stormy(500)).toBe(0)
+	expect(stormy(300)).toBeGreaterThan(0)
+	expect(stormy(100)).toBeGreaterThan(stormy(300))
+})

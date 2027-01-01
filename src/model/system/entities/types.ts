@@ -13,6 +13,7 @@ export type World = {
 	frozen: boolean
 	lock: number
 	tilt: number
+	day: number
 	air: number
 	pressure: number
 	chemistry: number

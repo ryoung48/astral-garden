@@ -1,6 +1,7 @@
 import { STAR } from "@/model/star"
 import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
+import type { System } from "@/model/system/types"
 import { RANDOM } from "@/shared/random"
 import { BLACK_HOLES } from "@/ui/art/black-holes"
 import { COMPACT_STARS } from "@/ui/art/compact-stars"
@@ -12,13 +13,15 @@ import type { SunLook } from "@/ui/art/suns/types"
 import { SURFACES } from "@/ui/art/surfaces"
 import { TOKENS } from "@/ui/components/tokens"
 import { LAYOUT } from "@/ui/system/layout"
-import type { BeltsParams, DiscParams, PaintParams, PortraitParams } from "@/ui/system/paint/types"
+import type { BeltsParams, DiscParams, PaintParams, PortraitParams, StarParams } from "@/ui/system/paint/types"
 
 const STYLE = TOKENS.system
 const TAU = 2 * Math.PI
 const STAR_REACH = 2.4
 const PORTRAIT_REACH = { star: 1.7, body: 1.15 }
 const PORTRAIT_LIGHT = -2.4
+const SPRITE_PIXELS = { min: 256, max: 2048 }
+const sprites = new WeakMap<System, Map<number, HTMLCanvasElement>>()
 
 function _random({ seed, entity }: { seed: string; entity: number }): () => number {
 	return RANDOM.create(RANDOM.seedToNumber(`art:${seed}:${entity}`)).random
@@ -30,13 +33,33 @@ function color(ref: EntityRef): string {
 	return look === "blackHole" ? STYLE.blackHole.color : TOKENS.map.stars.colors[look]
 }
 
-function _star({ ctx, system, entity, seed }: DiscParams): void {
+function _paintStar({ ctx, system, entity, seed }: StarParams): void {
 	const star = { stars: system.stars, star: entity }
 	const look = STAR.isProtostar(star) ? "protostar" : STAR_LOOK.of(star)
 	const params = { ctx, random: _random({ seed, entity }), color: color({ system, entity }) }
 	if (look === "blackHole") BLACK_HOLES.draw(params)
 	else if (COMPACT_STARS.has(look)) COMPACT_STARS.draw({ ...params, look })
 	else SUNS.draw({ ...params, look: look as SunLook })
+}
+
+function _star({ ctx, system, entity, seed }: DiscParams): void {
+	const { a, b } = ctx.getTransform()
+	const wanted = 2 ** Math.ceil(Math.log2(2 * STAR_REACH * Math.hypot(a, b)))
+	const pixels = Math.max(SPRITE_PIXELS.min, Math.min(SPRITE_PIXELS.max, wanted))
+	const known = sprites.get(system) ?? new Map<number, HTMLCanvasElement>()
+	sprites.set(system, known)
+	let sprite = known.get(entity)
+	if (!sprite || sprite.width < pixels) {
+		sprite = document.createElement("canvas")
+		sprite.width = pixels
+		sprite.height = pixels
+		const art = sprite.getContext("2d")!
+		art.setTransform(pixels / 2 / STAR_REACH, 0, 0, pixels / 2 / STAR_REACH, pixels / 2, pixels / 2)
+		_paintStar({ ctx: art, system, entity, seed })
+		known.set(entity, sprite)
+	}
+	ctx.imageSmoothingQuality = "high"
+	ctx.drawImage(sprite, -STAR_REACH, -STAR_REACH, 2 * STAR_REACH, 2 * STAR_REACH)
 }
 
 function _disc(params: DiscParams): void {

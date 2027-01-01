@@ -2,7 +2,7 @@ const glsl = `
 uniform uint uSeed;
 uniform float uFinest;
 
-struct Surface { vec3 color; float height; float mask; };
+struct Surface { vec3 color; float height; float mask; float raw; };
 
 vec3 hash3(vec3 at) {
 	uvec3 v = uvec3(ivec3(floor(at))) + uvec3(uSeed, uSeed * 7u + 13u, uSeed * 3u + 5u);
@@ -66,8 +66,29 @@ float ridged(vec3 p, float scale, int octaves, float salt) {
 	return sum;
 }
 
+vec3 drift(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = p - i;
+	vec3 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+	return mix(
+		mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), u.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), u.x), u.y),
+		mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), u.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), u.x), u.y),
+		u.z
+	) * 2.0 - 1.0;
+}
+
 vec3 warp(vec3 p, float scale, int octaves, float salt) {
-	return vec3(fbm(p, scale, octaves, 0.5, salt), fbm(p, scale, octaves, 0.5, salt + 1.0), fbm(p, scale, octaves, 0.5, salt + 2.0));
+	vec3 q = p * scale + salt * vec3(17.3, -11.7, 29.1);
+	vec3 sum = vec3(0.0);
+	float gain = 0.42;
+	for (int i = 0; i < octaves; i++) {
+		if (scale > uFinest) break;
+		sum += gain * drift(q);
+		q = TURN * q * 2.03;
+		scale *= 2.03;
+		gain *= 0.5;
+	}
+	return sum;
 }
 
 float cellEdge(vec3 p, float scale, float salt) {

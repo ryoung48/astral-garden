@@ -14,7 +14,7 @@ Surface surface(vec3 p) {
 	color = mix(color, uRamp[0] * (0.85 + 0.4 * fine), plains * 0.6);
 	color *= 1.0 + clamp(pits.bright, -0.4, 0.9);
 	float height = 0.12 * (base - 0.5) * (1.0 - plains) + 0.06 * (fine - 0.5) * (1.0 - 0.6 * plains) - 0.03 * plains + pits.height;
-	return Surface(color, height, 0.0);
+	return Surface(color, height, 0.0, 0.0);
 }
 `
 

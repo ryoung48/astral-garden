@@ -24,7 +24,7 @@ Surface surface(vec3 p) {
 	color = mix(color, uStain, clamp(young * (0.75 * lines + 0.3 * halo) + 0.4 * chaos * (0.4 + 0.6 * fine) + 0.3 * (1.0 - young) * fine, 0.0, 0.85));
 	color *= 1.0 + clamp(pits.bright, -0.3, 0.4);
 	float height = 0.05 * (base - 0.5) + 0.06 * (fine - 0.5) * (1.0 + chaos) + young * (0.02 * halo - 0.02 * lines) + 0.8 * pits.height;
-	return Surface(color, height, 0.0);
+	return Surface(color, height, 0.0, 0.0);
 }
 `
 

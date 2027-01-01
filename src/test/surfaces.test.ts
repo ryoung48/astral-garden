@@ -1,4 +1,5 @@
 import { expect, test } from "vitest"
+import { ATMOSPHERE } from "@/model/atmosphere"
 import { MAKEUP } from "@/model/climate/makeup"
 import { PLANET } from "@/model/planet"
 import { SYSTEM } from "@/model/system"
@@ -58,4 +59,14 @@ test("warm haze hides helian storms, which are most common on cold ones", () => 
 	expect(stormy(500)).toBe(0)
 	expect(stormy(300)).toBeGreaterThan(0)
 	expect(stormy(100)).toBeGreaterThan(stormy(300))
+})
+
+test("geo-cyclics change with their air and geo-tidals with their liquid", () => {
+	const palette = (look: string, change: Partial<(typeof worlds)[number]>) => {
+		const world = worlds.find(({ type }) => PLANET.TYPES[type] === look)!
+		return SURFACES.request({ world: { ...world, ...change }, light: 0, radius: 10 }).colors.ramp!.join()
+	}
+	expect(palette("geo-cyclic", { air: ATMOSPHERE.TRACE })).not.toBe(palette("geo-cyclic", { air: ATMOSPHERE.EXOTIC }))
+	const liquids = (["water", "ammonia", "methane"] as const).map((name) => palette("geo-tidal", { surface: 90, chemistry: MAKEUP.CHEMISTRIES.indexOf(name) }))
+	expect(new Set(liquids).size).toBe(liquids.length)
 })

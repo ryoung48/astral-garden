@@ -5,10 +5,20 @@ import { LIGHT } from "@/ui/workers/surfaces/shaders/light"
 import { LIVING } from "@/ui/workers/surfaces/shaders/living"
 import { MOLTEN } from "@/ui/workers/surfaces/shaders/molten"
 import { NOISE } from "@/ui/workers/surfaces/shaders/noise"
+import { RESTLESS } from "@/ui/workers/surfaces/shaders/restless"
 import { ROCKY } from "@/ui/workers/surfaces/shaders/rocky"
 import type { Kind, ShaderParams, Sketch } from "@/ui/workers/surfaces/types"
 
-const KINDS: Record<Kind, Sketch> = { rocky: ROCKY, icy: ICY, molten: MOLTEN, living: LIVING, veil: CLOUDY.veil, banded: CLOUDY.banded, envelope: ENVELOPE }
+const KINDS: Record<Kind, Sketch> = {
+	rocky: ROCKY,
+	icy: ICY,
+	molten: MOLTEN,
+	living: LIVING,
+	restless: RESTLESS,
+	veil: CLOUDY.veil,
+	banded: CLOUDY.banded,
+	envelope: ENVELOPE,
+}
 
 const vertex = `#version 300 es
 void main() {

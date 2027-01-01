@@ -14,4 +14,4 @@ export type Setting = {
 	bombarded: boolean
 }
 
-export type AirParams = Pick<Setting, "air" | "thickness" | "hazards">
+export type AirParams = Pick<Setting, "air" | "thickness">

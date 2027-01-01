@@ -36,6 +36,15 @@ test("Earth is a garden world and airless or scorching versions are not", () => 
 	expect(HABITABILITY.score({ ...EARTH, kelvin: 400, hottest: 420, coldest: 380 })).toBeLessThan(5)
 })
 
+test("each air hazard costs habitability, and only in breathable air", () => {
+	const clean = HABITABILITY.score(EARTH)
+	const costs = ATMOSPHERE.HAZARDS.map((_, hazard) => clean - HABITABILITY.score({ ...EARTH, hazards: 1 << hazard }))
+	expect(costs).toEqual([3, 1, 3, 3, 2, 1, 2, 4])
+	expect(HABITABILITY.score({ ...EARTH, hazards: ATMOSPHERE.GAS_MIX | ATMOSPHERE.SULPHUR })).toBe(clean - 5)
+	const exotic = { ...EARTH, air: ATMOSPHERE.EXOTIC }
+	expect(HABITABILITY.score({ ...exotic, hazards: ATMOSPHERE.GAS_MIX })).toBe(HABITABILITY.score(exotic))
+})
+
 test("the Moon raises Earth's tide by about a third of a meter", () => {
 	const meters = TIDES.surge({ mass: 1, diameter: PLANET.EARTH_KM, raiserMass: 0.0123, distance: 384_400 })
 	expect(meters).toBeGreaterThan(0.3)

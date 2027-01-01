@@ -1,11 +1,12 @@
 import { ATMOSPHERE } from "@/model/atmosphere"
 import type { AirParams, Setting } from "@/model/habitability/types"
+import { TEXT } from "@/shared/text"
 
 const BASE = 10
 const FACTORS = [
 	"Room to live",
 	"Air",
-	"Low oxygen",
+	...ATMOSPHERE.HAZARDS.map(TEXT.capitalize),
 	"Hydrosphere",
 	"Average temperature",
 	"Coldest season",
@@ -21,7 +22,7 @@ const LABEL_ABOVE = Uint8Array.of(0, 2, 4, 6, 8)
 
 const AIR_MODIFIER = Int8Array.of(-8, -8, 0, -8, -10, -12, -12)
 const CLEAN_MODIFIER = Int8Array.of(0, -3, -1, 0, -1, -3, -12)
-const TAINTED_MODIFIER = Int8Array.of(0, -4, -2, -1, -2, -3, -12)
+const HAZARD_MODIFIER = Int8Array.of(-3, -1, -3, -3, -2, -1, -2, -4)
 const LIQUID_MODIFIER = Int8Array.of(-4, -2, -2, -2, 0, 0, 0, 0, 0, -1, -2, -2, 0, 0)
 const CHILLING = 253
 const SWELTERING = 323
@@ -30,18 +31,22 @@ const GRAVITY_MODIFIER = Int8Array.of(-4, -2, -1, 1, 0, -1, -3, -6)
 const SMALL = 4
 const LARGE = 9
 
-function _air({ air, thickness, hazards }: AirParams): number {
-	if (thickness === ATMOSPHERE.UNUSUAL) return CLEAN_MODIFIER[thickness]!
-	if (air !== ATMOSPHERE.BREATHABLE) return AIR_MODIFIER[air]!
-	return (hazards ? TAINTED_MODIFIER : CLEAN_MODIFIER)[thickness]!
+function _air({ air, thickness }: AirParams): number {
+	if (thickness === ATMOSPHERE.UNUSUAL || air === ATMOSPHERE.BREATHABLE) return CLEAN_MODIFIER[thickness]!
+	return AIR_MODIFIER[air]!
+}
+
+function _hazards({ air, hazards }: Pick<Setting, "air" | "hazards">): Int8Array {
+	const breathed = air === ATMOSPHERE.BREATHABLE ? hazards : 0
+	return HAZARD_MODIFIER.map((points, hazard) => (breathed & (1 << hazard) ? points : 0))
 }
 
 function modifiers(setting: Setting): Int8Array {
-	const { size, hazards, liquid, kelvin, hottest, coldest, gravity, facesStar, stress, surge, bombarded } = setting
+	const { size, liquid, kelvin, hottest, coldest, gravity, facesStar, stress, surge, bombarded } = setting
 	return Int8Array.of(
 		size <= SMALL ? -1 : size >= LARGE ? 1 : 0,
 		_air(setting),
-		hazards & ATMOSPHERE.LOW_OXYGEN ? -2 : 0,
+		..._hazards(setting),
 		LIQUID_MODIFIER[liquid]!,
 		kelvin < CHILLING || kelvin > SWELTERING ? -4 : 0,
 		coldest < CHILLING ? -2 : 0,

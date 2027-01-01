@@ -5,7 +5,7 @@ import type { SystemsParams } from "@/ui/workers/systems/types"
 const PART_SIZE = 500
 const SPARED_CORES = 1
 
-async function generate({ seed, systemCount }: SystemsParams): Promise<Atlas> {
+async function generate({ seed, systemCount, homes }: SystemsParams): Promise<Atlas> {
 	const parts: Part[] = new Array(Math.ceil(systemCount / PART_SIZE))
 	const workers: Worker[] = []
 	let next = 0
@@ -19,7 +19,7 @@ async function generate({ seed, systemCount }: SystemsParams): Promise<Atlas> {
 		while (next < parts.length) {
 			const index = next++
 			const first = index * PART_SIZE
-			parts[index] = await build({ seed, first, count: Math.min(PART_SIZE, systemCount - first) })
+			parts[index] = await build({ seed, first, count: Math.min(PART_SIZE, systemCount - first), homes })
 		}
 	}
 	const cores = Math.max(1, navigator.hardwareConcurrency - SPARED_CORES)

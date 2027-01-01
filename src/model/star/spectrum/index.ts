@@ -58,6 +58,7 @@ const CLEARED = [
 	Float64Array.of(0.01, 0.01, 0.01, 0.01, 0.015, 0.015, 0.015, 0.015, 0.02, 0.02, 0.02, 0.01, 0.01, 0.01, 0.01),
 ]
 const TEMPERATURE = Float64Array.of(50000, 40000, 30000, 15000, 10000, 8000, 7500, 6500, 5920, 5600, 5200, 4400, 3700, 3000, 2400, 1850, 1300, 900, 550, 300)
+const SUNLIKE_ODDS = Float64Array.of(2, 4, 3)
 const BROWN_DWARF_CLEARED = 0.005
 const REMNANT_CLEARED = 0.001
 
@@ -116,6 +117,11 @@ function _rollHot({ rng, luminosityClass }: { rng: Rng; luminosityClass: number 
 	return roll <= 11 || luminosityClass === IV ? B : O
 }
 
+function _subtype({ rng, spectral }: { rng: Rng; spectral: number }): number {
+	const subtype = rng.randint({ min: 0, max: 9 })
+	return spectral === K && subtype > 4 ? subtype - 5 : subtype
+}
+
 function roll(rng: Rng): StarType {
 	let result = DICE.two(rng)
 	let luminosityClass = V
@@ -129,8 +135,12 @@ function roll(rng: Rng): StarType {
 	else if (result <= 8) spectral = K
 	else if (result === 11) spectral = luminosityClass === VI ? G : F
 	else if (result === 12) spectral = _rollHot({ rng, luminosityClass })
-	const subtype = rng.randint({ min: 0, max: 9 })
-	return { spectral, luminosityClass, subtype: spectral === K && subtype > 4 ? subtype - 5 : subtype }
+	return { spectral, luminosityClass, subtype: _subtype({ rng, spectral }) }
+}
+
+function rollSunlike(rng: Rng): StarType {
+	const spectral = F + rng.weighted(SUNLIKE_ODDS)
+	return { spectral, luminosityClass: V, subtype: _subtype({ rng, spectral }) }
 }
 
 function rollBrownDwarf(rng: Rng): StarType {
@@ -165,5 +175,6 @@ export const SPECTRUM = {
 	temperature,
 	cleared,
 	roll,
+	rollSunlike,
 	rollBrownDwarf,
 }

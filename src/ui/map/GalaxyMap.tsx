@@ -16,6 +16,7 @@ import { WorldRail } from "@/ui/map/world-rail/WorldRail"
 import { shapeTitle } from "@/ui/start/labels"
 import { SystemScreen } from "@/ui/system/SystemScreen"
 import { SPEEDS, useSimulation } from "@/ui/useSimulation"
+import { SURFACES_WORKER } from "@/ui/workers/surfaces"
 import "./map.css"
 
 export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) => {
@@ -30,7 +31,15 @@ export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) 
 	const transport = <Transport speed={speed} paused={paused} run={run} toggle={toggle} />
 
 	useEffect(() => {
-		const scene = SCENE.create({ canvas: canvasRef.current!, frame: frameRef.current!, galaxy, seed: params.seed, onPick: setSystem, onHover: setHovered })
+		const scene = SCENE.create({
+			canvas: canvasRef.current!,
+			frame: frameRef.current!,
+			galaxy,
+			seed: params.seed,
+			onPick: setSystem,
+			onHover: setHovered,
+			onReady: SURFACES_WORKER.prepare,
+		})
 		sceneRef.current = scene
 		return scene.dispose
 	}, [galaxy, params.seed])
@@ -92,7 +101,16 @@ export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) 
 				<canvas ref={canvasRef} className="map-canvas" aria-label="Galaxy map. Drag to pan, scroll to zoom, click a star to open its system." />
 			</Shell>
 			{system !== null && (
-				<SystemScreen key={system} seed={params.seed} system={system} naming={naming} snapshot={snapshot} transport={transport} onBack={leaveSystem} />
+				<SystemScreen
+					key={system}
+					seed={params.seed}
+					system={system}
+					capital={galaxy.homes.includes(system)}
+					naming={naming}
+					snapshot={snapshot}
+					transport={transport}
+					onBack={leaveSystem}
+				/>
 			)}
 		</>
 	)

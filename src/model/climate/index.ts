@@ -52,10 +52,10 @@ function _greenhouse({ rng, kind, atmosphere: { air, thickness, pressure } }: Gr
 	return blanket * (die <= 5 ? die : DICE.roll({ rng, count: 3, sides: 6 }))
 }
 
-function form({ rng, sun, axis, type, kind, size, material, diameter, mass }: FormParams): Climate {
+function form({ rng, sun, axis, type, kind, size, material, diameter, mass, home }: FormParams): Climate {
 	const place = { luminosity: sun.luminosity, axis }
 	const warmth = ORBIT.kelvin(place)
-	const makeup = MAKEUP.roll({ rng, type, size, zone: ORBIT.zone(place), spectral: sun.spectral })
+	const makeup = MAKEUP.roll({ rng, type, size, zone: ORBIT.zone(place), spectral: sun.spectral, home })
 	const liquid = _remaining({ liquid: makeup.liquid, warmth })
 	const reborn = YOUTH.isYoung(sun) && kind !== PLANET.JOVIAN
 	const setting = {

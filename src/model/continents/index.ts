@@ -1,20 +1,6 @@
 import type { ContinentParams, Continents, CountParams, Pieces, SplitParams } from "@/model/continents/types"
 import { DICE } from "@/shared/dice"
 
-const GATHERINGS = [
-	"extremely dispersed",
-	"very dispersed",
-	"dispersed",
-	"scattered",
-	"slightly scattered",
-	"mixed",
-	"slightly gathered",
-	"gathered",
-	"concentrated",
-	"very concentrated",
-	"extremely concentrated",
-] as const
-const MOST_GATHERED = GATHERINGS.length - 1
 const SINGLE = 9
 const MAJOR_FROM = Float64Array.of(0, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6, 0.7, 0.8, 0.9, 0.95)
 const MAJOR_TO = Float64Array.of(0, 0.1, 0.2, 0.3, 0.4, 0.6, 0.7, 0.8, 0.9, 0.95, 1)
@@ -49,7 +35,7 @@ function _split({ rng, share, gathering }: SplitParams): Pieces {
 
 function roll({ rng, water }: ContinentParams): Continents {
 	const gathering = DICE.two(rng) - 2
-	return { gathering, land: _split({ rng, share: 1 - water, gathering }), sea: _split({ rng, share: water, gathering }) }
+	return { land: _split({ rng, share: 1 - water, gathering }), sea: _split({ rng, share: water, gathering }) }
 }
 
-export const CONTINENTS = { GATHERINGS, MOST_GATHERED, roll }
+export const CONTINENTS = { roll }

@@ -10,6 +10,7 @@ import { SYSTEM_STARS } from "@/model/system/stars"
 import { SYSTEM_STATS } from "@/model/system/stats"
 import type { System } from "@/model/system/types"
 import { YOUTH } from "@/model/youth"
+import { STAT_COLOR } from "@/ui/components/stat-color"
 import { LAYOUT } from "@/ui/system/layout"
 import { TAGS } from "@/ui/system/tags"
 
@@ -78,13 +79,50 @@ test(
 		let broken = 0
 		for (const system of systems) {
 			const entities = Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity }))
-			const stats = [...SYSTEM_STATS.overview(system), ...entities.flatMap(SYSTEM_STATS.entity)]
+			const stats = [...SYSTEM_STATS.overview(system), ...entities.flatMap((ref) => SYSTEM_STATS.entity({ ...ref, within: "AG 000-00" }))]
 			for (const stat of stats) {
 				if (new Set(stat.inputs.map(({ label }) => label)).size !== stat.inputs.length) broken++
 				if (stat.inputs.length === 0 || /NaN|undefined|Infinity/.test(JSON.stringify(stat))) broken++
 			}
 		}
 		expect(broken).toBe(0)
+	},
+	SLOW_MS,
+)
+
+test("the details tab lists the chosen lines in order and the size tooltip stays short", () => {
+	const chosen = ["Orbit", "Year", "Day", "Size", "Atmosphere", "Temperature", "Hydrosphere", "Seismology", "Life", "Habitability"]
+	const sizes = ["Diameter", "Mass", "Volume", "Density", "Gravity", "Composition"]
+	let broken = 0
+	for (const system of systems) {
+		for (let entity = system.stars.count; entity < ENTITIES.count(system); entity++) {
+			if (ENTITIES.isBelt({ system, entity })) continue
+			const stats = SYSTEM_STATS.entity({ system, entity, within: "AG 000-00" })
+			const expected = chosen.filter((label) => label !== "Seismology" || ENTITIES.worldOf({ system, entity }).kind !== PLANET.JOVIAN)
+			const shown = stats.find(({ label }) => label === "Size")!.inputs.map(({ label }) => label)
+			if (stats.map(({ label }) => label).join() !== expected.join() || shown.join() !== sizes.join()) broken++
+		}
+	}
+	expect(broken).toBe(0)
+})
+
+test(
+	"every planet and moon line has a swatch and every swatch has a color",
+	() => {
+		const bad: string[] = []
+		for (const system of systems) {
+			for (let entity = 0; entity < ENTITIES.count(system); entity++) {
+				const ref = { system, entity }
+				const world = !ENTITIES.isStar(ref) && !ENTITIES.isBelt(ref)
+				for (const stat of SYSTEM_STATS.entity({ ...ref, within: "AG 000-00" })) {
+					if (world && !stat.tint) bad.push(stat.label)
+					for (const { label, tint } of [stat, ...stat.inputs]) {
+						if (tint && !/^(#[0-9a-f]{6}|hsl\([\d.]+ \d+% [\d.]+%\))$/.test(STAT_COLOR.css(tint))) bad.push(`${label} ${JSON.stringify(tint)}`)
+					}
+				}
+			}
+		}
+		expect(bad).toEqual([])
 	},
 	SLOW_MS,
 )

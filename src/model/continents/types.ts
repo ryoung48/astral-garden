@@ -2,7 +2,7 @@ import type { Rng } from "@/shared/random/types"
 
 export type Pieces = { major: number; majorCount: number; minor: number; minorCount: number; small: number }
 
-export type Continents = { gathering: number; land: Pieces; sea: Pieces }
+export type Continents = { land: Pieces; sea: Pieces }
 
 export type ContinentParams = { rng: Rng; water: number }
 

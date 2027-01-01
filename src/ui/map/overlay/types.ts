@@ -10,6 +10,7 @@ export type Overlay = {
 	resize: (size: { width: number; height: number }) => void
 	spacing: number
 	scale: (size: { ringPx: number; detail: number; borderHalfWidthPx: number; territoryOpacity: number }) => void
+	compile: (view: TerritoryView) => Promise<unknown>
 	prepare: (view: TerritoryView) => void
 	dispose: () => void
 }

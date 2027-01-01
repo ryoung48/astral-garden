@@ -45,7 +45,8 @@ function _air({ rng, size, chemistry }: AirParams): number {
 	return chemistry === WATER ? clamp(DICE.two(rng) - 7 + size, 2, 9) : _foul(rng)
 }
 
-function roll({ rng, type, size, zone, spectral }: MakeupParams): Makeup {
+function roll({ rng, type, size, zone, spectral, home = false }: MakeupParams): Makeup {
+	if (home) return { code: CODES.CLEAN, liquid: rng.randint({ min: 5, max: 9 }), chemistry: WATER, crust: ROCK }
 	const rock = { chemistry: NONE, crust: ROCK }
 	const shift = spectral === SPECTRUM.K ? 2 : spectral === SPECTRUM.M ? 4 : 0
 	switch (PLANET.TYPES[type]!) {

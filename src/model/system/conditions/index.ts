@@ -168,7 +168,7 @@ function _lockedType({ type, kind, sun, axis }: { type: number; kind: number; su
 }
 
 function planet(params: PlanetParams): void {
-	const { rng, sun, bodies, moons, body, firstMoon } = params
+	const { rng, sun, bodies, moons, body, firstMoon, home } = params
 	const kind = bodies.kind[body]!
 	const size = bodies.size[body]!
 	const bulk = { mass: bodies.mass[body]!, diameter: bodies.diameter[body]! }
@@ -179,7 +179,7 @@ function planet(params: PlanetParams): void {
 	const type = GEOLOGY.mature({ rng, type: bodies.type[body]!, kind, zone, tidal: 0, heat, size, sun })
 	const material = PLANET.settleMaterial({ ...bulk, material: bodies.material[body]!, spectral: sun.spectral })
 	bodies.material[body] = material
-	const form = (formed: number) => CLIMATE.form({ rng, sun, axis, type: formed, kind, size, material, ...bulk })
+	const form = (formed: number) => CLIMATE.form({ rng, sun, axis, type: formed, kind, size, material, home, ...bulk })
 	let climate = form(type)
 	const spin = _spin({ ...params, pressure: climate.pressure })
 	bodies.type[body] = spin.lock === TIDES.STAR ? _lockedType({ type, kind, sun, axis }) : type

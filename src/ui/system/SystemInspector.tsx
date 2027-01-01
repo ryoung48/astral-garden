@@ -10,6 +10,7 @@ import { Tabs } from "@/ui/components/composites/Tabs"
 import { Disclosure } from "@/ui/components/primitives/Disclosure"
 import { Row } from "@/ui/components/primitives/Row"
 import { Swatch } from "@/ui/components/primitives/Swatch"
+import { Tooltip } from "@/ui/components/primitives/Tooltip"
 import { SYSTEM_PAINT } from "@/ui/system/paint"
 import type { InspectorTab, SceneProps } from "@/ui/system/types"
 
@@ -42,7 +43,7 @@ const Bodies: React.FC<BodiesProps> = ({ system, selected, onSelect, names, open
 					{below > 0 && <Disclosure label={`Bodies around ${names[entity]}`} open={open.has(entity)} onToggle={() => onToggle(entity)} />}
 					<Row layout="body" aria-pressed={entity === selected} onClick={() => onSelect(entity)}>
 						<span>
-							<Swatch color={SYSTEM_PAINT.color({ system, entity })} shape="body" />
+							<Swatch color={SYSTEM_PAINT.color({ system, entity })} shape="round" />
 							{names[entity]}
 							{below > 0 && <small>{TEXT.figure(below)}</small>}
 						</span>
@@ -57,6 +58,7 @@ const Bodies: React.FC<BodiesProps> = ({ system, selected, onSelect, names, open
 type SystemInspectorProps = Omit<SceneProps, "layout"> & {
 	names: string[]
 	title: string
+	within: string
 	catalog: Stat
 	tab: InspectorTab
 	onTab: (tab: InspectorTab) => void
@@ -73,6 +75,7 @@ export const SystemInspector: React.FC<SystemInspectorProps> = ({
 	onSelect,
 	names,
 	title,
+	within,
 	catalog,
 	tab,
 	onTab,
@@ -84,6 +87,8 @@ export const SystemInspector: React.FC<SystemInspectorProps> = ({
 		() => SYSTEM_PAINT.portrait({ canvas: portrait.current!, system, entity: selected, seed, surfaces, rocks }),
 		[system, selected, seed, surfaces, rocks],
 	)
+
+	const stats = useMemo(() => SYSTEM_STATS.entity({ system, entity: selected, within }), [system, selected, within])
 
 	return (
 		<>
@@ -99,13 +104,17 @@ export const SystemInspector: React.FC<SystemInspectorProps> = ({
 			<div className="system-identity">
 				<canvas ref={portrait} width={PORTRAIT_PIXELS} height={PORTRAIT_PIXELS} />
 				<div>
-					<h2>{title}</h2>
+					<h2>
+						<Tooltip stat={{ inputs: [{ label: catalog.label, value: catalog.value }, ...catalog.inputs] }} side="beside">
+							<button type="button">{title}</button>
+						</Tooltip>
+					</h2>
 					<small>{SYSTEM_STATS.kind({ system, entity: selected })}</small>
 				</div>
 			</div>
 			{tab === "details" ? (
 				<div className="system-stats">
-					{[catalog, ...SYSTEM_STATS.entity({ system, entity: selected })].map((stat) => (
+					{stats.map((stat) => (
 						<StatReadout key={stat.label} stat={stat} side="beside" />
 					))}
 				</div>

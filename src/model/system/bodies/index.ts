@@ -1,3 +1,4 @@
+import { BIOSPHERE } from "@/model/biosphere"
 import { MOON } from "@/model/moon"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
@@ -21,6 +22,7 @@ import type {
 	YoungParams,
 } from "@/model/system/bodies/types"
 import { CONDITIONS } from "@/model/system/conditions"
+import { HOMEWORLD } from "@/model/system/homeworld"
 import { MOONS } from "@/model/system/moons"
 import { REGIONS } from "@/model/system/regions"
 import { SLOTS } from "@/model/system/slots"
@@ -92,13 +94,13 @@ function _crowded({ regions, region, bands, axis, spread }: CrowdedParams): bool
 }
 
 function _surround(params: SurroundParams): void {
-	const { stream: rng, climates, sun, bodies, moons, body, scorched } = params
+	const { stream: rng, climates, sun, bodies, moons, body, scorched, home } = params
 	const axis = bodies.axis[body]!
 	const parent = { kind: bodies.kind[body]!, size: bodies.size[body]!, diameter: bodies.diameter[body]!, mass: bodies.mass[body]! }
 	const firstMoon = moons.count
 	const count = YOUTH.isForming(sun) ? 0 : MOON.rollCount({ rng, size: parent.size, crowded: _crowded({ ...params, axis }) })
 	MOONS.add({ rng, climates, moons, body, parent, count, axis, eccentricity: bodies.eccentricity[body]!, sun, scorched })
-	CONDITIONS.planet({ rng: climates, sun, bodies, moons, body, firstMoon, scorched })
+	CONDITIONS.planet({ rng: climates, sun, bodies, moons, body, firstMoon, scorched, home })
 }
 
 function _record({ regions, region, bodies, kind, size, planet }: RecordParams): number {
@@ -198,9 +200,17 @@ function fill(params: FillParams): void {
 		if (slotKind === SLOTS.EMPTY) continue
 		let axis = ORBIT.axisOf(slots.number[slot]!)
 		const zone = ORBIT.zone({ luminosity, axis })
-		const rolled = slotKind === SLOTS.GIANT ? PLANET.JOVIAN : slotKind === SLOTS.BELT ? PLANET.BELT : PLANET.rollRockyKind({ rng: stream, zone })
-		const { kind, size, chunks } = YOUTH.grow({ sun, kind: rolled, size: PLANET.rollSize({ rng: stream, kind: rolled }) })
-		let type: number = PLANET.ANY_TYPE
+		const home = slot === slots.home
+		const rolled = home
+			? PLANET.TERRESTRIAL
+			: slotKind === SLOTS.GIANT
+				? PLANET.JOVIAN
+				: slotKind === SLOTS.BELT
+					? PLANET.BELT
+					: PLANET.rollRockyKind({ rng: stream, zone })
+		const rolledSize = home ? HOMEWORLD.rollSize(stream) : PLANET.rollSize({ rng: stream, kind: rolled })
+		const { kind, size, chunks } = YOUTH.grow({ sun, kind: rolled, size: rolledSize })
+		let type: number = home ? HOMEWORLD.TECTONIC : PLANET.ANY_TYPE
 		if (first && zone === ORBIT.EPISTELLAR && kind === PLANET.DWARF && stream.random() <= MELTBALL_CHANCE) {
 			const hot = ORBIT.heatedAxis({ luminosity, kelvin: stream.uniform({ min: 1000, max: 2000 }) })
 			if (hot > regions.innermost[region]!) {
@@ -234,7 +244,11 @@ function fill(params: FillParams): void {
 		previous = settled
 		if (!regions.paired) _orbit({ rng: stream, stars, bodies, body, host, anomaly: slots.anomaly[slot]!, stretch: YOUTH.stretch(sun) })
 		const climates = streamOf(`climate:${slot}`)
-		_surround({ ...params, stream: streamOf(`moons:${slot}`), climates, sun, body, bands, spread: slots.spread[slot]!, scorched: burned })
+		_surround({ ...params, stream: streamOf(`moons:${slot}`), climates, sun, body, bands, spread: slots.spread[slot]!, scorched: burned, home })
+		if (home) {
+			bodies.life[body] = BIOSPHERE.SAPIENCE
+			bodies.ecology[body] = BIOSPHERE.HOMEWORLD
+		}
 		for (let trojan = 0; trojan < slots.trojans[slot]!; trojan++) _addTrojan({ ...params, stream, climates, sun, body })
 		if (YOUTH.isYoung(sun)) _surroundYoung({ ...params, stream: streamOf(`youth:${slot}`), climates, sun, body, slot, chunks })
 	}

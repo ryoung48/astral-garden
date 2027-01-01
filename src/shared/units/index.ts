@@ -21,6 +21,7 @@ export const UNITS = {
 	bar: unit("bar"),
 	au: unit("AU"),
 	km: unit("km"),
+	kilometersPerSecond: unit("km/s"),
 	kelvin: unit("K"),
 	earths: unit("Earths"),
 	suns: unit("Suns"),

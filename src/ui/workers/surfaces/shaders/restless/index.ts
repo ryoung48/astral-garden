@@ -38,6 +38,7 @@ void place(vec3 p) {
 
 Vents vents(vec3 p, float ragged) {
 	Vents sum = Vents(0.0, 0.0, 0.0, 0.0);
+	vec3 arc = normalize(hash3(vec3(77.0, 5.0, 2.0)) - 0.5);
 	float scale = 2.1;
 	for (int i = 0; i < 3; i++) {
 		vec3 q = p * scale;
@@ -47,8 +48,9 @@ Vents vents(vec3 p, float ragged) {
 			vec3 id = cell + floor(scale * 31.0);
 			vec3 roll = hash3(id);
 			vec3 center = cell + 0.2 + 0.6 * hash3(id + 517.0);
-			float chain = noise(normalize(center) * 1.7 + 9.0);
-			if (roll.x > uVents * mix(1.0, 3.2 * exp(-pow(chain / 0.13, 2.0)), uRifts)) continue;
+			vec3 site = normalize(center);
+			float chain = dot(site, arc) + 0.12 * sin(site.x * 5.0 + site.z * 3.0);
+			if (roll.x > uVents * mix(1.0, 0.45 + 4.0 * exp(-pow(chain / 0.1, 2.0)), uRifts)) continue;
 			if (abs(length(center) - scale) > 0.5) continue;
 			float size = mix(0.06, 0.17, roll.y * roll.y);
 			float away = length(q - normalize(center) * scale) / size + ragged;

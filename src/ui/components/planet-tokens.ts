@@ -112,6 +112,43 @@ export const PLANET_TOKENS = {
 		colors: { ...FROZEN, water: SEAS.teal },
 		looks: [],
 		variants: {
+			none: {
+				dials: { cover: [0.1, 0.35], basin: [0, 0.18], plains: [0.4, 1], vents: [0.12, 0.26], rifts: [0.8, 1], rime: [1, 1] },
+				looks: [
+					{
+						color: "#9a6a48",
+						cleft: ["#3c201c"],
+						flow: ["#2c2220"],
+						stain: ["#b8763c"],
+						salt: ["#d0ac80", "#ecd4b0"],
+						ramp: ["#5a3a28", "#845438", "#ac7850", "#d0a27a"],
+					},
+					{
+						color: "#a89878",
+						cleft: ["#5c3c2c"],
+						flow: ["#38322e"],
+						stain: ["#8e5436"],
+						salt: ["#d4c8a8", "#f0e8d0"],
+						ramp: ["#6c5f4a", "#8f8064", "#b2a284", "#d6c8ac"],
+					},
+					{
+						color: "#66605e",
+						cleft: ["#2a2022"],
+						flow: ["#1e1e22"],
+						stain: ["#8a5a3c"],
+						salt: ["#a8a098", "#d4ccc4"],
+						ramp: ["#383436", "#544e4e", "#767070", "#9c948e"],
+					},
+					{
+						color: "#a47e82",
+						cleft: ["#4a2830"],
+						flow: ["#302a30"],
+						stain: ["#b48450"],
+						salt: ["#ceb4b0", "#ecdcd4"],
+						ramp: ["#5e4248", "#866266", "#ac868a", "#d0b0ac"],
+					},
+				],
+			},
 			water: {
 				dials: { cover: [0.3, 0.48], basin: [0, 0.05], plains: [0.2, 0.7], vents: [0.08, 0.2], rifts: [0.7, 1], rime: [0.3, 0.9] },
 				looks: [

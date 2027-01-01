@@ -23,11 +23,11 @@ const SEEDS = 2 ** 31
 
 const _share = (from: number, to: number, value: number) => Math.max(0, Math.min(1, (value - from) / (to - from)))
 
-function _style({ type, air, chemistry, surface }: World): Style {
+function _style({ type, air, chemistry, surface, water }: World): Style {
 	const style = STYLES[PLANET.TYPES[type]!]
 	const phase = air <= ATMOSPHERE.TRACE ? "quiet" : "active"
-	const liquid = surface > CLIMATE.FREEZING[WATER]! ? "water" : MAKEUP.CHEMISTRIES[chemistry]!
-	return { ...style, ...(style.variants?.[phase] ?? style.variants?.[liquid] ?? style.variants?.water) }
+	const sea = water === 0 && surface > CLIMATE.FREEZING[WATER]! ? "none" : MAKEUP.CHEMISTRIES[chemistry]!
+	return { ...style, ...(style.variants?.[phase] ?? style.variants?.[sea] ?? style.variants?.water) }
 }
 
 function _seed(world: World): number {

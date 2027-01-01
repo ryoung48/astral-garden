@@ -61,6 +61,7 @@ test("arid, oceanic and tectonic worlds freeze only in the outer zone", () => {
 			const world = ENTITIES.worldOf(ref)
 			const expected = ["arid", "oceanic", "tectonic"].includes(PLANET.TYPES[world.type]!) && world.kelvin <= ORBIT.OUTER_KELVIN
 			if (world.frozen !== expected || SYSTEM_STATS.kind(ref).startsWith("Frozen ") !== expected) wrong++
+			if (world.zone !== ORBIT.zone(ENTITIES.sunOf(ref))) wrong++
 			if (world.frozen) frozen++
 		}
 	}

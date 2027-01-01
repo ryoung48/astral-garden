@@ -150,6 +150,8 @@ export const TOKENS = {
 				polar: { kelvin: { min: 232, max: 279 }, edge: { min: -0.1, max: 0.85 } },
 				arid: { kelvin: { min: 60, max: 279 }, edge: { min: 0, max: 0.9 } },
 				cold: { from: 170, to: 60 },
+				ember: { from: 450, to: 1400 },
+				chill: 80,
 				breath: { from: 60, to: 230, least: 0.3 },
 			},
 			lean: 0.9,

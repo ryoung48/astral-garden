@@ -4,6 +4,8 @@ import type { Colors, Kind, SurfaceParams } from "@/ui/workers/surfaces/types"
 
 export type PlanetLook = (typeof PLANET.TYPES)[number]
 
+export type Look = { color: string } & Record<string, string | string[]>
+
 export type Style = {
 	kind: Kind
 	relief: number
@@ -12,7 +14,8 @@ export type Style = {
 	locked: boolean
 	dials: Record<string, number[]>
 	colors: Colors
-	looks: ({ color: string } & Record<string, string | string[]>)[]
+	looks: Look[]
+	zones?: Look[][]
 	frozen?: { color: string }
 }
 

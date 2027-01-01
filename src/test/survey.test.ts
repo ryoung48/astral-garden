@@ -3,6 +3,7 @@ import { ATMOSPHERE } from "@/model/atmosphere"
 import { HABITABILITY } from "@/model/habitability"
 import { PLANET } from "@/model/planet"
 import { SEISMOLOGY } from "@/model/seismology"
+import { SPECTRUM } from "@/model/star/spectrum"
 import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
 import { SURVEY } from "@/model/system/survey"
@@ -65,14 +66,40 @@ test("only worlds with solid ground have a crust, and every crust turns up", () 
 	const seen = new Set<number>()
 	let wrong = 0
 	for (const ref of worlds) {
-		const { crust, residual, tidal, stress } = SURVEY.quakes(ref)
+		const { crust, residual, flexing, surge, tides, stress } = SURVEY.quakes(ref)
 		const { kind } = ENTITIES.worldOf(ref)
 		if ((crust !== SEISMOLOGY.NONE) !== (kind === PLANET.DWARF || kind === PLANET.TERRESTRIAL)) wrong++
-		if (tidal < 0 || Math.abs(residual + tidal - stress) > 1e-6) wrong++
+		if (flexing < 0 || surge < 0 || Math.abs((residual + flexing + surge) / (stress || 1) - Math.sign(stress)) > 1e-6) wrong++
+		if (tides.some(({ entity }) => entity === ref.entity)) wrong++
 		seen.add(crust)
 	}
 	expect(wrong).toBe(0)
 	expect(seen.size).toBe(SEISMOLOGY.CRUSTS.length + 1)
+})
+
+test("strong seismic activity warms worlds and melts small ones", () => {
+	let wrong = 0
+	let heated = 0
+	for (const ref of worlds) {
+		const { kind, type, surface, kelvin } = ENTITIES.worldOf(ref)
+		const { stress } = SURVEY.quakes(ref)
+		if (kind === PLANET.JOVIAN || stress < 500) continue
+		heated++
+		if (surface < 499) wrong++
+		if (kind === PLANET.DWARF && stress > 1001 && type !== PLANET.MELTBALL) wrong++
+		if (!Number.isFinite(surface + kelvin)) wrong++
+	}
+	expect(heated).toBeGreaterThan(0)
+	expect(wrong).toBe(0)
+})
+
+test("carbon worlds are rare, never breathable and never around hot young stars", () => {
+	const rocky = worlds.filter((ref) => ["mostly rock", "rock and metal", "carbon"].includes(PLANET.MATERIALS[ENTITIES.worldOf(ref).material]!))
+	const carbon = rocky.filter((ref) => ENTITIES.worldOf(ref).material === PLANET.CARBON)
+	expect(carbon.length / rocky.length).toBeGreaterThan(0.015)
+	expect(carbon.length / rocky.length).toBeLessThan(0.045)
+	expect(carbon.some((ref) => ENTITIES.worldOf(ref).air === ATMOSPHERE.BREATHABLE)).toBe(false)
+	expect(carbon.some(({ system: { stars } }) => stars.count === 1 && stars.spectral[0]! < SPECTRUM.F)).toBe(false)
 })
 
 test("good worlds exist but are rare", () => {

@@ -93,7 +93,8 @@ function _write(params: WriteParams): void {
 	const kind = PLANET.kindOf(moon.size)
 	const close = moon.range === INNER || moon.at <= CLOSE_DIAMETERS
 	const rolled = MOON.rollType({ ...moon, rng, parent, kind, zone, close, scorched })
-	const form = (type: number) => CLIMATE.form({ rng: climates, sun, axis, type, kind, size: moon.size, diameter: moon.diameter, mass: moon.mass })
+	const material = PLANET.settleMaterial({ material: moon.material, mass: moon.mass, diameter: moon.diameter, spectral: sun.spectral })
+	const form = (type: number) => CLIMATE.form({ rng: climates, sun, axis, type, kind, material, size: moon.size, diameter: moon.diameter, mass: moon.mass })
 	let climate = form(rolled)
 
 	const rollEccentricity = () => ORBIT.eccentricity({ rng, modifier: moon.range * 2 - (moon.size > 4 ? 6 : 0) })
@@ -121,6 +122,7 @@ function _write(params: WriteParams): void {
 	moons.size[row] = moon.size
 	moons.diameter[row] = moon.diameter
 	moons.mass[row] = moon.mass
+	moons.material[row] = material
 	moons.distance[row] = distance
 	moons.eccentricity[row] = eccentricity
 	moons.inclination[row] = ORBIT.inclination(rng)

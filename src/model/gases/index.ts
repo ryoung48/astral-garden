@@ -59,6 +59,7 @@ const MODEST_LIFE = 2
 const OXYGEN_BAR = { min: 0.1, max: 0.3, low: 0.07, high: 0.5 }
 const MOST_OXYGEN = 0.35
 const MOST_TOXIC_BAR = 0.005
+const CARBON_DIOXIDE_LEFT = 0.3
 const TELLURIC = PLANET.type("telluric")
 const SEA_GAS = new Map<number, number>([
 	[MAKEUP.AMMONIA, AMMONIA],
@@ -117,7 +118,7 @@ function _envelope({ air, thickness, warmth }: GasParams, vary: (weight: number)
 }
 
 function _outgassed(world: GasParams, vary: (weight: number) => number): Float64Array {
-	const { air, type, pressure, greenhouse, chemistry, liquid, water, kelvin, life, age } = world
+	const { air, type, material, pressure, greenhouse, chemistry, liquid, water, kelvin, life, age } = world
 	const weights = new Float64Array(COUNT)
 	const harsh = air === ATMOSPHERE.CORROSIVE || air === ATMOSPHERE.INSIDIOUS
 	const blanket = greenhouse / (Math.sqrt(pressure) / 2)
@@ -142,6 +143,11 @@ function _outgassed(world: GasParams, vary: (weight: number) => number): Float64
 	if (chemistry === MAKEUP.CHLORINE) {
 		weights[CHLORINE]! += vary(0.12)
 		weights[CHLORIDE]! += vary(0.04)
+	}
+	if (material === PLANET.CARBON) {
+		weights[DIOXIDE]! *= CARBON_DIOXIDE_LEFT
+		weights[METHANE]! += kelvin < MAGMA ? vary(0.3) : 0
+		weights[MONOXIDE]! += vary(0.1)
 	}
 	if (liquid === MAKEUP.MOLTEN) {
 		weights[STEAM] = vary(air === ATMOSPHERE.TRACE ? 0.02 : 0.5)

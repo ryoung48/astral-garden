@@ -1,5 +1,5 @@
 import { ORBIT } from "@/model/orbit"
-import type { BeltParams, Belts, ShareParams } from "@/model/system/belts/types"
+import type { BeltParams, BeltRef, Belts, ShareParams } from "@/model/system/belts/types"
 import { DICE } from "@/shared/dice"
 
 const METAL_BASE = Uint8Array.of(60, 50, 40, 25, 15, 5, 0, 5, 5, 0, 0, 0, 0)
@@ -10,6 +10,10 @@ const CARBON_BASE = Uint8Array.of(0, 0, 0, 0, 5, 5, 0, 10, 20, 40, 50, 60, 70)
 const CARBON_DIE = Float64Array.of(0, 0.5, 1, 1, 1, 2, 5, 5, 5, 5, 5, 5, 5)
 const LAST_ROW = METAL_BASE.length - 1
 const MAX_HALF_WIDTH = 0.25
+const SNOW_KELVIN = 170
+const DEEP_FROST_KELVIN = 80
+const LEAST_FROZEN = 0.6
+const MOST_FROZEN = 0.95
 const MIN_RICHNESS = 2
 const MAX_RICHNESS = 12
 
@@ -22,6 +26,7 @@ function create(capacity: number): Belts {
 		metal: new Uint8Array(capacity),
 		stone: new Uint8Array(capacity),
 		carbon: new Uint8Array(capacity),
+		ice: new Uint8Array(capacity),
 		bulk: new Uint8Array(capacity),
 		richness: new Uint8Array(capacity),
 	}
@@ -45,6 +50,18 @@ function _compose({ rng, belts, regions, region, axis }: BeltParams): void {
 	belts.carbon[belt] = carbon
 }
 
+function _freeze({ belts, regions, region, axis }: BeltParams): void {
+	const belt = belts.count
+	const kelvin = ORBIT.kelvin({ luminosity: regions.luminosity[region]!, axis })
+	if (kelvin >= SNOW_KELVIN) return
+	const depth = Math.min(1, (SNOW_KELVIN - kelvin) / (SNOW_KELVIN - DEEP_FROST_KELVIN))
+	const frozen = LEAST_FROZEN + (MOST_FROZEN - LEAST_FROZEN) * depth
+	const light = 100 - belts.metal[belt]! - belts.stone[belt]!
+	const ice = Math.round(light * frozen)
+	belts.ice[belt] = ice
+	belts.carbon[belt] = Math.min(belts.carbon[belt]!, light - ice)
+}
+
 function _spread({ rng, belts, regions, region, axis, spread, besideGiant, outermost, primordial }: BeltParams): void {
 	const belt = belts.count
 	const modifier = (besideGiant ? -1 : 0) + (outermost ? 3 : 0)
@@ -64,7 +81,12 @@ function add(params: BeltParams): void {
 	belts.body[belt] = body
 	belts.bulk[belt] = bulk
 	belts.richness[belt] = Math.max(MIN_RICHNESS, Math.min(MAX_RICHNESS, DICE.two(rng) - 7 + bulk + metal - Math.ceil(belts.carbon[belt]! / 10)))
+	_freeze(params)
 	belts.count++
 }
 
-export const BELTS = { create, add }
+function isIcy({ belts, belt }: BeltRef): boolean {
+	return belts.ice[belt]! > Math.max(belts.metal[belt]!, belts.stone[belt]!, belts.carbon[belt]!)
+}
+
+export const BELTS = { SNOW_KELVIN, create, add, isIcy }

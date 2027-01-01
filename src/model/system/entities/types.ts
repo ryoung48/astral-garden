@@ -5,6 +5,7 @@ import type { System } from "@/model/system/types"
 export type EntityRef = { system: System; entity: number }
 
 export type World = {
+	material: number
 	type: number
 	kind: number
 	diameter: number

@@ -39,6 +39,9 @@
 	--size-preview: 100vh;
 	--size-panel: 17rem;
 	--size-count: 3ch;
+	--size-inspector: 20rem;
+	--size-portrait: 4.5rem;
+	--size-swatch: 0.625rem;
 }
 
 :root {

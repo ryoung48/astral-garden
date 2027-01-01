@@ -1,8 +1,7 @@
 import * as THREE from "three"
-import { SPECTRUM } from "@/model/star/spectrum"
-import type { StarRef } from "@/model/star/types"
 import { SYSTEM_STARS } from "@/model/system/stars"
 import { RANDOM } from "@/shared/random"
+import { STAR_LOOK } from "@/ui/art/star-look"
 import { TOKENS } from "@/ui/components/tokens"
 import { WORKER } from "@/ui/workers/client"
 import type { Scenery, SceneryParams, StarCloud } from "@/ui/workers/scenery/types"
@@ -14,19 +13,6 @@ const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
 const SYSTEMS_PER_NEBULA = 100
 const MIN_DISTANCE = 200
 const ATTEMPTS_PER_NEBULA = 40
-
-type Look = keyof typeof STYLE.colors | "blackHole"
-
-const LOOKS: Look[] = ["o", "b", "a", "f", "g", "k", "m", "brownDwarf", "brownDwarf", "brownDwarf", "whiteDwarf", "neutronStar", "blackHole"]
-
-function _look({ stars, star }: StarRef): Look {
-	const spectral = stars.spectral[star]!
-	const luminosityClass = stars.luminosityClass[star]!
-	if (luminosityClass === SPECTRUM.PULSAR) return "pulsar"
-	if (luminosityClass === SPECTRUM.MAGNETAR) return "magnetar"
-	if (SPECTRUM.isGiant(luminosityClass) && spectral >= SPECTRUM.K) return "redGiant"
-	return LOOKS[spectral]!
-}
 
 function _cloud(capacity: number): StarCloud {
 	return {
@@ -53,7 +39,7 @@ function _stars({ seed, positions }: SceneryParams) {
 	for (let system = 0; system < systemCount; system++) {
 		const stars = SYSTEM_STARS.roll({ seed, system })
 		for (let star = 0; star < stars.count; star++) {
-			const look = _look({ stars, star })
+			const look = STAR_LOOK.of({ stars, star })
 			const hole = look === "blackHole"
 			const into = hole ? holes : lit
 			const at = hole ? holeCount++ : litCount++

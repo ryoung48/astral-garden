@@ -1,0 +1,22 @@
+import type { System, SystemRef } from "@/model/system/types"
+import type { Snapshot } from "@/model/world/types"
+import type { Layout } from "@/ui/system/layout/types"
+
+export type SystemScreenProps = SystemRef & { snapshot: Snapshot | null }
+
+export type SceneProps = { system: System; layout: Layout; seed: string; selected: number; onSelect: (entity: number) => void }
+
+export type Size = { width: number; height: number }
+
+export type Camera = { x: number; y: number; zoom: number }
+
+export type CameraHandle = {
+	plot: React.RefObject<HTMLDivElement | null>
+	size: Size
+	camera: Camera
+	unit: number
+	zoomBy: (factor: number) => void
+	pan: (movement: { x: number; y: number }) => void
+	focus: (entity: number) => void
+	reset: () => void
+}

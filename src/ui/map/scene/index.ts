@@ -19,6 +19,7 @@ const FAMILIAR_SYSTEMS = SIZES.SYSTEMS[SIZES.indexOf(SIZES.DEFAULT)]!
 const FAMILIAR_MARGIN = 1.2
 const DUST_SPAN = 2.4
 const CROWDED_SYSTEMS = 2000
+const NO_SYSTEM = -1
 
 function _fit(galaxy: Galaxy): number {
 	return galaxy.systemCount <= FAMILIAR_SYSTEMS * FAMILIAR_MARGIN ? 1 : Math.sqrt(FAMILIAR_SYSTEMS / galaxy.systemCount)
@@ -36,7 +37,7 @@ function _lanes({ positions, lanes, laneCount }: Galaxy) {
 	return new LineSegments2(geometry, material)
 }
 
-function create({ canvas, galaxy, seed }: SceneParams): SceneHandle {
+function create({ canvas, galaxy, seed, onPick }: SceneParams): SceneHandle {
 	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
 	renderer.setPixelRatio(window.devicePixelRatio)
 	const scene = new THREE.Scene()
@@ -53,6 +54,7 @@ function create({ canvas, galaxy, seed }: SceneParams): SceneHandle {
 	const center = new THREE.Vector2()
 	let frame = 0
 	let disposed = false
+	let dragged = 0
 	let dust: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null = null
 
 	const overlay = OVERLAY.create({ scene, galaxy, onChange: () => requestDraw() })
@@ -122,14 +124,43 @@ function create({ canvas, galaxy, seed }: SceneParams): SceneHandle {
 	}
 
 	function pan(event: PointerEvent): void {
-		if (!canvas.hasPointerCapture(event.pointerId)) return
+		if (!canvas.hasPointerCapture(event.pointerId)) {
+			canvas.style.cursor = pick(event) === NO_SYSTEM ? "" : "pointer"
+			return
+		}
+		dragged += Math.abs(event.movementX) + Math.abs(event.movementY)
 		const scale = worldPerPixel()
 		center.x -= event.movementX * scale
 		center.y += event.movementY * scale
 		requestDraw()
 	}
 
-	const grab = (event: PointerEvent) => canvas.setPointerCapture(event.pointerId)
+	function pick(event: MouseEvent): number {
+		const rect = canvas.getBoundingClientRect()
+		const scale = worldPerPixel()
+		const x = center.x + (event.clientX - rect.left - rect.width / 2) * scale
+		const y = center.y - (event.clientY - rect.top - rect.height / 2) * scale
+		let nearest = (STYLE.pickPx * scale) ** 2
+		let picked = NO_SYSTEM
+		for (let system = 0; system < galaxy.systemCount; system++) {
+			const distance = (galaxy.positions[2 * system]! - x) ** 2 + (galaxy.positions[2 * system + 1]! - y) ** 2
+			if (distance >= nearest) continue
+			nearest = distance
+			picked = system
+		}
+		return picked
+	}
+
+	function open(event: MouseEvent): void {
+		if (dragged > STYLE.clickSlackPx) return
+		const system = pick(event)
+		if (system !== NO_SYSTEM) onPick(system)
+	}
+
+	const grab = (event: PointerEvent) => {
+		dragged = 0
+		canvas.setPointerCapture(event.pointerId)
+	}
 
 	async function addDust(): Promise<void> {
 		const span = galaxy.radius * DUST_SPAN
@@ -158,6 +189,7 @@ function create({ canvas, galaxy, seed }: SceneParams): SceneHandle {
 	observer.observe(canvas)
 	canvas.addEventListener("pointerdown", grab)
 	canvas.addEventListener("pointermove", pan)
+	canvas.addEventListener("click", open)
 	canvas.addEventListener("wheel", zoomAt, { passive: false })
 	resize()
 	void addDust()
@@ -177,6 +209,7 @@ function create({ canvas, galaxy, seed }: SceneParams): SceneHandle {
 			observer.disconnect()
 			canvas.removeEventListener("pointerdown", grab)
 			canvas.removeEventListener("pointermove", pan)
+			canvas.removeEventListener("click", open)
 			canvas.removeEventListener("wheel", zoomAt)
 			lanes.geometry.dispose()
 			lanes.material.dispose()

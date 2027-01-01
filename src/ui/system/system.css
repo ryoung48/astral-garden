@@ -1,0 +1,146 @@
+.system {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) var(--size-inspector);
+}
+
+.system-plot {
+	position: relative;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.system-plot > canvas,
+.system-plot > svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.system-plot > svg {
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+}
+
+.system-plot > svg:active {
+	cursor: grabbing;
+}
+
+.system-plot [data-entity] {
+	fill: transparent;
+	vector-effect: non-scaling-stroke;
+	cursor: pointer;
+}
+
+.system-plot .system-belt {
+	fill: none;
+	stroke: transparent;
+	vector-effect: none;
+	pointer-events: stroke;
+}
+
+.system-plot .system-hit:hover,
+.system-plot .system-target {
+	stroke: var(--color-signal);
+	stroke-width: var(--stroke-strong);
+}
+
+.system-plot .system-target {
+	stroke-dasharray: 5 3;
+}
+
+.system-plot text {
+	fill: var(--color-ink);
+	stroke: var(--color-field);
+	paint-order: stroke;
+	text-anchor: middle;
+	dominant-baseline: central;
+	font-family: var(--font-mono);
+	pointer-events: none;
+}
+
+.system-zoom {
+	position: absolute;
+	right: var(--space-4);
+	top: var(--space-4);
+	display: flex;
+	gap: var(--space-2);
+	background: var(--color-panel);
+}
+
+.system-inspector {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	background: var(--color-panel);
+	border-left: var(--rule);
+	border-top: var(--stroke-strong) solid var(--color-signal);
+}
+
+.system-identity {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	padding: var(--space-3);
+}
+
+.system-identity > canvas {
+	width: var(--size-portrait);
+	height: var(--size-portrait);
+}
+
+.system-identity h2 {
+	font-size: var(--text-stat);
+}
+
+.system-inspector > h3 {
+	margin: 0;
+	padding: var(--space-4) var(--space-3) var(--space-2);
+	border-top: var(--rule);
+}
+
+.system-inspector > ul {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.system-inspector li > button {
+	display: grid;
+	grid-template-columns: var(--size-swatch) auto 1fr;
+	align-items: center;
+	gap: var(--space-2);
+	width: 100%;
+	padding: var(--space-2) var(--space-3);
+	border: 0;
+	border-top: var(--rule);
+	background: transparent;
+	color: var(--color-ink);
+	font: var(--text-body) var(--font-mono);
+	text-align: left;
+	cursor: pointer;
+}
+
+.system-inspector li > button:hover,
+.system-inspector li > button[aria-pressed="true"] {
+	background: var(--color-ice-hover-fill);
+}
+
+.system-inspector i {
+	width: var(--size-swatch);
+	height: var(--size-swatch);
+	border-radius: 50%;
+}
+
+.system-inspector small {
+	color: var(--color-muted);
+	font-size: var(--text-micro);
+	text-align: right;
+}

@@ -14,7 +14,11 @@
 	touch-action: none;
 }
 
-.map > header,
+.map[data-system] > canvas {
+	visibility: hidden;
+}
+
+.map header,
 .map > nav {
 	position: absolute;
 	left: var(--space-4);
@@ -22,7 +26,7 @@
 	background: var(--color-panel);
 }
 
-.map > header {
+.map header {
 	top: var(--space-4);
 	flex-wrap: wrap;
 	align-items: stretch;
@@ -30,7 +34,7 @@
 	border-top: var(--stroke-strong) solid var(--color-signal);
 }
 
-.map > header > div {
+.map header > div {
 	padding: var(--space-2) var(--space-4);
 }
 

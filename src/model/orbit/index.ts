@@ -9,6 +9,7 @@ const MAX_NUMBER = AXIS.length - 1
 const EARTHS_PER_SUN = 332_949
 const MIN_HILL_SPACING = 7.5
 const KELVIN_AT_ONE_AU = 279
+const ZONES = ["epistellar", "inner", "outer"] as const
 const EPISTELLAR = 0
 const INNER = 1
 const OUTER = 2
@@ -42,14 +43,18 @@ function hillRadius({ axis, mass, hostMass }: HillParams): number {
 	return axis * AU_KM * Math.cbrt(mass / (3 * hostMass * EARTHS_PER_SUN))
 }
 
-function zone({ luminosity, axis }: WarmthParams): number {
-	const kelvin = KELVIN_AT_ONE_AU * (luminosity / axis ** 2) ** 0.25
-	if (kelvin > EPISTELLAR_KELVIN) return EPISTELLAR
-	return kelvin > OUTER_KELVIN ? INNER : OUTER
+function kelvin({ luminosity, axis }: WarmthParams): number {
+	return KELVIN_AT_ONE_AU * (luminosity / axis ** 2) ** 0.25
 }
 
-function heatedAxis({ luminosity, kelvin }: HeatedAxisParams): number {
-	return Math.sqrt(luminosity) * (KELVIN_AT_ONE_AU / kelvin) ** 2
+function zone(params: WarmthParams): number {
+	const warmth = kelvin(params)
+	if (warmth > EPISTELLAR_KELVIN) return EPISTELLAR
+	return warmth > OUTER_KELVIN ? INNER : OUTER
+}
+
+function heatedAxis({ luminosity, kelvin: wanted }: HeatedAxisParams): number {
+	return Math.sqrt(luminosity) * (KELVIN_AT_ONE_AU / wanted) ** 2
 }
 
 function habitableAxis(luminosity: number): number {
@@ -101,11 +106,15 @@ export const ORBIT = {
 	EPISTELLAR,
 	INNER,
 	OUTER,
+	ZONES,
+	EPISTELLAR_KELVIN,
+	OUTER_KELVIN,
 	axisOf,
 	numberOf,
 	years,
 	moonDays,
 	hillRadius,
+	kelvin,
 	zone,
 	heatedAxis,
 	habitableAxis,

@@ -1,6 +1,19 @@
 import type { Galaxy } from "@/model/galaxy/types"
 import type { Snapshot } from "@/model/world/types"
 
-export type SceneParams = { canvas: HTMLCanvasElement; galaxy: Galaxy; seed: string }
+export type SceneParams = {
+	canvas: HTMLCanvasElement
+	frame: Element
+	galaxy: Galaxy
+	seed: string
+	onPick: (system: number) => void
+	onHover: (system: number | null) => void
+}
 
-export type SceneHandle = { update: (snapshot: Snapshot) => void; resetCamera: () => void; dispose: () => void }
+export type SceneHandle = {
+	update: (snapshot: Snapshot) => void
+	fit: () => void
+	zoomBy: (direction: 1 | -1) => void
+	focus: (system: number) => void
+	dispose: () => void
+}

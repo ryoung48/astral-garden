@@ -12,3 +12,5 @@ export const SHAPE_LABELS: Record<ShapeId, string> = {
 	spoked: "Spoked",
 	starburst: "Starburst",
 }
+
+export const shapeTitle = (shape: ShapeId) => (shape.startsWith("spiral") ? SHAPE_LABELS[shape].replace(" arms", "-arm spiral") : SHAPE_LABELS[shape])

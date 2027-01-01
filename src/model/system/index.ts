@@ -39,4 +39,8 @@ function generate(ref: SystemRef): System {
 	return { stars, bodies, belts, moons }
 }
 
-export const SYSTEM = { generate }
+function name(system: number): string {
+	return `System ${system + 1}`
+}
+
+export const SYSTEM = { generate, name }

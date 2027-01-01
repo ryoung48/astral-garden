@@ -1,3 +1,6 @@
+const ROMAN_VALUES = Uint8Array.of(50, 40, 10, 9, 5, 4, 1)
+const ROMAN_DIGITS = ["L", "XL", "X", "IX", "V", "IV", "I"]
+
 function capitalize(text: string): string {
 	return text.charAt(0).toUpperCase() + text.slice(1)
 }
@@ -10,4 +13,17 @@ function percent(share: number): string {
 	return `${Math.round(share * 100)}%`
 }
 
-export const TEXT = { capitalize, round, percent }
+function figure(value: number): string {
+	return Math.abs(value) >= 1000 ? Math.round(value).toLocaleString("en-US") : String(Number(value.toPrecision(3)))
+}
+
+function roman(value: number): string {
+	let left = value
+	let text = ""
+	for (let i = 0; i < ROMAN_VALUES.length; i++) {
+		for (; left >= ROMAN_VALUES[i]!; left -= ROMAN_VALUES[i]!) text += ROMAN_DIGITS[i]
+	}
+	return text
+}
+
+export const TEXT = { capitalize, round, percent, figure, roman }

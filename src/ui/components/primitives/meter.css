@@ -1,0 +1,12 @@
+.meter {
+	display: block;
+	overflow: hidden;
+	height: var(--size-meter);
+	border-radius: var(--radius-round);
+	background: var(--color-track);
+}
+
+.meter > i {
+	display: block;
+	height: 100%;
+}

@@ -1,0 +1,40 @@
+import { useEffect, useState } from "react"
+import { ENTITIES } from "@/model/system/entities"
+import { SURFACES } from "@/ui/art/surfaces"
+import type { Surfaces } from "@/ui/art/surfaces/types"
+import { LAYOUT } from "@/ui/system/layout"
+import type { FinishParams } from "@/ui/system/layout/types"
+import { SURFACES_WORKER } from "@/ui/workers/surfaces"
+
+const NONE: Surfaces = new Map()
+
+export function useSurfaces({ system, layout }: FinishParams): Surfaces {
+	const [surfaces, setSurfaces] = useState(NONE)
+
+	useEffect(() => {
+		const drawn = new Map<number, ImageBitmap>()
+		let open = true
+		const worlds = Array.from({ length: layout.count }, (_, entity) => entity)
+			.filter((entity) => !ENTITIES.isStar({ system, entity }) && !ENTITIES.isBelt({ system, entity }))
+			.sort((a, b) => layout.radius[b]! - layout.radius[a]!)
+		const draw = async () => {
+			for (const entity of worlds) {
+				if (!open) return
+				const world = ENTITIES.worldOf({ system, entity })
+				const light = LAYOUT.lightAngle({ system, layout, entity })
+				const surface = await SURFACES_WORKER.draw(SURFACES.request({ world, light, radius: layout.radius[entity]! }))
+				if (!open) return surface.close()
+				drawn.set(entity, surface)
+				setSurfaces(new Map(drawn))
+			}
+		}
+		draw().catch((error) => console.error(error))
+		return () => {
+			open = false
+			setSurfaces(NONE)
+			for (const surface of drawn.values()) surface.close()
+		}
+	}, [system, layout])
+
+	return surfaces
+}

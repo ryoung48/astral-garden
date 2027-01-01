@@ -1,25 +1,36 @@
 import type React from "react"
-import { useEffect, useRef } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { GALAXY_STATS } from "@/model/galaxy/stats"
+import { NATION } from "@/model/nation"
+import { SYSTEM } from "@/model/system"
 import { WORLD_STATS } from "@/model/world/stats"
+import { Shell } from "@/ui/components/composites/Shell"
 import { StatReadout } from "@/ui/components/composites/StatReadout"
+import { Transport } from "@/ui/components/composites/Transport"
+import { ViewTools } from "@/ui/components/composites/ViewTools"
 import { Button } from "@/ui/components/primitives/Button"
-import { Sky } from "@/ui/components/primitives/Sky"
-import { NationPanel } from "@/ui/map/nation-panel/NationPanel"
+import { Icon } from "@/ui/components/primitives/Icon"
 import { SCENE } from "@/ui/map/scene"
 import type { SceneHandle } from "@/ui/map/scene/types"
 import type { GalaxyMapProps } from "@/ui/map/types"
-import { SHAPE_LABELS } from "@/ui/start/labels"
+import { WorldRail } from "@/ui/map/world-rail/WorldRail"
+import { shapeTitle } from "@/ui/start/labels"
+import { SystemScreen } from "@/ui/system/SystemScreen"
 import { SPEEDS, useSimulation } from "@/ui/useSimulation"
 import "./map.css"
 
 export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) => {
 	const canvasRef = useRef<HTMLCanvasElement>(null)
+	const frameRef = useRef<HTMLDivElement>(null)
 	const sceneRef = useRef<SceneHandle | null>(null)
+	const [system, setSystem] = useState<number | null>(null)
+	const [hovered, setHovered] = useState<number | null>(null)
+	const leaveSystem = useCallback(() => setSystem(null), [])
 	const { snapshot, speed, paused, run, toggle } = useSimulation({ galaxy, seed: params.seed })
+	const transport = <Transport speed={speed} paused={paused} run={run} toggle={toggle} />
 
 	useEffect(() => {
-		const scene = SCENE.create({ canvas: canvasRef.current!, galaxy, seed: params.seed })
+		const scene = SCENE.create({ canvas: canvasRef.current!, frame: frameRef.current!, galaxy, seed: params.seed, onPick: setSystem, onHover: setHovered })
 		sceneRef.current = scene
 		return scene.dispose
 	}, [galaxy, params.seed])
@@ -29,47 +40,52 @@ export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) 
 	}, [snapshot])
 
 	useEffect(() => {
-		const leave = (event: KeyboardEvent) => {
-			if (event.key === "Escape") onBack()
+		const press = (event: KeyboardEvent) => {
+			if (event.ctrlKey || event.metaKey || event.altKey) return
+			if (event.key === "Escape") {
+				if (system === null) sceneRef.current?.fit()
+				else leaveSystem()
+			}
 			if (event.key === " " && !(event.target instanceof HTMLButtonElement)) {
 				event.preventDefault()
 				toggle()
 			}
+			const chosen = Number(event.key) - 1
+			if (SPEEDS[chosen]) run(chosen)
 		}
-		window.addEventListener("keydown", leave)
-		return () => window.removeEventListener("keydown", leave)
-	}, [onBack, toggle])
+		const keepKeyboardFocus = (event: MouseEvent) => {
+			if ((event.target as Element).closest("button")) event.preventDefault()
+		}
+		window.addEventListener("keydown", press)
+		window.addEventListener("mousedown", keepKeyboardFocus)
+		return () => {
+			window.removeEventListener("keydown", press)
+			window.removeEventListener("mousedown", keepKeyboardFocus)
+		}
+	}, [system, leaveSystem, run, toggle])
 
+	const stats = [...(snapshot ? [WORLD_STATS.date(snapshot), WORLD_STATS.claimed(snapshot)] : []), ...GALAXY_STATS.galaxy({ galaxy, ...params })]
 	return (
-		<main className="map">
-			<Sky />
-			<canvas ref={canvasRef} aria-label="Galaxy map. Drag to pan, scroll to zoom." />
-			<header>
-				<div>
-					<p className="micro">Seed {params.seed}</p>
-					<h1>{SHAPE_LABELS[params.shape]}</h1>
-				</div>
-				{[...(snapshot ? [WORLD_STATS.date(snapshot), WORLD_STATS.claimed(snapshot)] : []), ...GALAXY_STATS.galaxy({ galaxy, ...params })].map((stat) => (
-					<StatReadout key={stat.label} stat={stat} />
-				))}
-			</header>
-			{snapshot && <NationPanel snapshot={snapshot} />}
-			<nav>
-				<Button variant="plain" aria-pressed={paused} onClick={toggle}>
-					{paused ? "Resume (Space)" : "Pause (Space)"}
-				</Button>
-				{SPEEDS.map((option, index) => (
-					<Button key={option.label} variant="plain" aria-pressed={!paused && speed === index} onClick={() => run(index)}>
-						{option.label}
+		<>
+			<Shell
+				frame={frameRef}
+				covered={system !== null}
+				lead={
+					<Button variant="plain" aria-label="New galaxy" title="Leave this galaxy and set up a new one" onClick={onBack}>
+						<Icon name="back" />
 					</Button>
-				))}
-				<Button variant="plain" onClick={onBack}>
-					← New galaxy (Esc)
-				</Button>
-				<Button variant="plain" onClick={() => sceneRef.current?.resetCamera()}>
-					Reset view
-				</Button>
-			</nav>
-		</main>
+				}
+				title={shapeTitle(params.shape)}
+				subtitle={`Seed ${params.seed}`}
+				readings={stats.map((stat) => <StatReadout key={stat.label} stat={stat} side="below" />)}
+				rail={snapshot && <WorldRail snapshot={snapshot} onLocate={(nation) => sceneRef.current?.focus(galaxy.homes[nation]!)} onOpen={setSystem} />}
+				transport={transport}
+				status={hovered === null || !snapshot ? "Click a star to open its system" : `${SYSTEM.name(hovered)}, ${NATION.owner(snapshot.owner[hovered]!)}`}
+				tools={<ViewTools onZoom={(direction) => sceneRef.current?.zoomBy(direction)} onFit={() => sceneRef.current?.fit()} />}
+			>
+				<canvas ref={canvasRef} className="map-canvas" aria-label="Galaxy map. Drag to pan, scroll to zoom, click a star to open its system." />
+			</Shell>
+			{system !== null && <SystemScreen key={system} seed={params.seed} system={system} snapshot={snapshot} transport={transport} onBack={leaveSystem} />}
+		</>
 	)
 }

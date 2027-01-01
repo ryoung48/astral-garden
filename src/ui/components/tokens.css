@@ -1,68 +1,70 @@
 :root {
-	--color-paper: #0b0d10;
-	--color-panel: #0b0d10e6;
-	--color-field: #050a18;
-	--color-ink: #eef0ea;
-	--color-muted: #8d949e;
-	--color-rule: #eef0ea33;
-	--color-signal: #7dd3fc;
-	--color-alert: #ffb454;
-	--color-signal-ink: #0b0d10;
+	color-scheme: dark;
 
-	--font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
-	--font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+	--color-space: #040914;
+	--color-star: #dae7ff;
+	--color-panel: #081420eb;
+	--color-panel-solid: #0b1926;
+	--color-line: #6ceaf029;
+	--color-fill: #6ceaf00f;
+	--color-hover: #6ceaf01f;
+	--color-selected: #6ceaf02e;
+	--color-track: #6ceaf024;
+	--color-ink: #ecf6f8;
+	--color-muted: #93aab4;
+	--color-primary: #6ceaf0;
+	--color-primary-hover: #a5f5f8;
+	--color-primary-ink: #03181b;
+	--color-alert: #ffa3a3;
+	--glow-primary: 0 0 1.5rem #6ceaf047;
+	--glow-selected: inset 0 0 1rem #6ceaf01f;
+	--blur-panel: 14px;
 
-	--text-micro: 0.6875rem;
+	--font-sans: "Geist Variable", system-ui, sans-serif;
+	--font-display: "Oxanium Variable", "Geist Variable", system-ui, sans-serif;
+
+	--text-small: 0.75rem;
 	--text-body: 0.875rem;
-	--text-stat: 1.5rem;
-	--text-display: clamp(2.5rem, 5vw, 4.5rem);
+	--text-reading: 1.0625rem;
+	--text-title: 1.25rem;
+	--leading-tight: 1.3;
+	--weight-regular: 400;
+	--weight-medium: 500;
+	--weight-strong: 600;
 
 	--space-1: 0.25rem;
 	--space-2: 0.5rem;
 	--space-3: 0.75rem;
 	--space-4: 1rem;
-	--space-5: 1.5rem;
-	--space-6: 2rem;
 
-	--rule: 1px solid var(--color-rule);
-	--rule-strong: 1px solid var(--color-ink);
-	--tracking-label: 0.14em;
-	--tracking-display: -0.03em;
-	--size-form: 34rem;
-	--size-tooltip: 17rem;
-	--size-thumbnail: 3.5rem;
-	--size-readout: 7rem;
+	--radius-panel: 0.75rem;
+	--radius-control: 0.5rem;
+	--radius-round: 999px;
+	--stroke-hair: 1px;
 	--stroke-strong: 2px;
-	--stroke-marker: 3px;
-	--opacity-disabled: 0.5;
-	--leading-tooltip: 1.8;
-	--size-preview: 100vh;
-	--size-panel: 17rem;
-	--size-count: 3ch;
-}
+	--rule: var(--stroke-hair) solid var(--color-line);
 
-:root {
-	color-scheme: dark;
-	--font-observer: "Jura Variable", system-ui, sans-serif;
-	--font-observer-display: "Orbitron Variable", "Jura Variable", system-ui, sans-serif;
-	--color-ice: #91ecff;
-	--color-ice-hover: #bef5ff;
-	--color-ice-ink: #041522;
-	--color-ice-line: #b4d4ff30;
-	--color-ice-muted: #aab8d1;
-	--color-ice-text: #f3f7ff;
-	--color-ice-soft: #c2cfe3;
-	--color-ice-glass: #101d32cf;
-	--color-ice-popover: #0c1528;
-	--color-ice-hover-fill: #1c2c48;
-	--color-ice-selected: #103046;
-	--color-ice-inner-glow: #56dfff12;
-	--color-ice-shadow: #45ccff22;
-	--color-ice-danger: #ff9db1;
-	--color-sky-star: #dae7ff;
-	--color-sky-halo: #19214a;
-	--color-sky-top: #091121;
-	--color-sky-middle: #030712;
-	--color-sky-bottom: #080b1b;
-	--radius-observer: 10px;
+	--size-rail: 21rem;
+	--size-bar: 4.25rem;
+	--size-dock: 3rem;
+	--size-control: 2.25rem;
+	--size-field: 2.75rem;
+	--size-line: 2.25rem;
+	--size-line-compact: 1.75rem;
+	--size-icon: 1rem;
+	--size-mark: 2rem;
+	--size-swatch: 0.625rem;
+	--size-meter: 0.25rem;
+	--size-portrait: 2.75rem;
+	--size-thumbnail: 3.5rem;
+	--size-reading: 6rem;
+	--size-tooltip: 17.5rem;
+	--size-stacked-view: 60vh;
+	--size-stacked-list: 50vh;
+
+	--opacity-disabled: 0.4;
+	--duration-quick: 0.12s;
+	--duration-reveal: 0.4s;
+	--layer-panel: 1;
+	--layer-tooltip: 10;
 }

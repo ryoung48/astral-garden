@@ -1,5 +1,5 @@
 import { CLAIM } from "@/model/claim"
-import type { AdvanceParams, CreateParams, GainParams, NationRef, World } from "@/model/world/types"
+import type { AdvanceParams, CreateParams, GainParams, LatestParams, NationRef, Snapshot, World } from "@/model/world/types"
 import { RANDOM } from "@/shared/random"
 
 const BODY_SEED_OFFSET = 7919
@@ -68,4 +68,12 @@ function advance({ world, days }: AdvanceParams): void {
 	}
 }
 
-export const WORLD = { create, advance }
+function claimCount({ logged, held }: Snapshot): number {
+	return logged - held.length
+}
+
+function latestClaim({ snapshot: { log, logged }, back }: LatestParams): number {
+	return log[logged - 1 - back]!
+}
+
+export const WORLD = { create, advance, claimCount, latestClaim }

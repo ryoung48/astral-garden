@@ -1,0 +1,29 @@
+.row {
+	display: grid;
+	align-items: center;
+	gap: var(--space-3);
+	width: 100%;
+	height: var(--size-line);
+	padding: 0 var(--space-3);
+	border: 0;
+	border-radius: var(--radius-control);
+	background: transparent;
+	text-align: left;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: background var(--duration-quick);
+}
+
+.row:hover {
+	background: var(--color-hover);
+}
+
+.row[aria-pressed="true"] {
+	background: var(--color-selected);
+	box-shadow: var(--glow-selected);
+	color: var(--color-primary);
+}
+
+.row > :last-child {
+	text-align: right;
+}

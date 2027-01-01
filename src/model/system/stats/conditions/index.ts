@@ -73,6 +73,9 @@ function _water({ worlds, row }: ConditionRow): Stat {
 			{ label: "Surface covered", value: TEXT.percent(worlds.water[row]!) },
 			...(dry || liquidInVacuum ? [] : [{ label: "State", value: state }]),
 			...(dry ? [] : [{ label: `${name} freezes at`, value: UNITS.kelvin(freezing) }]),
+			...(dry || worlds.air[row]! <= ATMOSPHERE.TRACE
+				? []
+				: [{ label: `${name} boils at`, value: UNITS.kelvin(CLIMATE.boiling({ chemistry, pressure: worlds.pressure[row]! })) }]),
 			...(chemistry > MAKEUP.METHANE ? [{ label: "Rich in", value: TEXT.capitalize(MAKEUP.CHEMISTRIES[chemistry]!) }] : []),
 			{ label: "Temperature", value: UNITS.kelvin(worlds.kelvin[row]!) },
 		],

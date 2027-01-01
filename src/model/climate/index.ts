@@ -1,6 +1,6 @@
 import { ATMOSPHERE } from "@/model/atmosphere"
 import { MAKEUP } from "@/model/climate/makeup"
-import type { AlbedoParams, Climate, FormParams, GreenhouseParams, WarmParams, Warmth } from "@/model/climate/types"
+import type { AlbedoParams, BoilingParams, Climate, FormParams, GreenhouseParams, Seas, SeasParams, WarmParams, Warmth } from "@/model/climate/types"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { DICE } from "@/shared/dice"
@@ -11,6 +11,9 @@ const DRYING = 303.15
 const BOILING_AWAY = 1000
 const MAGMA = 1500
 const FREEZING = Float64Array.of(273.15, 273.15, 195.4, 90.7, 273.15, 273.15)
+const BOILING = Float64Array.of(373.15, 373.15, 239.8, 111.7, 373.15, 373.15)
+const BOILING_SHIFT = Float64Array.of(2.045e-4, 2.045e-4, 3.561e-4, 1.015e-3, 2.045e-4, 2.045e-4)
+const CRITICAL = Float64Array.of(647.1, 647.1, 405.4, 190.6, 647.1, 647.1)
 const SLOWEST_DAY = 2500
 const SHORT_YEAR = 0.1
 const LONG_YEAR = 2
@@ -105,4 +108,17 @@ function warm(params: WarmParams): Warmth {
 	return { kelvin: at(1, axis), hottest: at(1 + change, axis * (1 - eccentricity)), coldest: at(1 - change, axis * (1 + eccentricity)) }
 }
 
-export const CLIMATE = { BOILING_AWAY, FREEZING, form, swing, warm }
+function boiling({ chemistry, pressure }: BoilingParams): number {
+	const inverse = 1 / BOILING[chemistry]! - BOILING_SHIFT[chemistry]! * Math.log(pressure)
+	const boils = inverse > 0 ? 1 / inverse : Number.POSITIVE_INFINITY
+	return Math.max(FREEZING[chemistry]!, Math.min(CRITICAL[chemistry]!, boils))
+}
+
+function seas({ chemistry, liquid, water, pressure, kelvin }: SeasParams): Seas {
+	if (liquid > MAKEUP.DEEP) return { chemistry, liquid, water }
+	const warmer = chemistry === MAKEUP.METHANE ? [MAKEUP.AMMONIA, MAKEUP.WATER] : chemistry === MAKEUP.AMMONIA ? [MAKEUP.WATER] : []
+	const lasting = [chemistry, ...warmer].find((other) => kelvin <= boiling({ chemistry: other, pressure }))
+	return lasting === undefined ? { chemistry, liquid: 0, water: 0 } : { chemistry: lasting, liquid, water }
+}
+
+export const CLIMATE = { BOILING_AWAY, FREEZING, boiling, seas, form, swing, warm }

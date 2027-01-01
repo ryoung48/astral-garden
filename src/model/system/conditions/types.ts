@@ -33,7 +33,7 @@ export type SunlightParams = RegionRef & { stars: Stars }
 export type WriteParams = { worlds: Conditions; row: number; climate: Climate; spin: Spin; heat: number }
 
 export type SettleParams = {
-	worlds: Conditions & { kind: Uint8Array }
+	worlds: Conditions & { kind: Uint8Array; type: Uint8Array }
 	row: number
 	sun: Sunlight
 	axis: number

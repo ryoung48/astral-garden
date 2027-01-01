@@ -13,6 +13,7 @@ import { LIFE_STATS } from "@/model/system/stats/life"
 import { SPIN_STATS } from "@/model/system/stats/spin"
 import type { PathParams } from "@/model/system/stats/types"
 import type { System } from "@/model/system/types"
+import { YOUTH } from "@/model/youth"
 import type { Stat, StatInput, Tint } from "@/shared/stat/types"
 import { TEXT } from "@/shared/text"
 import { UNITS } from "@/shared/units"
@@ -137,7 +138,8 @@ function _belt(ref: EntityRef): Stat[] {
 		{ label: "Ice", value: `${belts.ice[belt]}%`, tint: { scale: "material", at: PLANET.ICE } },
 	]
 	const rest = { label: "Dust and the rest", value: `${_rest(ref)}%` }
-	const warmth = ORBIT.kelvin(ENTITIES.sunOf(ref))
+	const sun = ENTITIES.sunOf(ref)
+	const warmth = ORBIT.kelvin(sun)
 	const frost: StatInput[] = [
 		{ label: "Bare-rock warmth", value: UNITS.celsius(warmth), tint: { scale: "temperature", at: warmth } },
 		{ label: "Ice lasts below", value: UNITS.celsius(BELTS.SNOW_KELVIN), tint: { scale: "temperature", at: BELTS.SNOW_KELVIN } },
@@ -149,6 +151,19 @@ function _belt(ref: EntityRef): Stat[] {
 			inputs: [...shares, { label: "Bulk", value: String(belts.bulk[belt]) }],
 		},
 		...shares.map((share) => ({ ...share, inputs: share.label === "Ice" ? [rest, ...frost] : [rest] })),
+		...(YOUTH.isForming(sun)
+			? [
+					{
+						label: "Largest bodies",
+						value: "Hundreds of planet seeds",
+						inputs: [
+							{ label: "System age", value: UNITS.billionYears(sun.age) },
+							{ label: "Planets form after", value: UNITS.billionYears(YOUTH.FORMING_AGE) },
+							{ label: "Largest about", value: UNITS.km(PLANET.LARGEST_SEED_KM) },
+						],
+					},
+				]
+			: []),
 	]
 }
 
@@ -193,7 +208,7 @@ function _world(ref: DesignationParams): Stat[] {
 function _rings(ref: EntityRef): StatInput[] {
 	const rings = ENTITIES.ringsOf(ref)
 	if (!rings) return []
-	return [{ label: "Rings", value: `${TEXT.capitalize(RINGS.TIERS[rings.tier]!)}, ${TEXT.figure(rings.inner)} to ${TEXT.figure(rings.outer)} radii` }]
+	return [{ label: "Rings", value: `${TEXT.capitalize(RINGS.TIERS[rings.tier]!)}, ${TEXT.figure(rings.inner)} to ${TEXT.figure(rings.reach)} radii` }]
 }
 
 function _body(ref: DesignationParams): Stat[] {

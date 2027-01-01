@@ -11,6 +11,7 @@ import type { Conditions, PlanetParams, SettleParams, SunlightParams, WriteParam
 import { SURGES } from "@/model/system/surges"
 import { TIDES } from "@/model/tides"
 import type { Spin } from "@/model/tides/types"
+import { YOUTH } from "@/model/youth"
 import { UNITS } from "@/shared/units"
 
 const ACHERONIAN = PLANET.type("acheronian")
@@ -184,8 +185,8 @@ function planet(params: PlanetParams): void {
 	bodies.type[body] = spin.lock === TIDES.STAR ? _lockedType({ type, kind, sun, axis }) : type
 	if (bodies.type[body] !== type) climate = form(bodies.type[body]!)
 	const facing = spin.lock === TIDES.STAR || spin.lock === TIDES.MOON
-	if (facing && bodies.trojanOf[body] === -1 && bodies.eccentricity[body]! > 0.1) {
-		bodies.eccentricity[body] = Math.min(bodies.eccentricity[body]!, ORBIT.eccentricity({ rng, modifier: 0 }))
+	if (facing && bodies.trojanAngle[body] === 0 && bodies.eccentricity[body]! > 0.1) {
+		bodies.eccentricity[body] = Math.min(bodies.eccentricity[body]!, ORBIT.eccentricity({ rng, modifier: YOUTH.stretch(sun) }))
 	}
 	write({ worlds: bodies, row: body, climate, spin, heat: kind === PLANET.JOVIAN ? 0 : heat })
 	const orbit = { sun, axis, eccentricity: bodies.eccentricity[body]!, years: bodies.years[body]!, rng, scorched: params.scorched }

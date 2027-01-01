@@ -49,10 +49,14 @@ function beltOf(ref: EntityRef): number {
 	return ref.system.belts.body.subarray(0, ref.system.belts.count).indexOf(bodyOf(ref))
 }
 
-function trojanHost(ref: EntityRef): number {
+function sharedHost(ref: EntityRef): number {
 	if (!_isBody(ref)) return NONE
-	const host = ref.system.bodies.trojanOf[bodyOf(ref)]!
+	const host = ref.system.bodies.sharedWith[bodyOf(ref)]!
 	return host === NONE ? NONE : ref.system.stars.count + host
+}
+
+function isTrojan(ref: EntityRef): boolean {
+	return _isBody(ref) && ref.system.bodies.trojanAngle[bodyOf(ref)] !== 0
 }
 
 function hostOf(ref: EntityRef): number {
@@ -68,12 +72,12 @@ function axisOf(ref: EntityRef): number {
 
 function childrenOf({ system, entity }: EntityRef): number[] {
 	return Array.from({ length: count(system) }, (_, other) => other)
-		.filter((other) => hostOf({ system, entity: other }) === entity && trojanHost({ system, entity: other }) === NONE)
+		.filter((other) => hostOf({ system, entity: other }) === entity && sharedHost({ system, entity: other }) === NONE)
 		.sort((a, b) => axisOf({ system, entity: a }) - axisOf({ system, entity: b }))
 }
 
-function trojansOf({ system, entity }: EntityRef): number[] {
-	return Array.from({ length: count(system) }, (_, other) => other).filter((other) => trojanHost({ system, entity: other }) === entity)
+function sharersOf({ system, entity }: EntityRef): number[] {
+	return Array.from({ length: count(system) }, (_, other) => other).filter((other) => sharedHost({ system, entity: other }) === entity)
 }
 
 function _regionsOf(stars: Stars): Regions {
@@ -139,7 +143,7 @@ function ringsOf(ref: EntityRef): Rings | null {
 }
 
 function below(ref: EntityRef): number[] {
-	return [...trojansOf(ref), ...childrenOf(ref)]
+	return [...sharersOf(ref), ...childrenOf(ref)]
 }
 
 function listed({ system, entity }: EntityRef): number[] {
@@ -148,7 +152,7 @@ function listed({ system, entity }: EntityRef): number[] {
 
 function above(ref: EntityRef): number[] {
 	if (ref.entity === STAR.PRIMARY) return []
-	const trojan = trojanHost(ref)
+	const trojan = sharedHost(ref)
 	const host = trojan === NONE ? hostOf(ref) : trojan
 	return [...above({ system: ref.system, entity: host }), host]
 }
@@ -174,10 +178,11 @@ function name(ref: EntityRef): string {
 		const planet = hostOf(ref)
 		return `${name({ system, entity: planet })} ${TEXT.roman(childrenOf({ system, entity: planet }).indexOf(entity) + 1)}`
 	}
-	const host = trojanHost(ref)
+	const host = sharedHost(ref)
 	if (host !== NONE) {
 		const angle = system.bodies.trojanAngle[bodyOf(ref)]!
-		const shared = trojansOf({ system, entity: host }).filter((other) => system.bodies.trojanAngle[bodyOf({ system, entity: other })] === angle)
+		const shared = sharersOf({ system, entity: host }).filter((other) => system.bodies.trojanAngle[bodyOf({ system, entity: other })] === angle)
+		if (angle === 0) return `${name({ system, entity: host })}-${shared.indexOf(entity) + 1}`
 		const position = shared.length > 1 ? `-${shared.indexOf(entity) + 1}` : ""
 		return `${name({ system, entity: host })} L${angle > 0 ? 4 : 5}${position}`
 	}
@@ -187,7 +192,7 @@ function name(ref: EntityRef): string {
 	let place = 0
 	for (let other = system.stars.count; other < entity; other++) {
 		const before = { system, entity: other }
-		if (center[bodyOf(before)] === center[body] && isBelt(before) === belt && trojanHost(before) === NONE) place++
+		if (center[bodyOf(before)] === center[body] && isBelt(before) === belt && sharedHost(before) === NONE) place++
 	}
 	const prefix = _centerPrefix(ref)
 	return belt ? `${prefix} Belt ${place + 1}`.trim() : `${prefix}${String.fromCharCode(FIRST_PLANET_LETTER + place)}`
@@ -222,8 +227,9 @@ export const ENTITIES = {
 	worldOf,
 	ringsOf,
 	beltOf,
-	trojanHost,
-	trojansOf,
+	sharedHost,
+	isTrojan,
+	sharersOf,
 	hostOf,
 	childrenOf,
 	below,

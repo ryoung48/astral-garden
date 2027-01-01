@@ -5,7 +5,7 @@ import type { Rng } from "@/shared/random/types"
 
 export type Moons = Conditions & {
 	count: number
-	body: Uint8Array
+	body: Uint16Array
 	kind: Uint8Array
 	type: Uint8Array
 	size: Int8Array

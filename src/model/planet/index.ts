@@ -94,13 +94,17 @@ const MAX_KM = Float64Array.of(
 	12 * EARTH_KM,
 	18 * EARTH_KM,
 )
+const NO_SIZE = -1
 const SMALL_JOVIAN = 16
+const LARGE_JOVIAN = 18
+const LARGEST_SEED_KM = MAX_KM[1]!
 const SMALL_JOVIAN_SKEW = 2.4
 
 const MATERIALS = ["exotic ice", "mostly ice", "mostly rock", "rock and metal", "mostly metal", "compressed metal", "hydrogen and helium", "carbon"] as const
 const MOSTLY_ICE = 1
 const MOSTLY_ROCK = 2
 const ROCK_AND_METAL = 3
+const EMPTY_BELT: Planet = { type: BELT, diameter: 0, mass: 0, material: MOSTLY_ROCK }
 const MOSTLY_METAL = 4
 const ENVELOPE = 6
 const CARBON = 7
@@ -193,7 +197,7 @@ function settleMaterial({ material, spectral, ...bulk }: CarbonParams): number {
 
 function roll(params: PlanetParams): Planet {
 	const { rng, kind, size, axis, luminosity } = params
-	if (kind === BELT) return { type: BELT, diameter: 0, mass: 0, material: MOSTLY_ROCK }
+	if (kind === BELT) return EMPTY_BELT
 	const rolled = params.type === ANY_TYPE ? rollType({ ...params, zone: ORBIT.zone({ luminosity, axis }) }) : params.type
 	const diameter = _diameter({ rng, size })
 	const { material, density } = rollGround(params)
@@ -207,6 +211,11 @@ export const PLANET = {
 	TERRESTRIAL,
 	HELIAN,
 	JOVIAN,
+	NO_SIZE,
+	EMPTY_BELT,
+	LARGEST_SEED_KM,
+	SMALL_JOVIAN,
+	LARGE_JOVIAN,
 	TYPES: CATALOG.TYPES,
 	ANY_TYPE,
 	MELTBALL,

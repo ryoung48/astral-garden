@@ -112,7 +112,7 @@ async function _draw({ pixels, kind, seed, dials, colors, relief, air, cloud, li
 			uReach: reach,
 			uRelief: relief,
 			uWaterShine: Number(kind === "living"),
-			uLava: Number(kind === "molten" || kind === "banded" || kind === "veil"),
+			uLava: Number(["molten", "banded", "veil", "envelope"].includes(kind)),
 			uAir: _rgb([air?.color ?? "#000000"]),
 			uCloud: _rgb([cloud]),
 			uDepth: air?.depth ?? 0,

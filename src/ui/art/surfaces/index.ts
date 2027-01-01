@@ -3,10 +3,10 @@ import { PLANET } from "@/model/planet"
 import type { World } from "@/model/system/entities/types"
 import { TIDES } from "@/model/tides"
 import { RANDOM } from "@/shared/random"
-import type { DrawParams, Liquid, Look, PlanetLook, RequestParams, Style } from "@/ui/art/surfaces/types"
+import type { Band, DrawParams, Liquid, Look, PlanetLook, RequestParams, Style } from "@/ui/art/surfaces/types"
 import { LIQUID_TOKENS, PLANET_TOKENS } from "@/ui/components/planet-tokens"
 import { TOKENS } from "@/ui/components/tokens"
-import type { Colors, SurfaceParams } from "@/ui/workers/surfaces/types"
+import type { Colors, Kind, SurfaceParams } from "@/ui/workers/surfaces/types"
 
 const { surface: STYLE, planetShadow } = TOKENS.system
 const STYLES = PLANET_TOKENS satisfies Record<PlanetLook, object> as Record<PlanetLook, object> as Record<PlanetLook, Style>
@@ -14,6 +14,7 @@ const LIQUIDS: Partial<Record<string, Liquid>> = LIQUID_TOKENS
 const DEGREE = Math.PI / 180
 const TAU = 2 * Math.PI
 const ARID = PLANET.type("arid")
+const CLOUDED = new Set<Kind>(["veil", "banded", "envelope"])
 const SEEDS = 2 ** 31
 
 const _share = (from: number, to: number, value: number) => Math.max(0, Math.min(1, (value - from) / (to - from)))
@@ -22,9 +23,12 @@ function _seed(world: World): number {
 	return Math.floor(world.diameter * 97 + world.mass * 1e6) % SEEDS
 }
 
+function _band(world: World): Band | undefined {
+	return STYLES[PLANET.TYPES[world.type]!].bands?.find(({ above }) => world.kelvin > above)
+}
+
 function _look(world: World): Look {
-	const style = STYLES[PLANET.TYPES[world.type]!]
-	const looks = style.bands?.find(({ above }) => world.kelvin > above)?.looks ?? style.looks
+	const looks = _band(world)?.looks ?? STYLES[PLANET.TYPES[world.type]!].looks
 	return looks[Math.floor(world.diameter) % looks.length]!
 }
 
@@ -50,18 +54,26 @@ function _thickness({ pressure }: World): number {
 	return Math.max(0, Math.min(most, Math.log(pressure / from) / Math.log(to / from)))
 }
 
+function _lanes({ day }: World): number {
+	const { fast, slow, most, least } = STYLE.spin
+	return most + (least - most) * _share(Math.log(fast), Math.log(slow), Math.log(day))
+}
+
 function request({ world, light, radius }: RequestParams): SurfaceParams {
 	const { kind, relief, clouds, air, dials, colors, bands } = STYLES[PLANET.TYPES[world.type]!]
 	const { cold, ember, hazy, breath } = STYLE.climate
-	const { color: _, ...look } = _look(world)
+	const { color: _, air: tint, ...look } = _look(world)
 	const seed = _seed(world)
 	const rng = RANDOM.create(seed)
-	const rolled = Object.fromEntries(Object.entries(dials).map(([name, [min, max]]) => [name, rng.uniform({ min: min!, max: max! })]))
+	const patterns = _band(world)?.patterns
+	const ranges = { ...dials, ...patterns?.[rng.randint({ min: 0, max: (patterns?.length ?? 1) - 1 })] }
+	const rolled = Object.fromEntries(Object.entries(ranges).map(([name, [min, max]]) => [name, rng.uniform({ min: min!, max: max! })]))
 	rolled.heat ??= bands ? _share(ember.from, ember.to, world.kelvin) : 0
+	if (kind === "envelope") rolled.bands = _lanes(world)
 	const living = kind === "living"
-	const thickness = kind === "veil" || kind === "banded" ? 1 : _thickness(world)
+	const thickness = CLOUDED.has(kind) ? 1 : _thickness(world)
 	const liquid = living ? _liquid(world) : null
-	const { color: __, air: haze, cloud, ramp, ...seas } = liquid ?? { color: "", air: air?.color, cloud: STYLE.cloud, ramp: null }
+	const { color: __, air: haze, cloud, ramp, ...seas } = liquid ?? { color: "", air: tint ?? air?.color, cloud: STYLE.cloud, ramp: null }
 	if (living) {
 		rolled.sea = world.water
 		rolled.frost = _frost(world)

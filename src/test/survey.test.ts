@@ -76,6 +76,22 @@ test("only worlds with solid ground have a crust, and every crust turns up", () 
 	expect(seen.size).toBe(SEISMOLOGY.CRUSTS.length + 1)
 })
 
+test("strong seismic activity warms worlds and melts small ones", () => {
+	let wrong = 0
+	let heated = 0
+	for (const ref of worlds) {
+		const { kind, type, surface, kelvin } = ENTITIES.worldOf(ref)
+		const { stress } = SURVEY.quakes(ref)
+		if (kind === PLANET.JOVIAN || stress < 500) continue
+		heated++
+		if (surface < 499) wrong++
+		if (kind === PLANET.DWARF && stress > 1001 && type !== PLANET.MELTBALL) wrong++
+		if (!Number.isFinite(surface + kelvin)) wrong++
+	}
+	expect(heated).toBeGreaterThan(0)
+	expect(wrong).toBe(0)
+})
+
 test("good worlds exist but are rare", () => {
 	const scores = worlds.map((ref) => HABITABILITY.score(SURVEY.setting(ref)))
 	expect(scores.every((score) => score >= 0 && score <= 12)).toBe(true)

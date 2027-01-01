@@ -2,18 +2,16 @@ import { CONTINENTS } from "@/model/continents"
 import type { Continents } from "@/model/continents/types"
 import { GEOLOGY } from "@/model/geology"
 import type { Setting } from "@/model/habitability/types"
-import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { SEISMOLOGY } from "@/model/seismology"
+import { STAR } from "@/model/star"
 import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
+import { SURGES } from "@/model/system/surges"
 import type { Quakes, Tide } from "@/model/system/survey/types"
 import { TIDES } from "@/model/tides"
 import { RANDOM } from "@/shared/random"
 import type { Rng } from "@/shared/random/types"
-import { UNITS } from "@/shared/units"
-
-const NEVER = -1
 
 function _stream({ stage, ref }: { stage: string; ref: EntityRef }): Rng {
 	return RANDOM.create(RANDOM.seedToNumber(`${stage}:${PLANET.seedOf(ENTITIES.worldOf(ref))}`))
@@ -29,48 +27,19 @@ function _moonsOf(ref: EntityRef): number[] {
 	return Array.from({ length: count }, (_, moon) => moon).filter((moon) => body[moon] === planet)
 }
 
-function _lockedMoon(ref: EntityRef): number {
-	const { worlds, row } = ENTITIES.rowOf(ref)
-	if (ENTITIES.isMoon(ref) || worlds.lock[row] !== TIDES.MOON) return NEVER
-	const turn = worlds.day[row]! / UNITS.HOURS_PER_DAY
-	const gap = (moon: number) => Math.abs(ref.system.moons.days[moon]! - turn)
-	return _moonsOf(ref).reduce((best, moon) => (best === NEVER || gap(moon) < gap(best) ? moon : best), NEVER)
-}
-
 function _tides(ref: EntityRef): Tide[] {
 	const { stars, bodies, moons } = ref.system
-	const { worlds, row } = ENTITIES.rowOf(ref)
-	const planet = _planetRow(ref)
-	const lock = worlds.lock[row]!
-	const sun = ENTITIES.sunOf(ref)
-	const bulk = { mass: worlds.mass[row]!, diameter: worlds.diameter[row]! }
-	const raised = ({ entity, raiserMass, distance }: { entity: number; raiserMass: number; distance: number }) => ({
-		entity,
-		meters: TIDES.surge({ ...bulk, raiserMass, distance }),
-	})
-	const moonEntity = (moon: number) => stars.count + bodies.count + moon
+	const body = _planetRow(ref)
+	const { axis, mass } = ENTITIES.sunOf(ref)
+	const own = _moonsOf(ref)
+	const firstMoon = own[0] ?? 0
 	const found: Tide[] = []
-	if (lock !== TIDES.STAR) {
-		const nearest = sun.axis * (1 - bodies.eccentricity[planet]!) * ORBIT.AU_KM
-		found.push(raised({ entity: Math.max(0, bodies.center[planet]!), raiserMass: sun.mass * ORBIT.EARTHS_PER_SUN, distance: nearest }))
-	}
-	if (!ENTITIES.isMoon(ref)) {
-		const facing = _lockedMoon(ref)
-		for (const moon of _moonsOf(ref)) {
-			if (moon === facing) continue
-			found.push(raised({ entity: moonEntity(moon), raiserMass: moons.mass[moon]!, distance: moons.distance[moon]! * (1 - moons.eccentricity[moon]!) }))
-		}
-		return found
-	}
-	if (lock !== TIDES.PLANET) {
-		const nearest = moons.distance[row]! * (1 - moons.eccentricity[row]!)
-		found.push(raised({ entity: stars.count + planet, raiserMass: bodies.mass[planet]!, distance: nearest }))
-	}
-	for (const moon of _moonsOf(ref)) {
-		if (moon === row) continue
-		found.push(raised({ entity: moonEntity(moon), raiserMass: moons.mass[moon]!, distance: Math.abs(moons.distance[moon]! - moons.distance[row]!) }))
-	}
-	return found
+	const moon = ENTITIES.isMoon(ref) ? ENTITIES.moonOf(ref) : SURGES.NONE
+	SURGES.each({ bodies, moons, body, moon, firstMoon, endMoon: firstMoon + own.length, axis, hostMass: mass }, ({ source, row, meters }) => {
+		const entity = source === SURGES.STAR ? Math.max(STAR.PRIMARY, row) : stars.count + row + (source === SURGES.MOON ? bodies.count : 0)
+		found.push({ entity, meters })
+	})
+	return found.sort((a, b) => b.meters - a.meters)
 }
 
 function _residual(ref: EntityRef): number {
@@ -85,8 +54,8 @@ function quakes(ref: EntityRef): Quakes {
 	const { worlds, row } = ENTITIES.rowOf(ref)
 	const residual = Math.min(worlds.heat[row]!, _residual(ref))
 	const heat = worlds.heat[row]!
-	const tides = _tides(ref).sort((a, b) => b.meters - a.meters)
-	const surge = tides.reduce((sum, { meters }) => sum + meters, 0)
+	const tides = _tides(ref)
+	const surge = worlds.surge[row]!
 	const stress = heat + surge
 	const crust = SEISMOLOGY.crust({
 		rng: _stream({ stage: "crust", ref }),

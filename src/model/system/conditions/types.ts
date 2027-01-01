@@ -22,6 +22,7 @@ export type Conditions = {
 	albedo: Float32Array
 	greenhouse: Float32Array
 	heat: Float32Array
+	surge: Float32Array
 	kelvin: Float32Array
 	hottest: Float32Array
 	coldest: Float32Array

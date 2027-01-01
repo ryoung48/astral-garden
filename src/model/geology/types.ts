@@ -8,3 +8,5 @@ export type SettleParams = { rng: Rng; type: number; kind: number; zone: number;
 export type MoltenParams = { type: number; kind: number; size: number; age: number }
 
 export type MatureParams = SettleParams & { size: number; sun: Pick<Sunlight, "age" | "protostar" | "primordial"> }
+
+export type MeltParams = { kind: number; stress: number }

@@ -41,9 +41,10 @@ function _temperature({ worlds, row, warmth, eccentricity }: TemperatureParams):
 			{ label: `Light reflected, ${TEXT.percent(albedo)}`, value: UNITS.warming(absorbed - warmth) },
 			{ label: `Greenhouse, × ${TEXT.figure(1 + greenhouse)}`, value: UNITS.warming(trapped - absorbed) },
 			{
-				label: worlds.liquid[row] === MAKEUP.MOLTEN ? "Molten rock and inner heat" : "Heat from inside",
+				label: worlds.liquid[row] === MAKEUP.MOLTEN ? "Molten rock and seismic heat" : "Seismic heat",
 				value: UNITS.warming(worlds.kelvin[row]! - trapped),
 			},
+			{ label: "Seismic activity", value: TEXT.figure(worlds.heat[row]! + worlds.surge[row]!) },
 			{ label: "Hottest season", value: UNITS.celsius(hottest) },
 			{ label: "Coldest season", value: UNITS.celsius(coldest) },
 			{ label: "Seasons from axial tilt", value: UNITS.degrees(worlds.tilt[row]!) },

@@ -1,4 +1,4 @@
-import type { HeatParams, MatureParams, MoltenParams, SettleParams } from "@/model/geology/types"
+import type { HeatParams, MatureParams, MeltParams, MoltenParams, SettleParams } from "@/model/geology/types"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 
@@ -19,9 +19,13 @@ function heat({ size, age, density, moonSizes, isMoon }: HeatParams): number {
 	return stress < 1 ? 0 : Math.floor(stress) ** 2
 }
 
+function melts({ kind, stress }: MeltParams): boolean {
+	return kind === PLANET.DWARF && stress > MELTING_HEAT
+}
+
 function _settle({ rng, type, kind, zone, tidal, heat: internal }: SettleParams): number {
 	const total = internal + tidal
-	if (kind === PLANET.DWARF && total > MELTING_HEAT) return PLANET.MELTBALL
+	if (melts({ kind, stress: total })) return PLANET.MELTBALL
 	const quiet = type === ROCKBALL || type === GEO_CYCLIC
 	const restless = type === HEBEAN || type === GEO_TIDAL
 	if (quiet && tidal > KNEADING_HEAT) return rng.random() < 1 / 3 ? GEO_TIDAL : HEBEAN
@@ -40,4 +44,4 @@ function mature({ sun, size, ...params }: MatureParams): number {
 	return sun.protostar || sun.primordial ? _molten({ type, kind: params.kind, size, age: sun.age }) : type
 }
 
-export const GEOLOGY = { heat, mature }
+export const GEOLOGY = { heat, melts, mature }

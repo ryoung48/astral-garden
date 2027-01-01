@@ -13,6 +13,7 @@ import { RING_STATS } from "@/model/system/stats/rings"
 import { SPIN_STATS } from "@/model/system/stats/spin"
 import type { PathParams } from "@/model/system/stats/types"
 import type { System } from "@/model/system/types"
+import { YOUTH } from "@/model/youth"
 import type { Stat } from "@/shared/stat/types"
 import { TEXT } from "@/shared/text"
 import { UNITS } from "@/shared/units"
@@ -186,6 +187,19 @@ function _belt(ref: EntityRef): Stat[] {
 				{ label: "Outer edge", value: UNITS.au(belts.outer[belt]!) },
 			],
 		},
+		...(YOUTH.isForming(sun)
+			? [
+					{
+						label: "Largest bodies",
+						value: "Hundreds of planet seeds",
+						inputs: [
+							{ label: "System age", value: UNITS.billionYears(sun.age) },
+							{ label: "Planets form after", value: UNITS.billionYears(YOUTH.FORMING_AGE) },
+							{ label: "Largest about", value: UNITS.km(PLANET.LARGEST_SEED_KM) },
+						],
+					},
+				]
+			: []),
 	]
 }
 

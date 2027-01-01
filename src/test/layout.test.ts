@@ -1,29 +1,48 @@
 import { expect, test } from "vitest"
 import { CLIMATE } from "@/model/climate"
 import { PLANET } from "@/model/planet"
+import { RINGS } from "@/model/rings"
+import { STAR } from "@/model/star"
+import type { Stars } from "@/model/star/types"
 import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
+import { SYSTEM_STARS } from "@/model/system/stars"
 import { SYSTEM_STATS } from "@/model/system/stats"
+import type { System } from "@/model/system/types"
+import { YOUTH } from "@/model/youth"
 import { LAYOUT } from "@/ui/system/layout"
 import { TAGS } from "@/ui/system/tags"
 
 const SLOW_MS = 15_000
 const seed = "starreach"
-const systems = Array.from({ length: 1000 }, (_, system) => SYSTEM.generate({ seed, system }))
+const young = Array.from({ length: 6000 }, (_, system) => system).filter((system) => YOUTH.isYoung(stageOf(SYSTEM_STARS.roll({ seed, system }))))
+const systems = [...Array.from({ length: 1000 }, (_, system) => system), ...young].map((system) => SYSTEM.generate({ seed, system }))
 
-test("no two bodies in a system diagram overlap, rings included", () => {
+function stageOf(stars: Stars) {
+	return { protostar: STAR.isProtostar({ stars, star: 0 }), primordial: STAR.isPrimordial({ stars, star: 0 }) }
+}
+
+function orbitsInDisk({ system, moon, planet }: { system: System; moon: number; planet: number }): boolean {
+	if (!ENTITIES.isMoon({ system, entity: moon }) || ENTITIES.hostOf({ system, entity: moon }) !== planet) return false
+	return ENTITIES.ringsOf({ system, entity: planet })?.tier === RINGS.DISK
+}
+
+test("no two bodies in a system diagram overlap, rings included, except moons inside a young giant's disk", () => {
 	let overlapping = 0
 	for (const [index, system] of systems.entries()) {
 		const { count, x, y, radius, span } = LAYOUT.build({ system, index })
 		const discs = Array.from({ length: count }, (_, entity) => entity).filter((entity) => !ENTITIES.isBelt({ system, entity }))
 		for (const a of discs) {
-			for (const b of discs) if (a < b && Math.hypot(x[a]! - x[b]!, y[a]! - y[b]!) < radius[a]! * span[a]! + radius[b]! * span[b]!) overlapping++
+			for (const b of discs) {
+				if (a >= b || orbitsInDisk({ system, moon: b, planet: a })) continue
+				if (Math.hypot(x[a]! - x[b]!, y[a]! - y[b]!) < radius[a]! * span[a]! + radius[b]! * span[b]!) overlapping++
+			}
 		}
 	}
 	expect(overlapping).toBe(0)
 })
 
-test("no planet or moon sits on a belt", () => {
+test("only planets that share a belt's orbit sit on it, with their moons", () => {
 	let crossing = 0
 	for (const [index, system] of systems.entries()) {
 		const { count, x, y, radius, orbit } = LAYOUT.build({ system, index })
@@ -31,6 +50,8 @@ test("no planet or moon sits on a belt", () => {
 			if (!ENTITIES.isBelt({ system, entity: belt })) continue
 			for (let entity = 0; entity < count; entity++) {
 				if (ENTITIES.isBelt({ system, entity })) continue
+				const planet = ENTITIES.isMoon({ system, entity }) ? ENTITIES.hostOf({ system, entity }) : entity
+				if (orbit[planet] === orbit[belt] && ENTITIES.hostOf({ system, entity: planet }) === ENTITIES.hostOf({ system, entity: belt })) continue
 				const distance = Math.hypot(x[entity]! - x[belt]!, y[entity]! - y[belt]!)
 				if (Math.abs(distance - orbit[belt]!) < radius[entity]! + radius[belt]!) crossing++
 			}
@@ -45,7 +66,7 @@ test("every body has its own name and a place in the list", () => {
 		const entities = Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity }))
 		const names = entities.map(ENTITIES.name)
 		if (new Set(names).size !== entities.length) broken++
-		if (!names.every((name) => /^(Star( [A-Z])?|([A-Z]{0,2}[b-z]( [IVXL]+| L[45](-\d)?)?)|([A-Z]{1,2} )?Belt \d+)$/.test(name))) broken++
+		if (!names.every((name) => /^(Star( [A-Z])?|([A-Z]{0,2}[b-z]( [IVXL]+| L[45](-\d)?|-\d+)?)|([A-Z]{1,2} )?Belt \d+)$/.test(name))) broken++
 		if (ENTITIES.listed({ system, entity: 0 }).length !== entities.length) broken++
 	}
 	expect(broken).toBe(0)

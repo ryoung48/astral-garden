@@ -1,12 +1,14 @@
 import { PLANET } from "@/model/planet"
+import { RINGS } from "@/model/rings"
 import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
 import { TOKENS } from "@/ui/components/tokens"
-import type { ArrangeParams, FinishParams, Layout, LayoutParams, LightParams, ShownParams } from "@/ui/system/layout/types"
+import type { ArrangeParams, FinishParams, Layout, LayoutParams, LightParams, SharedOrbitParams, ShownParams } from "@/ui/system/layout/types"
 
 const STYLE = TOKENS.system
 const EARTHS_PER_SUN = 109.2
 const GOLDEN_DEGREES = 137.508
+const CHUNK_TRIES = 200
 const CLEAR_DEGREES = 30
 const RADIANS = Math.PI / 180
 
@@ -48,27 +50,43 @@ function _bearing({ preferred, taken }: { preferred: number; taken: number[] }):
 	return best
 }
 
+function _sharesOrbit({ system, belt, planet }: SharedOrbitParams): boolean {
+	if (belt === undefined || planet === undefined) return false
+	const ref = { system, entity: planet }
+	if (!ENTITIES.isBelt({ system, entity: belt }) || ENTITIES.isBelt(ref) || ENTITIES.isStar(ref)) return false
+	return system.bodies.axis[ENTITIES.bodyOf({ system, entity: belt })] === system.bodies.axis[ENTITIES.bodyOf(ref)]
+}
+
 function _arrange({ system, layout, entity, incoming, order }: ArrangeParams): number {
 	const ref = { system, entity }
 	order.push(entity)
-	const inner = layout.radius[entity]! * layout.span[entity]!
+	const body = layout.radius[entity]!
+	const disk = body * layout.span[entity]!
+	const inner = ENTITIES.ringsOf(ref)?.tier === RINGS.DISK ? body : disk
 	const gap = ENTITIES.isStar(ref) ? STYLE.orbitGap : STYLE.moonOrbitGap
 	const first = order.length
 	const taken = [incoming, incoming + 180]
 	let bearing = incoming
 	let cleared = inner
-	let edge = inner
+	let edge = disk
 	let beltEdge = 0
-	for (const child of ENTITIES.childrenOf(ref)) {
+	const children = ENTITIES.childrenOf(ref)
+	for (const [at, child] of children.entries()) {
 		const belt = ENTITIES.isBelt({ system, entity: child })
 		if (!belt) {
 			bearing = _bearing({ preferred: bearing + GOLDEN_DEGREES, taken })
 			taken.push(bearing)
 		}
 		const start = order.length
-		const reach = _arrange({ system, layout, entity: child, incoming: bearing, order })
-		const own = ENTITIES.isStar({ system, entity: child }) ? reach : layout.radius[child]!
-		let orbit = belt ? edge + gap + own : Math.max(inner + gap + reach, cleared + gap + own, beltEdge + gap + reach)
+		const embedded = !belt && _sharesOrbit({ system, belt: children[at + 1], planet: child })
+		const reach = Math.max(_arrange({ system, layout, entity: child, incoming: bearing, order }), embedded ? STYLE.beltWidth / 2 : 0)
+		const own = ENTITIES.isStar({ system, entity: child }) || embedded ? reach : layout.radius[child]!
+		const around = belt && _sharesOrbit({ system, belt: child, planet: children[at - 1] })
+		let orbit = around
+			? layout.orbit[children[at - 1]!]!
+			: belt || embedded
+				? edge + gap + reach
+				: Math.max(inner + gap + reach, cleared + gap + own, beltEdge + gap + reach)
 		const dx = Math.cos(bearing * RADIANS)
 		const dy = Math.sin(bearing * RADIANS)
 		for (let blocked = !belt; blocked; ) {
@@ -83,7 +101,7 @@ function _arrange({ system, layout, entity, incoming, order }: ArrangeParams): n
 			}
 		}
 		layout.orbit[child] = orbit
-		cleared = orbit + own
+		cleared = Math.max(cleared, orbit + own)
 		edge = Math.max(edge, orbit + reach)
 		if (belt) {
 			beltEdge = cleared
@@ -111,8 +129,9 @@ function _placeTrojans({ system, layout }: FinishParams): void {
 	for (let host = 0; host < layout.count; host++) {
 		const star = ENTITIES.hostOf({ system, entity: host })
 		const reached = new Map<number, number>()
-		for (const trojan of ENTITIES.trojansOf({ system, entity: host })) {
+		for (const trojan of ENTITIES.sharersOf({ system, entity: host })) {
 			const side = system.bodies.trojanAngle[ENTITIES.bodyOf({ system, entity: trojan })]!
+			if (side === 0) continue
 			const orbit = layout.orbit[host]!
 			const extra = reached.get(side) ?? 0
 			const angle = Math.atan2(layout.y[host]! - layout.y[star]!, layout.x[host]! - layout.x[star]!) - side * RADIANS - Math.sign(side) * extra
@@ -121,6 +140,33 @@ function _placeTrojans({ system, layout }: FinishParams): void {
 			layout.y[trojan] = layout.y[star]! + Math.sin(angle) * orbit
 			reached.set(side, extra + (2 * layout.radius[trojan]! + STYLE.orbitGap) / orbit)
 		}
+	}
+}
+
+function _placeChunks({ system, layout }: FinishParams): void {
+	const all = Array.from({ length: layout.count }, (_, entity) => entity)
+	const isChunk = (entity: number) => {
+		const ref = { system, entity }
+		return ENTITIES.sharedHost(ref) !== ENTITIES.NONE && system.bodies.trojanAngle[ENTITIES.bodyOf(ref)] === 0
+	}
+	const placed = all.filter((entity) => !isChunk(entity) && !ENTITIES.isBelt({ system, entity }))
+	for (const chunk of all.filter(isChunk)) {
+		const host = ENTITIES.sharedHost({ system, entity: chunk })
+		const star = ENTITIES.hostOf({ system, entity: host })
+		const orbit = layout.orbit[host]!
+		const from = Math.atan2(layout.y[host]! - layout.y[star]!, layout.x[host]! - layout.x[star]!)
+		layout.orbit[chunk] = orbit
+		for (let step = 1; step <= CHUNK_TRIES; step++) {
+			const angle = from + step * GOLDEN_DEGREES * RADIANS
+			const x = layout.x[star]! + Math.cos(angle) * orbit
+			const y = layout.y[star]! + Math.sin(angle) * orbit
+			layout.x[chunk] = x
+			layout.y[chunk] = y
+			const clear = (other: number) =>
+				Math.hypot(layout.x[other]! - x, layout.y[other]! - y) > layout.radius[chunk]! * layout.span[chunk]! + layout.radius[other]! * layout.span[other]!
+			if (placed.every(clear)) break
+		}
+		placed.push(chunk)
 	}
 }
 
@@ -152,6 +198,7 @@ function build({ system, index }: LayoutParams): Layout {
 	_arrange({ system, layout, entity: 0, incoming: (index * GOLDEN_DEGREES) % 360, order: [] })
 	_settleBelts({ system, layout })
 	_placeTrojans({ system, layout })
+	_placeChunks({ system, layout })
 	_bound({ system, layout })
 	return layout
 }

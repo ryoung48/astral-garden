@@ -18,7 +18,7 @@ function of(ref: EntityRef): Stat[] {
 			note: RINGS.NOTES[rings.tier]!,
 			inputs: [
 				{ label: "Inner edge", value: UNITS.km(rings.inner * radius) },
-				{ label: "Outer edge", value: UNITS.km(rings.outer * radius) },
+				{ label: "Outer edge", value: UNITS.km(rings.reach * radius) },
 				{ label: "Planet's radius", value: UNITS.km(radius) },
 				{ label: "Color", value: TEXT.capitalize(RINGS.TINTS[rings.tint]!) },
 				{ label: "Light blocked", value: TEXT.percent(rings.opacity) },

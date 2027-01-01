@@ -1,13 +1,15 @@
 import { MOON } from "@/model/moon"
 import { BELTS } from "@/model/system/belts"
 import { BODIES } from "@/model/system/bodies"
+import { CONDITIONS } from "@/model/system/conditions"
 import { MOONS } from "@/model/system/moons"
 import { REGIONS } from "@/model/system/regions"
 import { SLOTS } from "@/model/system/slots"
 import type { Slots } from "@/model/system/slots/types"
 import { SYSTEM_STARS } from "@/model/system/stars"
-import type { System, SystemRef } from "@/model/system/types"
+import type { CapacityParams, System, SystemRef } from "@/model/system/types"
 import { WORLDS } from "@/model/system/worlds"
+import { YOUTH } from "@/model/youth"
 import { RANDOM } from "@/shared/random"
 
 function _mostMoons({ kind, count }: Slots): number {
@@ -17,6 +19,11 @@ function _mostMoons({ kind, count }: Slots): number {
 		else if (kind[slot] === SLOTS.ROCKY) most += MOON.MOST_PER_ROCKY
 	}
 	return most
+}
+
+function _mostBodies({ slots, young }: CapacityParams): number {
+	const trojans = slots.trojans.reduce((total, count) => total + count, 0)
+	return slots.count * (young ? BODIES.MOST_PER_YOUNG_SLOT : 1) + trojans
 }
 
 function generate(ref: SystemRef): System {
@@ -31,7 +38,10 @@ function generate(ref: SystemRef): System {
 		const rng = (stage: string) => RANDOM.create(RANDOM.seedToNumber(`${stage}:${seed}:${around}`))
 		return { rng, region, slots: SLOTS.place({ rng, stars, regions, region, worlds, anomalies }) }
 	})
-	const capacity = placed.reduce((sum, { slots }) => sum + slots.count + slots.trojans.reduce((total, count) => total + count, 0), 0)
+	const capacity = placed.reduce(
+		(sum, { region, slots }) => sum + _mostBodies({ slots, young: YOUTH.isYoung(CONDITIONS.sunlight({ stars, regions, region })) }),
+		0,
+	)
 	const bodies = BODIES.create(capacity)
 	const belts = BELTS.create(capacity)
 	const moons = MOONS.create(placed.reduce((sum, { slots }) => sum + _mostMoons(slots), 0))

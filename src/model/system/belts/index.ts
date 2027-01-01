@@ -20,7 +20,7 @@ const MAX_RICHNESS = 12
 function create(capacity: number): Belts {
 	return {
 		count: 0,
-		body: new Uint8Array(capacity),
+		body: new Uint16Array(capacity),
 		inner: new Float64Array(capacity),
 		outer: new Float64Array(capacity),
 		metal: new Uint8Array(capacity),
@@ -62,13 +62,15 @@ function _freeze({ belts, regions, region, axis }: BeltParams): void {
 	belts.carbon[belt] = Math.min(belts.carbon[belt]!, light - ice)
 }
 
-function _spread({ rng, belts, regions, region, axis, spread, besideGiant, outermost, primordial }: BeltParams): void {
+function _spread({ rng, belts, regions, region, axis, spread, besideGiant, outermost, vast }: BeltParams): void {
 	const belt = belts.count
 	const modifier = (besideGiant ? -1 : 0) + (outermost ? 3 : 0)
-	const half = ((spread || DICE.two(rng) / 10) * (DICE.two(rng) + modifier) * (primordial ? 2 : 1)) / 20
+	const scale = vast ? 2 : 1
+	const half = ((spread || DICE.two(rng) / 10) * (DICE.two(rng) + modifier) * scale) / 20
+	const widest = MAX_HALF_WIDTH * scale
 	const number = ORBIT.numberOf(axis)
-	belts.inner[belt] = Math.max(regions.innermost[region]!, axis * (1 - MAX_HALF_WIDTH), ORBIT.axisOf(number - half))
-	belts.outer[belt] = Math.min(regions.outermost[region]!, axis * (1 + MAX_HALF_WIDTH), ORBIT.axisOf(number + half))
+	belts.inner[belt] = Math.max(regions.innermost[region]!, axis * (1 - widest), ORBIT.axisOf(number - half))
+	belts.outer[belt] = Math.min(regions.outermost[region]!, axis * (1 + widest), ORBIT.axisOf(number + half))
 }
 
 function add(params: BeltParams): void {

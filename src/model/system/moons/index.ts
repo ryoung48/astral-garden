@@ -6,6 +6,7 @@ import { PLANET } from "@/model/planet"
 import { CONDITIONS } from "@/model/system/conditions"
 import type { AddParams, Candidate, Moons, Placed, PlaceParams, Reach, RollParams, WriteParams } from "@/model/system/moons/types"
 import { TIDES } from "@/model/tides"
+import { YOUTH } from "@/model/youth"
 import { DICE } from "@/shared/dice"
 import { UNITS } from "@/shared/units"
 
@@ -29,7 +30,7 @@ const DAY_STEP = 3
 function create(capacity: number): Moons {
 	return {
 		count: 0,
-		body: new Uint8Array(capacity),
+		body: new Uint16Array(capacity),
 		kind: new Uint8Array(capacity),
 		type: new Uint8Array(capacity),
 		size: new Int8Array(capacity),
@@ -51,7 +52,7 @@ function _reach({ parent, axis, eccentricity, sun, count }: AddParams): Reach {
 
 function _candidate(params: RollParams): Candidate {
 	const { rng, parent, reach, sun } = params
-	const moon = MOON.roll({ ...params, luminosity: sun.luminosity, age: sun.age })
+	const moon = MOON.roll({ ...params, luminosity: sun.luminosity, age: sun.age, largest: YOUTH.largest(sun) })
 	const roche = Math.cbrt((2 * PLANET.densityOf(parent)) / PLANET.densityOf(moon)) / 2
 	const roll = DICE.one(rng) + (reach.span < WIDE_SPAN ? 1 : 0)
 	const share =
@@ -97,7 +98,7 @@ function _write(params: WriteParams): void {
 	const form = (type: number) => CLIMATE.form({ rng: climates, sun, axis, type, kind, material, size: moon.size, diameter: moon.diameter, mass: moon.mass })
 	let climate = form(rolled)
 
-	const rollEccentricity = () => ORBIT.eccentricity({ rng, modifier: moon.range * 2 - (moon.size > 4 ? 6 : 0) })
+	const rollEccentricity = () => ORBIT.eccentricity({ rng, modifier: moon.range * 2 - (moon.size > 4 ? 6 : 0) + YOUTH.stretch(sun) })
 	let eccentricity = rollEccentricity()
 	const day = TIDES.rollDay({ rng: climates, step: DAY_STEP, extra: 0 })
 	const tilt = ORBIT.tilt(climates)

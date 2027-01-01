@@ -23,6 +23,7 @@ const EMPTY = 1
 const GIANT = 2
 const BELT = 3
 
+const ORDINARY = 0
 const RANDOM_ORBIT = 1
 const ECCENTRIC = 2
 const INCLINED = 3
@@ -220,4 +221,4 @@ function place({ rng: stream, stars, regions, region, worlds, anomalies }: Place
 	return _sorted(slots)
 }
 
-export const SLOTS = { ROCKY, EMPTY, GIANT, BELT, INCLINED, RETROGRADE, rollAnomalies, place }
+export const SLOTS = { ROCKY, EMPTY, GIANT, BELT, ORDINARY, INCLINED, RETROGRADE, rollAnomalies, place }

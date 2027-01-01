@@ -1,6 +1,6 @@
 import type { System } from "@/model/system/types"
 
-export type Column = Float64Array | Float32Array | Int16Array | Int8Array | Uint8Array
+export type Column = Float64Array | Float32Array | Int16Array | Uint16Array | Int8Array | Uint8Array
 
 export type Rows = { count: number; [column: string]: Column | number }
 

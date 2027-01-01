@@ -103,6 +103,6 @@ test("gas giants change color with temperature", () => {
 })
 
 test("rings are never seen exactly edge on", () => {
-	const rings = { tier: 2, tint: 0, inner: 1.5, outer: 2, opacity: 0.5 }
+	const rings = { tier: 2, tint: 0, inner: 1.5, outer: 2, reach: 2, opacity: 0.5 }
 	expect(worlds.every((world) => Math.abs(SURFACES.request({ world, rings, light: 0, radius: 10 }).nod) >= 0.2)).toBe(true)
 })

@@ -5,18 +5,33 @@ import { STAR } from "@/model/star"
 import { SPECTRUM } from "@/model/star/spectrum"
 import type { StarRef } from "@/model/star/types"
 import { BELTS } from "@/model/system/belts"
-import type { Bodies, CrowdedParams, FillParams, OrbitParams, Settled, SettleParams, SurroundParams, TrojanParams } from "@/model/system/bodies/types"
+import type {
+	BeltParams,
+	Bodies,
+	ChunkParams,
+	CrowdedParams,
+	FillParams,
+	OrbitParams,
+	RecordParams,
+	Settled,
+	SettleParams,
+	SharerParams,
+	SlotParams,
+	SurroundParams,
+	YoungParams,
+} from "@/model/system/bodies/types"
 import { CONDITIONS } from "@/model/system/conditions"
 import { MOONS } from "@/model/system/moons"
 import { REGIONS } from "@/model/system/regions"
 import { SLOTS } from "@/model/system/slots"
+import { YOUTH } from "@/model/youth"
 import { DICE } from "@/shared/dice"
 import type { Rng } from "@/shared/random/types"
 
-const NOT_TROJAN = -1
+const ALONE = -1
 const TROJAN_ANGLE = 60
 const MELTBALL_CHANCE = 0.2
-const MOONLESS_AGE = 0.002
+const MOST_PER_YOUNG_SLOT = 18
 const CROWDED_AXIS = 0.4
 const ANOMALY_ECCENTRICITY = Uint8Array.of(0, 2, 5, 2, 2)
 
@@ -33,7 +48,7 @@ function create(capacity: number): Bodies {
 		eccentricity: new Float64Array(capacity),
 		inclination: new Float64Array(capacity),
 		years: new Float64Array(capacity),
-		trojanOf: new Int16Array(capacity).fill(NOT_TROJAN),
+		sharedWith: new Int16Array(capacity).fill(ALONE),
 		trojanAngle: new Int8Array(capacity),
 		...CONDITIONS.create(capacity),
 	}
@@ -60,10 +75,9 @@ function _settle(params: SettleParams): Settled | null {
 	return _clear({ ...params, axis, mass: planet.mass }) > axis ? null : { ...planet, axis }
 }
 
-function _orbit({ rng, stars, bodies, body, host, anomaly }: OrbitParams): void {
+function _orbit({ rng, stars, bodies, body, host, anomaly, stretch }: OrbitParams): void {
 	const primary = { stars, star: host }
-	const youth = STAR.isProtostar(primary) ? 2 : STAR.isPrimordial(primary) ? 1 : 0
-	const eccentricity = ORBIT.eccentricity({ rng, modifier: ANOMALY_ECCENTRICITY[anomaly]! + youth })
+	const eccentricity = ORBIT.eccentricity({ rng, modifier: ANOMALY_ECCENTRICITY[anomaly]! + stretch })
 	bodies.eccentricity[body] = Math.min(eccentricity, Math.max(0, 1 - STAR.radius(primary) / bodies.axis[body]!))
 	if (anomaly === SLOTS.INCLINED || anomaly === SLOTS.RETROGRADE) {
 		bodies.inclination[body] = (DICE.one(rng) + 2) * 10 + rng.randint({ min: 0, max: 9 }) + (anomaly === SLOTS.RETROGRADE ? 90 : 0)
@@ -82,32 +96,94 @@ function _surround(params: SurroundParams): void {
 	const axis = bodies.axis[body]!
 	const parent = { kind: bodies.kind[body]!, size: bodies.size[body]!, diameter: bodies.diameter[body]!, mass: bodies.mass[body]! }
 	const firstMoon = moons.count
-	const count = sun.age < MOONLESS_AGE ? 0 : MOON.rollCount({ rng, size: parent.size, crowded: _crowded({ ...params, axis }) })
+	const count = YOUTH.isForming(sun) ? 0 : MOON.rollCount({ rng, size: parent.size, crowded: _crowded({ ...params, axis }) })
 	MOONS.add({ rng, climates, moons, body, parent, count, axis, eccentricity: bodies.eccentricity[body]!, sun, scorched })
 	CONDITIONS.planet({ rng: climates, sun, bodies, moons, body, firstMoon, scorched })
 }
 
-function _addTrojan({ stream, climates, sun, bodies, moons, body: host }: TrojanParams): void {
+function _record({ regions, region, bodies, kind, size, planet }: RecordParams): number {
 	const body = bodies.count++
-	const axis = bodies.axis[host]!
-	const { luminosity, age } = sun
-	const kind = PLANET.rollRockyKind({ rng: stream, zone: ORBIT.zone({ luminosity, axis }) })
-	const size = PLANET.rollSize({ rng: stream, kind })
-	const planet = PLANET.roll({ rng: stream, kind, size, type: PLANET.ANY_TYPE, scorched: false, axis, luminosity, age })
-	for (const column of [bodies.center, bodies.axis, bodies.eccentricity, bodies.inclination, bodies.years]) column[body] = column[host]!
+	bodies.center[body] = regions.center[region]!
 	bodies.kind[body] = kind
-	bodies.size[body] = size
 	bodies.type[body] = planet.type
+	bodies.size[body] = size
 	bodies.diameter[body] = planet.diameter
 	bodies.mass[body] = planet.mass
 	bodies.material[body] = planet.material
-	bodies.trojanOf[body] = host
+	bodies.axis[body] = planet.axis
+	bodies.years[body] = ORBIT.years({ axis: planet.axis, mass: regions.mass[region]! })
+	bodies.inclination[body] = regions.inclination[region]!
+	return body
+}
+
+function _addSharer(params: SharerParams): number {
+	const { stream: rng, sun, bodies, body: host, axis } = params
+	const { luminosity, age } = sun
+	const planet = PLANET.roll({ ...params, rng, type: PLANET.ANY_TYPE, scorched: false, luminosity, age })
+	const body = _record({ ...params, planet: { ...planet, axis } })
+	bodies.sharedWith[body] = host
+	return body
+}
+
+function _addTrojan(params: SlotParams): void {
+	const { stream, climates, sun, bodies, moons, body: host } = params
+	const axis = bodies.axis[host]!
+	const rolled = PLANET.rollRockyKind({ rng: stream, zone: ORBIT.zone({ luminosity: sun.luminosity, axis }) })
+	const { kind, size } = YOUTH.grow({ sun, kind: rolled, size: PLANET.rollSize({ rng: stream, kind: rolled }) })
+	if (kind === PLANET.BELT) return
+	const body = _addSharer({ ...params, kind, size, axis })
+	bodies.eccentricity[body] = bodies.eccentricity[host]!
+	bodies.inclination[body] = bodies.inclination[host]!
 	bodies.trojanAngle[body] = DICE.one(stream) <= 3 ? -TROJAN_ANGLE : TROJAN_ANGLE
 	CONDITIONS.planet({ rng: climates, sun, bodies, moons, body, firstMoon: moons.count, scorched: false })
 }
 
+function _addBelt({ stream, regions, region, slots, bodies, belts, sun, body, slot }: BeltParams): void {
+	BELTS.add({
+		rng: stream,
+		belts,
+		regions,
+		region,
+		body,
+		axis: bodies.axis[body]!,
+		spread: slots.spread[slot]!,
+		age: sun.age,
+		besideGiant: slots.kind[slot - 1] === SLOTS.GIANT || slots.kind[slot + 1] === SLOTS.GIANT,
+		outermost: slot === slots.count - 1,
+		vast: sun.primordial || YOUTH.isForming(sun),
+	})
+}
+
+function _nearbyAxis({ stream, regions, region, slots, bodies, body, slot }: ChunkParams): number {
+	const number = ORBIT.numberOf(bodies.axis[body]!) + ((DICE.two(stream) - 7) / 10) * slots.spread[slot]!
+	return Math.max(regions.innermost[region]!, Math.min(regions.outermost[region]!, ORBIT.axisOf(number)))
+}
+
+function _addChunk(params: ChunkParams): void {
+	const { stream, climates, stars, regions, region, bodies, moons, sun, size, stretch } = params
+	const body = _addSharer({ ...params, kind: PLANET.kindOf(size), axis: _nearbyAxis(params) })
+	const host = regions.host[region]!
+	if (!regions.paired) _orbit({ rng: stream, stars, bodies, body, host, anomaly: SLOTS.ORDINARY, stretch: YOUTH.stretch(sun) + stretch })
+	CONDITIONS.planet({ rng: climates, sun, bodies, moons, body, firstMoon: moons.count, scorched: false })
+}
+
+function _surroundYoung(params: YoungParams): void {
+	const { stream, bodies, sun, body, chunks } = params
+	if (sun.protostar) {
+		const planet = { ...PLANET.EMPTY_BELT, axis: bodies.axis[body]! }
+		_addBelt({ ...params, body: _record({ ...params, kind: PLANET.BELT, size: PLANET.NO_SIZE, planet }) })
+	}
+	for (let chunk = 0; chunk < chunks; chunk++) {
+		const size = YOUTH.chunkSize({ sun, die: DICE.one(stream) })
+		if (size >= 0) _addChunk({ ...params, size, stretch: YOUTH.CHUNK_STRETCH })
+	}
+	if (sun.primordial && DICE.one(stream) === 6) {
+		_addChunk({ ...params, size: Math.min(YOUTH.largest(sun), DICE.one(stream)), stretch: YOUTH.NEIGHBOR_STRETCH })
+	}
+}
+
 function fill(params: FillParams): void {
-	const { rng: streamOf, stars, regions, region, slots, bodies, belts } = params
+	const { rng: streamOf, stars, regions, region, slots, bodies } = params
 	const host = regions.host[region]!
 	const sun = CONDITIONS.sunlight({ stars, regions, region })
 	const { luminosity, age } = sun
@@ -122,8 +198,8 @@ function fill(params: FillParams): void {
 		if (slotKind === SLOTS.EMPTY) continue
 		let axis = ORBIT.axisOf(slots.number[slot]!)
 		const zone = ORBIT.zone({ luminosity, axis })
-		const kind = slotKind === SLOTS.GIANT ? PLANET.JOVIAN : slotKind === SLOTS.BELT ? PLANET.BELT : PLANET.rollRockyKind({ rng: stream, zone })
-		const size = PLANET.rollSize({ rng: stream, kind })
+		const rolled = slotKind === SLOTS.GIANT ? PLANET.JOVIAN : slotKind === SLOTS.BELT ? PLANET.BELT : PLANET.rollRockyKind({ rng: stream, zone })
+		const { kind, size, chunks } = YOUTH.grow({ sun, kind: rolled, size: PLANET.rollSize({ rng: stream, kind: rolled }) })
 		let type: number = PLANET.ANY_TYPE
 		if (first && zone === ORBIT.EPISTELLAR && kind === PLANET.DWARF && stream.random() <= MELTBALL_CHANCE) {
 			const hot = ORBIT.heatedAxis({ luminosity, kelvin: stream.uniform({ min: 1000, max: 2000 }) })
@@ -149,40 +225,19 @@ function fill(params: FillParams): void {
 			age,
 		})
 		if (!settled) continue
-		const body = bodies.count++
-		bodies.center[body] = regions.center[region]!
-		bodies.kind[body] = kind
-		bodies.type[body] = settled.type
-		bodies.size[body] = size
-		bodies.diameter[body] = settled.diameter
-		bodies.mass[body] = settled.mass
-		bodies.material[body] = settled.material
-		bodies.axis[body] = settled.axis
-		bodies.years[body] = ORBIT.years({ axis: settled.axis, mass: regions.mass[region]! })
-		bodies.inclination[body] = regions.inclination[region]!
+		const body = _record({ ...params, kind, size, planet: settled })
 		floor = settled.axis
 		if (kind === PLANET.BELT) {
-			BELTS.add({
-				rng: stream,
-				belts,
-				regions,
-				region,
-				body,
-				axis: settled.axis,
-				spread: slots.spread[slot]!,
-				age,
-				besideGiant: slots.kind[slot - 1] === SLOTS.GIANT || slots.kind[slot + 1] === SLOTS.GIANT,
-				outermost: slot === slots.count - 1,
-				primordial: sun.primordial,
-			})
+			_addBelt({ ...params, stream, sun, body, slot })
 			continue
 		}
 		previous = settled
-		if (!regions.paired) _orbit({ rng: stream, stars, bodies, body, host, anomaly: slots.anomaly[slot]! })
+		if (!regions.paired) _orbit({ rng: stream, stars, bodies, body, host, anomaly: slots.anomaly[slot]!, stretch: YOUTH.stretch(sun) })
 		const climates = streamOf(`climate:${slot}`)
 		_surround({ ...params, stream: streamOf(`moons:${slot}`), climates, sun, body, bands, spread: slots.spread[slot]!, scorched: burned })
 		for (let trojan = 0; trojan < slots.trojans[slot]!; trojan++) _addTrojan({ ...params, stream, climates, sun, body })
+		if (YOUTH.isYoung(sun)) _surroundYoung({ ...params, stream: streamOf(`youth:${slot}`), climates, sun, body, slot, chunks })
 	}
 }
 
-export const BODIES = { create, fill }
+export const BODIES = { MOST_PER_YOUNG_SLOT, create, fill }

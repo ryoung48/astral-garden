@@ -3,6 +3,7 @@ import { MAKEUP } from "@/model/climate/makeup"
 import type { AlbedoParams, BoilingParams, Climate, FormParams, GreenhouseParams, Seas, SeasParams, WarmParams, Warmth } from "@/model/climate/types"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
+import { YOUTH } from "@/model/youth"
 import { DICE } from "@/shared/dice"
 import type { Rng } from "@/shared/random/types"
 
@@ -56,7 +57,7 @@ function form({ rng, sun, axis, type, kind, size, material, diameter, mass }: Fo
 	const warmth = ORBIT.kelvin(place)
 	const makeup = MAKEUP.roll({ rng, type, size, zone: ORBIT.zone(place), spectral: sun.spectral })
 	const liquid = _remaining({ liquid: makeup.liquid, warmth })
-	const reborn = (sun.protostar || sun.primordial) && kind !== PLANET.JOVIAN && !ATMOSPHERE.keptInYouth(makeup.code)
+	const reborn = YOUTH.isYoung(sun) && kind !== PLANET.JOVIAN
 	const setting = {
 		rng,
 		code: reborn ? ATMOSPHERE.youthCode({ rng, size, protostar: sun.protostar }) : makeup.code,

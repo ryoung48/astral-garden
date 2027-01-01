@@ -18,7 +18,7 @@ function _rgba(color: string, alpha: number): string {
 function _lanes({ rings, seed }: { rings: Rings; seed: number }): { at: number; color: string }[] {
 	const rng = RANDOM.create(seed)
 	const shades = RING_TOKENS[RINGS.TINTS[rings.tint]!]
-	const count = rings.tier === RINGS.COMPLEX ? STYLE.lanes.complex : STYLE.lanes.minor
+	const count = rings.tier !== RINGS.MINOR ? STYLE.lanes.complex : STYLE.lanes.minor
 	const gap = rings.tier === RINGS.COMPLEX ? rng.uniform(STYLE.gap.at) : Number.POSITIVE_INFINITY
 	const inner = rings.inner / rings.outer
 	return Array.from({ length: count }, (_, lane) => {

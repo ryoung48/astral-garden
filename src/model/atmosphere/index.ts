@@ -38,8 +38,8 @@ const CORROSION = 128
 const MOST_HAZARDS = 3
 
 const CODES = { EXOTIC: 10, CORROSIVE: 11, INSIDIOUS: 12, ENVELOPE: 13, GIANT: 14, UNUSUAL: 15, HYDROGEN: 17 }
-const KEPT_IN_YOUTH = Uint8Array.of(CODES.EXOTIC, CODES.CORROSIVE, CODES.INSIDIOUS, CODES.GIANT)
 const FIRST_AIR_CODE = 2
+const SMALLEST_WITH_AIR = 2
 const AIR_THICKNESS = Uint8Array.of(VERY_THIN, VERY_THIN, THIN, THIN, STANDARD, STANDARD, DENSE, DENSE)
 const AIR_TAINTED = Uint8Array.of(1, 0, 1, 0, 0, 1, 0, 1)
 const EXOTIC_THICKNESS = Uint8Array.of(
@@ -167,15 +167,12 @@ function roll(params: AtmosphereParams): Atmosphere {
 }
 
 function youthCode({ rng, size, protostar }: YouthParams): number {
+	if (size < SMALLEST_WITH_AIR) return VACUUM
 	const rolled = DICE.two(rng) - 7 + size + (protostar ? 4 : 2)
 	if (rolled >= 16) return CODES.HYDROGEN
 	if (rolled >= 13) return CODES.UNUSUAL
 	if (rolled >= (protostar ? 6 : 8)) return CODES.INSIDIOUS
 	return rolled >= FIRST_AIR_CODE ? CODES.EXOTIC : Math.max(VACUUM, rolled)
-}
-
-function keptInYouth(code: number): boolean {
-	return KEPT_IN_YOUTH.includes(code)
 }
 
 function hazardNames(hazards: number): string[] {
@@ -206,6 +203,5 @@ export const ATMOSPHERE = {
 	CODES,
 	roll,
 	youthCode,
-	keptInYouth,
 	hazardNames,
 }

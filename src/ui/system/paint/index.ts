@@ -107,7 +107,7 @@ function scene({ canvas, system, layout, seed, belts: fields, surfaces, rocks, s
 
 	for (let entity = 1; entity < layout.count; entity++) {
 		const ref = { system, entity }
-		if (ENTITIES.trojanHost(ref) !== ENTITIES.NONE) continue
+		if (ENTITIES.sharedHost(ref) !== ENTITIES.NONE) continue
 		const belt = fields.get(entity)
 		const center = ENTITIES.hostOf(ref)
 		if (belt) {

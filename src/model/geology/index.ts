@@ -1,6 +1,7 @@
 import type { HeatParams, MatureParams, MeltParams, MoltenParams, SettleParams } from "@/model/geology/types"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
+import { YOUTH } from "@/model/youth"
 
 const ROCKBALL = PLANET.type("rockball")
 const SNOWBALL = PLANET.type("snowball")
@@ -41,7 +42,7 @@ function _molten({ type, kind, size, age }: MoltenParams): number {
 
 function mature({ sun, size, ...params }: MatureParams): number {
 	const type = _settle(params)
-	return sun.protostar || sun.primordial ? _molten({ type, kind: params.kind, size, age: sun.age }) : type
+	return YOUTH.isYoung(sun) ? _molten({ type, kind: params.kind, size, age: sun.age }) : type
 }
 
 export const GEOLOGY = { heat, melts, mature }

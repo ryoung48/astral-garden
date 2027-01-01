@@ -19,7 +19,7 @@ function share({ kind, protostar, tier }: { kind: number; protostar: boolean; ti
 test("rings follow the odds for each kind of planet", () => {
 	expect(share({ kind: PLANET.JOVIAN, protostar: false, tier: RINGS.MINOR })).toBeCloseTo(2 / 9, 1)
 	expect(share({ kind: PLANET.JOVIAN, protostar: false, tier: RINGS.COMPLEX })).toBeCloseTo(1 / 9, 1)
-	expect(share({ kind: PLANET.JOVIAN, protostar: true })).toBe(1)
+	expect(share({ kind: PLANET.JOVIAN, protostar: true, tier: RINGS.DISK })).toBe(1)
 	expect(share({ kind: PLANET.TERRESTRIAL, protostar: false })).toBeCloseTo(0.01, 2)
 	expect(share({ kind: PLANET.TERRESTRIAL, protostar: false, tier: RINGS.COMPLEX })).toBe(0)
 	expect(share({ kind: PLANET.DWARF, protostar: false })).toBe(0)

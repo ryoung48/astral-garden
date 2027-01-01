@@ -3,7 +3,7 @@ import type { Rng } from "@/shared/random/types"
 
 export type Belts = {
 	count: number
-	body: Uint8Array
+	body: Uint16Array
 	inner: Float64Array
 	outer: Float64Array
 	metal: Uint8Array
@@ -23,7 +23,7 @@ export type BeltParams = RegionRef & {
 	age: number
 	besideGiant: boolean
 	outermost: boolean
-	primordial: boolean
+	vast: boolean
 }
 
 export type ShareParams = { rng: Rng; base: Uint8Array; die: Float64Array; row: number }

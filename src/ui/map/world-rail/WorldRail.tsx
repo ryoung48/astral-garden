@@ -30,7 +30,7 @@ const NationRow: React.FC<{ naming: Naming; snapshot: Snapshot; nation: number; 
 	const progress = target === CLAIM.NONE ? null : CLAIM.progress({ elapsed: snapshot.day - snapshot.began[nation]!, bodies: snapshot.bodies[target]! })
 	const color = NATION_COLOR.css(nation)
 	return (
-		<Tooltip inputs={stat.inputs} side="beside">
+		<Tooltip stat={stat} side="beside">
 			<Row layout="nation" onClick={() => onLocate(nation)}>
 				<Swatch color={color} shape="area" />
 				<span>{stat.label}</span>

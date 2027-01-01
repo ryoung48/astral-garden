@@ -2,7 +2,7 @@ import { CLIMATE } from "@/model/climate"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { STAR } from "@/model/star"
-import type { DesignationParams, EntityRef, Sun, World } from "@/model/system/entities/types"
+import type { DesignationParams, EntityRef, Sun, World, WorldRow } from "@/model/system/entities/types"
 import { REGIONS } from "@/model/system/regions"
 import type { System } from "@/model/system/types"
 import { TEXT } from "@/shared/text"
@@ -75,13 +75,21 @@ function sunOf(ref: EntityRef): Sun {
 	const body = isMoon(ref) ? moons.body[moonOf(ref)]! : bodyOf(ref)
 	const regions = REGIONS.of(stars)
 	const region = regions.center.indexOf(bodies.center[body]!)
-	return { mass: regions.mass[region]!, luminosity: regions.luminosity[region]!, axis: bodies.axis[body]!, age: stars.age[regions.host[region]!]! }
+	return {
+		mass: regions.mass[region]!,
+		luminosity: regions.luminosity[region]!,
+		axis: bodies.axis[body]!,
+		eccentricity: bodies.eccentricity[body]!,
+		age: stars.age[regions.host[region]!]!,
+	}
+}
+
+function rowOf(ref: EntityRef): WorldRow {
+	return isMoon(ref) ? { worlds: ref.system.moons, row: moonOf(ref) } : { worlds: ref.system.bodies, row: bodyOf(ref) }
 }
 
 function worldOf(ref: EntityRef): World {
-	const { moons, bodies } = ref.system
-	const source = isMoon(ref) ? moons : bodies
-	const index = isMoon(ref) ? moonOf(ref) : bodyOf(ref)
+	const { worlds: source, row: index } = rowOf(ref)
 	const type = source.type[index]!
 	const chemistry = source.chemistry[index]!
 	return {
@@ -179,6 +187,7 @@ export const ENTITIES = {
 	bodyOf,
 	moonOf,
 	sunOf,
+	rowOf,
 	worldOf,
 	beltOf,
 	trojanHost,

@@ -16,6 +16,19 @@ const STAGES = [
 	"near sapience",
 	"sapience",
 ] as const
+const NOTES = [
+	"Nothing lives here.",
+	"The building blocks of life have formed, but nothing is alive yet.",
+	"Single cells like bacteria live here.",
+	"Larger, more complex cells live here.",
+	"Cells have begun to live together as simple bodies.",
+	"Small plants or animals live here.",
+	"Large plants or animals live here.",
+	"Plants, animals and the rest form rich webs of life.",
+	"Some species live and work together in groups.",
+	"Some species are close to thinking as people do.",
+	"A species here thinks as people do.",
+] as const
 const STERILE = 0
 const PREBIOTIC = 1
 const NEAR_SAPIENCE = 9
@@ -65,6 +78,11 @@ function modifiers({ air, thickness, hazards, liquid, kelvin, hottest, coldest, 
 	return values
 }
 
+function chance(habitat: Habitat): number {
+	if (habitat.age < YOUNGEST) return 0
+	return DICE.odds(3 - modifiers(habitat).reduce((sum, value) => sum + value, 0))
+}
+
 function _ecology({ rng, life, oxygen }: EcologyParams): number {
 	if (!oxygen) return MISCIBLE + 2
 	return MISCIBLE + rng.weighted(life < SIMPLEST_LARGE ? Float64Array.of(2, 1, 2) : Float64Array.of(1, 2, 2))
@@ -92,4 +110,4 @@ function roll(params: LifeParams): Biosphere {
 	return { ...settled, ecology: life > STERILE ? _ecology({ rng, life, oxygen }) : NONE }
 }
 
-export const BIOSPHERE = { STAGES, STERILE, ECOLOGIES, NONE, ENGINEERED, FACTORS, modifiers, roll }
+export const BIOSPHERE = { STAGES, STERILE, ECOLOGIES, NONE, ENGINEERED, FACTORS, NOTES, modifiers, chance, roll }

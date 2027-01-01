@@ -1,3 +1,5 @@
+import type { Bodies } from "@/model/system/bodies/types"
+import type { Moons } from "@/model/system/moons/types"
 import type { System } from "@/model/system/types"
 
 export type EntityRef = { system: System; entity: number }
@@ -22,6 +24,8 @@ export type World = {
 	water: number
 }
 
-export type Sun = { mass: number; luminosity: number; axis: number; age: number }
+export type Sun = { mass: number; luminosity: number; axis: number; eccentricity: number; age: number }
 
 export type DesignationParams = EntityRef & { within: string }
+
+export type WorldRow = { worlds: Bodies | Moons; row: number }

@@ -6,6 +6,9 @@ import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
 import { HIERARCHY } from "@/model/system/hierarchy"
 import { CONDITION_STATS } from "@/model/system/stats/conditions"
+import { GROUND_STATS } from "@/model/system/stats/ground"
+import { LIFE_STATS } from "@/model/system/stats/life"
+import { SPIN_STATS } from "@/model/system/stats/spin"
 import type { PathParams } from "@/model/system/stats/types"
 import type { System } from "@/model/system/types"
 import type { Stat } from "@/shared/stat/types"
@@ -141,9 +144,9 @@ function _zone({ luminosity, axis }: { luminosity: number; axis: number }): Stat
 		inputs: [
 			{ label: "Starlight", value: UNITS.suns(luminosity) },
 			{ label: "Distance", value: UNITS.au(axis) },
-			{ label: "Bare-rock warmth", value: UNITS.kelvin(ORBIT.kelvin({ luminosity, axis })) },
-			{ label: "Epistellar above", value: UNITS.kelvin(ORBIT.EPISTELLAR_KELVIN) },
-			{ label: "Outer below", value: UNITS.kelvin(ORBIT.OUTER_KELVIN) },
+			{ label: "Bare-rock warmth", value: UNITS.celsius(ORBIT.kelvin({ luminosity, axis })) },
+			{ label: "Epistellar above", value: UNITS.celsius(ORBIT.EPISTELLAR_KELVIN) },
+			{ label: "Outer below", value: UNITS.celsius(ORBIT.OUTER_KELVIN) },
 		],
 	}
 }
@@ -215,13 +218,17 @@ function _world(ref: EntityRef): Stat[] {
 	]
 }
 
+function _surroundings(ref: EntityRef): Stat[] {
+	return [...CONDITION_STATS.of(ref), ...GROUND_STATS.of(ref), ...LIFE_STATS.of(ref), ...SPIN_STATS.of(ref)]
+}
+
 function _body(ref: EntityRef): Stat[] {
 	const { bodies } = ref.system
 	const body = ENTITIES.bodyOf(ref)
 	const { mass, luminosity } = ENTITIES.sunOf(ref)
 	const axis = bodies.axis[body]!
 	return [
-		...(ENTITIES.isBelt(ref) ? _belt(ref) : [..._world(ref), ...CONDITION_STATS.of(ref)]),
+		...(ENTITIES.isBelt(ref) ? _belt(ref) : [..._world(ref), ..._surroundings(ref)]),
 		_zone({ luminosity, axis }),
 		..._path({
 			around: ENTITIES.centerName(ref),
@@ -241,7 +248,7 @@ function _moon(ref: EntityRef): Stat[] {
 	const planet = { system: ref.system, entity: ENTITIES.hostOf(ref) }
 	return [
 		..._world(ref),
-		...CONDITION_STATS.of(ref),
+		..._surroundings(ref),
 		_zone(ENTITIES.sunOf(ref)),
 		..._path({
 			around: `Planet ${ENTITIES.name(planet)}`,

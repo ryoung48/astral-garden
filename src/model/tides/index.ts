@@ -1,6 +1,6 @@
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
-import type { DayParams, Grip, HeatParams, MoonPullParams, PlanetPullParams, SettleParams, Spin, StarPullParams } from "@/model/tides/types"
+import type { DayParams, Grip, HeatParams, MoonPullParams, PlanetPullParams, SettleParams, Spin, StarPullParams, SurgeParams } from "@/model/tides/types"
 import { DICE } from "@/shared/dice"
 
 const HEAT_SCALE = 10.83
@@ -9,10 +9,18 @@ const RESONANT_ROLL = 11
 const SLOWED = Float64Array.of(1.5, 2, 3, 5)
 const FIRST_SLOWED_ROLL = 5
 const HOURS_PER_DAY = 24
+const METERS_PER_KM = 1000
 const LONG_DAY = 40
 const THICK_BAR = 2.5
 
 const LOCKS = ["free", "3:2 resonance", "its star", "its planet", "its moon"] as const
+const NOTES = [
+	"It spins freely, so its day is not tied to its orbit.",
+	"It turns three times for every two orbits.",
+	"One side always faces its star, in endless day, and the other is always dark.",
+	"One side always faces its planet, as our Moon faces Earth.",
+	"The same side always faces one of its moons.",
+] as const
 const FREE = 0
 const RESONANT = 1
 const STAR = 2
@@ -56,15 +64,24 @@ function rollDay({ rng, step, extra }: DayParams): number {
 	return day * rng.uniform({ min: 0.95, max: 1.05 })
 }
 
+function chance(pull: number): number {
+	return DICE.odds(LOCKED_ROLL - pull)
+}
+
 function settle({ rng, modifier, period, lock, day, tilt }: SettleParams): Spin {
 	let roll = DICE.two(rng) + modifier
 	if (roll >= LOCKED_ROLL && DICE.two(rng) === LOCKED_ROLL) roll = DICE.two(rng)
 	const upright = tilt > 3 ? DICE.two(rng) / 10 : tilt
-	if (roll >= LOCKED_ROLL) return { day: period, tilt: upright, lock }
-	if (roll === RESONANT_ROLL) return { day: (period * 2) / 3, tilt: upright, lock: RESONANT }
-	if (roll === 10) return { day: DICE.one(rng) * 10 * HOURS_PER_DAY, tilt: tilt < 90 ? 180 - tilt : tilt, lock: FREE }
-	if (roll === 9) return { day: DICE.one(rng) * 5 * HOURS_PER_DAY, tilt, lock: FREE }
-	return { day: roll >= FIRST_SLOWED_ROLL ? day * SLOWED[roll - FIRST_SLOWED_ROLL]! : day, tilt, lock: FREE }
+	if (roll >= LOCKED_ROLL) return { day: period, tilt: upright, lock, pull: modifier }
+	if (roll === RESONANT_ROLL) return { day: (period * 2) / 3, tilt: upright, lock: RESONANT, pull: modifier }
+	if (roll === 10) return { day: DICE.one(rng) * 10 * HOURS_PER_DAY, tilt: tilt < 90 ? 180 - tilt : tilt, lock: FREE, pull: modifier }
+	if (roll === 9) return { day: DICE.one(rng) * 5 * HOURS_PER_DAY, tilt, lock: FREE, pull: modifier }
+	return { day: roll >= FIRST_SLOWED_ROLL ? day * SLOWED[roll - FIRST_SLOWED_ROLL]! : day, tilt, lock: FREE, pull: modifier }
+}
+
+function surge({ mass, diameter, raiserMass, distance }: SurgeParams): number {
+	const radius = diameter / 2
+	return (raiserMass / mass) * radius * (radius / distance) ** 3 * METERS_PER_KM
 }
 
 function heat({ planet, moon, distance, days, eccentricity }: HeatParams): number {
@@ -74,4 +91,21 @@ function heat({ planet, moon, distance, days, eccentricity }: HeatParams): numbe
 	return pull / (squared * squared * reach * days * PLANET.densityOf(moon))
 }
 
-export const TIDES = { LOCKS, FREE, RESONANT, STAR, PLANET: PLANET_LOCK, MOON, grip, starPull, moonPull, planetPull, rollDay, settle, heat }
+export const TIDES = {
+	LOCKS,
+	NOTES,
+	FREE,
+	RESONANT,
+	STAR,
+	PLANET: PLANET_LOCK,
+	MOON,
+	grip,
+	starPull,
+	moonPull,
+	planetPull,
+	rollDay,
+	chance,
+	settle,
+	surge,
+	heat,
+}

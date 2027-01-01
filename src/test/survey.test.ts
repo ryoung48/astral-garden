@@ -1,0 +1,84 @@
+import { expect, test } from "vitest"
+import { ATMOSPHERE } from "@/model/atmosphere"
+import { HABITABILITY } from "@/model/habitability"
+import { PLANET } from "@/model/planet"
+import { SEISMOLOGY } from "@/model/seismology"
+import { SYSTEM } from "@/model/system"
+import { ENTITIES } from "@/model/system/entities"
+import { SURVEY } from "@/model/system/survey"
+import { TIDES } from "@/model/tides"
+import { DICE } from "@/shared/dice"
+
+const seed = "starreach"
+const worlds = Array.from({ length: 1000 }, (_, system) => SYSTEM.generate({ seed, system })).flatMap((system) =>
+	Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity })).filter((ref) => !ENTITIES.isStar(ref) && !ENTITIES.isBelt(ref)),
+)
+const EARTH = {
+	size: 8,
+	air: ATMOSPHERE.BREATHABLE,
+	thickness: 3,
+	hazards: 0,
+	liquid: 7,
+	kelvin: 288,
+	hottest: 300,
+	coldest: 270,
+	gravity: 1,
+	facesStar: false,
+	stress: 25,
+	surge: 0.8,
+	bombarded: false,
+}
+
+test("Earth is a garden world and airless or scorching versions are not", () => {
+	expect(HABITABILITY.label(HABITABILITY.score(EARTH))).toBe("garden world")
+	expect(HABITABILITY.score({ ...EARTH, air: ATMOSPHERE.VACUUM, thickness: 0 })).toBeLessThan(4)
+	expect(HABITABILITY.score({ ...EARTH, kelvin: 400, hottest: 420, coldest: 380 })).toBeLessThan(5)
+})
+
+test("the Moon raises Earth's tide by about a third of a meter", () => {
+	const meters = TIDES.surge({ mass: 1, diameter: PLANET.EARTH_KM, raiserMass: 0.0123, distance: 384_400 })
+	expect(meters).toBeGreaterThan(0.3)
+	expect(meters).toBeLessThan(0.4)
+})
+
+test("odds of a two-dice roll run from certain to impossible", () => {
+	expect(DICE.odds(2)).toBe(1)
+	expect(DICE.odds(7)).toBeCloseTo(21 / 36)
+	expect(DICE.odds(12)).toBeCloseTo(1 / 36)
+	expect(DICE.odds(13)).toBe(0)
+	expect(DICE.odds(-40)).toBe(1)
+})
+
+test("land and sea pieces add up to each world's land and sea", () => {
+	let broken = 0
+	for (const ref of worlds) {
+		const { water } = ENTITIES.worldOf(ref)
+		const { land, sea } = SURVEY.continents(ref)
+		if (Math.abs(land.major + land.minor + land.small - (1 - water)) > 1e-6) broken++
+		if (Math.abs(sea.major + sea.minor + sea.small - water) > 1e-6) broken++
+		if (land.major > 0 !== land.majorCount > 0 || sea.major > 0 !== sea.majorCount > 0) broken++
+	}
+	expect(broken).toBe(0)
+})
+
+test("only worlds with solid ground have a crust, and every crust turns up", () => {
+	const seen = new Set<number>()
+	let wrong = 0
+	for (const ref of worlds) {
+		const { crust, residual, tidal, stress } = SURVEY.quakes(ref)
+		const { kind } = ENTITIES.worldOf(ref)
+		if ((crust !== SEISMOLOGY.NONE) !== (kind === PLANET.DWARF || kind === PLANET.TERRESTRIAL)) wrong++
+		if (tidal < 0 || Math.abs(residual + tidal - stress) > 1e-6) wrong++
+		seen.add(crust)
+	}
+	expect(wrong).toBe(0)
+	expect(seen.size).toBe(SEISMOLOGY.CRUSTS.length + 1)
+})
+
+test("good worlds exist but are rare", () => {
+	const scores = worlds.map((ref) => HABITABILITY.score(SURVEY.setting(ref)))
+	expect(scores.every((score) => score >= 0 && score <= 12)).toBe(true)
+	const good = scores.filter((score) => score > 6).length / scores.length
+	expect(good).toBeGreaterThan(0)
+	expect(good).toBeLessThan(0.02)
+})

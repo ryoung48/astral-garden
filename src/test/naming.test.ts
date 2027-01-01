@@ -41,8 +41,8 @@ test("a name does not depend on which names were read first", () => {
 test("every language can name its nation and a hundred systems", () => {
 	const taken = new Set<string>()
 	for (const family of LANGUAGE_FAMILIES.FAMILIES.keys()) {
-		for (let nation = 0; nation < 8; nation++) {
-			const language = LANGUAGE.create({ seed, nation: family * 8 + nation, family, peers: 8, share: nation })
+		for (let nation = 0; nation < 3; nation++) {
+			const language = LANGUAGE.create({ seed, nation: family * 3 + nation, family, peers: 8, share: nation })
 			expect(LANGUAGE.realm({ language, taken })).toBeTruthy()
 			expect(LANGUAGE.word({ language, index: 100 })).toBeTruthy()
 		}

@@ -6,6 +6,7 @@ import { SIZES } from "@/model/galaxy/sizes"
 import type { Galaxy } from "@/model/galaxy/types"
 import { TOKENS } from "@/ui/components/tokens"
 import { FRAME } from "@/ui/frame"
+import { MARKS } from "@/ui/map/marks"
 import { NEBULAE } from "@/ui/map/nebulae"
 import type { NebulaLayer } from "@/ui/map/nebulae/types"
 import { OVERLAY } from "@/ui/map/overlay"
@@ -59,6 +60,8 @@ function create({ canvas, frame: frameElement, galaxy, seed, onPick, onHover }: 
 	let hovered = NO_SYSTEM
 	let dust: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null = null
 
+	const marks = MARKS.create({ scene, positions: galaxy.positions })
+	let marked = false
 	const overlay = OVERLAY.create({ scene, galaxy, onChange: () => requestDraw() })
 
 	let view = FRAME.measure({ stage: canvas, frame: frameElement })
@@ -82,7 +85,11 @@ function create({ canvas, frame: frameElement, galaxy, seed, onPick, onHover }: 
 		stars?.style({
 			sizePx: diameter * window.devicePixelRatio,
 			spreadWorld: separationPx * worldPerPixel() * THREE.MathUtils.clamp(zoom / farthest - 1, 0, 1),
-			opacity: THREE.MathUtils.lerp(coarseStarOpacity, 1, detail),
+			opacity: THREE.MathUtils.lerp(coarseStarOpacity, 1, detail) * (marked ? STYLE.mark.dimmed : 1),
+		})
+		marks.style({
+			sizePx: THREE.MathUtils.clamp(diameter * STYLE.mark.starShare, STYLE.mark.minPx, STYLE.mark.maxPx) * window.devicePixelRatio,
+			strokePx: STYLE.mark.strokePx * window.devicePixelRatio,
 		})
 		const { territory } = STYLE
 		overlay.scale({
@@ -210,6 +217,11 @@ function create({ canvas, frame: frameElement, galaxy, seed, onPick, onHover }: 
 
 	return {
 		update: overlay.update,
+		mark(systems) {
+			marked = systems !== null
+			marks.set(systems)
+			requestDraw()
+		},
 		fit() {
 			center.set(0, 0)
 			zoom = farthest
@@ -227,6 +239,7 @@ function create({ canvas, frame: frameElement, galaxy, seed, onPick, onHover }: 
 		dispose() {
 			disposed = true
 			overlay.dispose()
+			marks.dispose()
 			cancelAnimationFrame(frame)
 			observer.disconnect()
 			canvas.removeEventListener("pointerdown", grab)

@@ -1,0 +1,342 @@
+import { ATMOSPHERE } from "@/model/atmosphere"
+import { BIOSPHERE } from "@/model/biosphere"
+import { CLIMATE } from "@/model/climate"
+import { MAKEUP } from "@/model/climate/makeup"
+import { HABITABILITY } from "@/model/habitability"
+import { PLANET } from "@/model/planet"
+import type { PlanetType } from "@/model/planet/types"
+import type { Choice, Facet, FindParams, Option, PickParams, Placement, WriteParams } from "@/model/search/facets/types"
+import { SEISMOLOGY } from "@/model/seismology"
+import { STAR } from "@/model/star"
+import { SPECTRUM } from "@/model/star/spectrum"
+import { BELTS } from "@/model/system/belts"
+import { ENTITIES } from "@/model/system/entities"
+import type { EntityRef } from "@/model/system/entities/types"
+import { REGIONS } from "@/model/system/regions"
+import { SURVEY } from "@/model/system/survey"
+import { TIDES } from "@/model/tides"
+import { TEXT } from "@/shared/text"
+import { UNITS } from "@/shared/units"
+
+const WORD_BITS = 32
+const NOTHING = 0
+
+const flags = (...held: boolean[]): number => held.reduce((bits, flag, place) => (flag ? bits | (1 << place) : bits), NOTHING)
+const named = (labels: readonly string[]): Choice[] => labels.map((label) => ({ label: TEXT.capitalize(label) }))
+const last = (from: Float64Array, value: number): number => from.findLastIndex((least) => value >= least)
+
+const STAR_COLORS = ["blue", "blue-white", "white", "yellow-white", "yellow", "orange", "red"]
+const MOST_STARS = 4
+const TYPE_TEXT: Record<Exclude<PlanetType, "asteroid belt">, [note: string, words?: string]> = {
+	rockball: ["Small, airless and cratered.", "rocky"],
+	snowball: ["Small and icy.", "ice"],
+	meltball: ["Small and molten.", "lava"],
+	hebean: ["Small, with volcanoes kept alive by tides.", "volcanic rocky"],
+	"geo-tidal": ["Small, warmed by tides enough for air and seas.", "rocky"],
+	stygian: ["Small, scorched by a dying star.", "burnt rocky"],
+	arid: ["Dry, with small seas.", "desert rocky"],
+	oceanic: ["Covered in sea.", "water"],
+	tectonic: ["Seas and continents, like Earth.", "earth-like rocky"],
+	telluric: ["Hot, under crushing air, like Venus.", "venus rocky"],
+	acheronian: ["Rocky, scorched by a dying star.", "burnt"],
+	helian: ["A rocky heart under deep, light gas.", "gas neptune"],
+	panthalassic: ["Huge, with sea all over.", "water ocean"],
+	asphodelian: ["A helian stripped bare by a dying star.", "burnt"],
+	jovian: ["A gas giant, like Jupiter.", "jupiter"],
+	chthonian: ["The bare heart of a gas giant.", "burnt"],
+	asteroid: ["A large rock inside a belt.", "rocky"],
+	"geo-cyclic": ["Small, switching between quiet and active ages.", "rocky"],
+	vesperian: ["Star-locked, with seas and a band of twilight.", "tidally locked eyeball"],
+	"jani-lithic": ["Star-locked and dry, close to its star.", "tidally locked rocky"],
+	"proto-dwarf": ["Small and still forming.", "young"],
+	"proto-terrestrial": ["Rocky and still forming.", "young"],
+	"proto-helian": ["Large and still forming.", "young"],
+}
+const TYPE_CHOICES = Object.entries(TYPE_TEXT).map(([type, [note, words]]): Choice => ({ label: TEXT.capitalize(type), note, words }))
+const SIMPLEST = Float64Array.of(0, 2, 4, 7, BIOSPHERE.SAPIENCE)
+const SEA_FROM = Float64Array.of(Number.MIN_VALUE, 0.3, 0.7)
+const DEEP_COLD = 223.15
+const SCORCHING = 473.15
+const MILD = { from: UNITS.celsius(BIOSPHERE.TEMPERATE.from), to: UNITS.celsius(BIOSPHERE.TEMPERATE.to) }
+
+function _isBelt(ref: EntityRef): boolean {
+	return ENTITIES.isBelt(ref)
+}
+
+function _bodyBits(ref: EntityRef): number {
+	if (ENTITIES.isMoon(ref)) return flags(false, true)
+	if (!_isBelt(ref)) return flags(true)
+	return flags(false, false, true, BELTS.isIcy({ belts: ref.system.belts, belt: ENTITIES.beltOf(ref) }))
+}
+
+function _temperatureBits(ref: EntityRef): number {
+	const { worlds, row } = ENTITIES.rowOf(ref)
+	const kelvin = worlds.kelvin[row]!
+	const mild = BIOSPHERE.isTemperate(kelvin)
+	const cool = kelvin < BIOSPHERE.TEMPERATE.from
+	return flags(kelvin < DEEP_COLD, cool && kelvin >= DEEP_COLD, mild, !cool && !mild && kelvin < SCORCHING, kelvin >= SCORCHING)
+}
+
+function _seaBits(ref: EntityRef): number {
+	const { worlds, row } = ENTITIES.rowOf(ref)
+	const liquid = worlds.liquid[row]!
+	if (liquid === MAKEUP.CORE) return NOTHING
+	const ordinary = liquid !== MAKEUP.MOLTEN && liquid !== MAKEUP.DEEP
+	const sea = last(SEA_FROM, worlds.water[row]!)
+	return flags(ordinary && sea < 0, ordinary && sea === 0, ordinary && sea === 1, ordinary && sea === 2, liquid === MAKEUP.DEEP, liquid === MAKEUP.MOLTEN)
+}
+
+function _hasLiquidWater(ref: EntityRef): boolean {
+	const { worlds, row } = ENTITIES.rowOf(ref)
+	const chemistry = worlds.chemistry[row]!
+	const liquid = worlds.liquid[row]!
+	return (
+		worlds.water[row]! > 0 &&
+		liquid < MAKEUP.MOLTEN &&
+		chemistry !== MAKEUP.AMMONIA &&
+		chemistry !== MAKEUP.METHANE &&
+		worlds.air[row]! > ATMOSPHERE.TRACE &&
+		worlds.kelvin[row]! >= CLIMATE.FREEZING[chemistry]!
+	)
+}
+
+function _featureBits(ref: EntityRef): number {
+	const { worlds, row } = ENTITIES.rowOf(ref)
+	const planet = !ENTITIES.isMoon(ref)
+	return flags(
+		_hasLiquidWater(ref),
+		worlds.ecology[row] === BIOSPHERE.HOMEWORLD,
+		worlds.lock[row] === TIDES.STAR,
+		worlds.material[row] === PLANET.CARBON,
+		SEISMOLOGY.regime(worlds.heat[row]! + worlds.surge[row]!) === SEISMOLOGY.EXTREME,
+		ENTITIES.trojanHost(ref) !== ENTITIES.NONE,
+		planet && ref.system.bodies.center[row] === REGIONS.BARYCENTER,
+	)
+}
+
+function _starBits({ system: { stars }, entity: star }: EntityRef): number {
+	const spectral = stars.spectral[star]!
+	const luminosityClass = stars.luminosityClass[star]!
+	const shared = STAR_COLORS.length
+	if (spectral < shared) return 1 << spectral
+	const neutron = spectral === SPECTRUM.NEUTRON_STAR
+	const dead = flags(
+		SPECTRUM.isBrownDwarf(spectral),
+		spectral === SPECTRUM.WHITE_DWARF,
+		neutron,
+		luminosityClass === SPECTRUM.PULSAR,
+		luminosityClass === SPECTRUM.MAGNETAR,
+		spectral === SPECTRUM.BLACK_HOLE,
+	)
+	return dead << shared
+}
+
+function _stageBits({ system: { stars }, entity: star }: EntityRef): number {
+	const spectral = stars.spectral[star]!
+	if (SPECTRUM.isRemnant(spectral) || SPECTRUM.isBrownDwarf(spectral)) return NOTHING
+	const luminosityClass = stars.luminosityClass[star]!
+	const giant = SPECTRUM.isGiant(luminosityClass)
+	const bright = luminosityClass < SPECTRUM.II
+	return flags(
+		STAR.isProtostar({ stars, star }),
+		STAR.isPrimordial({ stars, star }),
+		luminosityClass === SPECTRUM.V,
+		luminosityClass === SPECTRUM.VI,
+		luminosityClass === SPECTRUM.IV,
+		giant && !bright,
+		bright,
+	)
+}
+
+const typeOf = (ref: EntityRef): number => {
+	const { worlds, row } = ENTITIES.rowOf(ref)
+	return worlds.type[row]!
+}
+const airOf = (ref: EntityRef): number => {
+	const { worlds, row } = ENTITIES.rowOf(ref)
+	return worlds.air[row]!
+}
+const solid =
+	(bits: Facet["bits"]): Facet["bits"] =>
+	(ref) =>
+		_isBelt(ref) ? NOTHING : bits(ref)
+const FACETS_LIST: Facet[] = [
+	{
+		title: "Life",
+		about: "world",
+		choices: [
+			{ label: "Lifeless", note: "Nothing is alive here, though its building blocks may be.", words: "none sterile dead" },
+			{ label: "Microbes", note: "Single cells, simple or complex.", words: "bacteria alive" },
+			{ label: "Visible life", note: "Simple bodies up to large plants or animals.", words: "alive plants animals" },
+			{ label: "Rich ecosystems", note: "Complex webs of life, up to species close to sapience.", words: "alive plants animals complex social" },
+			{ label: "Sapient life", note: "A species here thinks as people do.", words: "alive intelligent people civilization aliens" },
+		],
+		bits: solid((ref) => {
+			const { worlds, row } = ENTITIES.rowOf(ref)
+			return 1 << last(SIMPLEST, worlds.life[row]!)
+		}),
+	},
+	{
+		title: "Habitability",
+		about: "world",
+		choices: named(HABITABILITY.LABELS).map((choice, place, { length }) =>
+			place === length - 1 ? { ...choice, words: "earth-like earthlike paradise" } : choice,
+		),
+		bits: solid((ref) => 1 << HABITABILITY.rank(HABITABILITY.score(SURVEY.setting(ref)))),
+	},
+	{
+		title: "Temperature",
+		about: "world",
+		choices: [
+			{ label: "Frozen", note: `Below ${UNITS.celsius(DEEP_COLD)} on average.`, words: "ice cold" },
+			{ label: "Cold", note: `${UNITS.celsius(DEEP_COLD)} to ${MILD.from} on average.` },
+			{ label: "Temperate", note: `${MILD.from} to ${MILD.to} on average.`, words: "mild warm earth-like" },
+			{ label: "Hot", note: `${MILD.to} to ${UNITS.celsius(SCORCHING)} on average.`, words: "warm" },
+			{ label: "Scorching", note: `Above ${UNITS.celsius(SCORCHING)} on average.`, words: "hot burning" },
+		],
+		bits: solid(_temperatureBits),
+	},
+	{
+		title: "Air",
+		about: "world",
+		choices: named(ATMOSPHERE.AIRS),
+		bits: solid((ref) => 1 << airOf(ref)),
+	},
+	{
+		title: "Seas",
+		about: "world",
+		choices: [
+			{ label: "Dry", words: "desert no water" },
+			{ label: "Small seas", note: "Under 30% covered, liquid or ice.", words: "water ocean lakes" },
+			{ label: "Seas and land", note: "30% to 70% covered, liquid or ice.", words: "water ocean continents" },
+			{ label: "Mostly sea", note: "Over 70% covered, liquid or ice.", words: "water ocean islands" },
+			{ label: "Deep ocean", note: "Sea all over, with no land at all.", words: "water" },
+			{ label: "Molten", words: "lava magma" },
+		],
+		bits: solid(_seaBits),
+	},
+	{
+		title: "Features",
+		about: "world",
+		every: true,
+		choices: [
+			{ label: "Liquid water", note: "Open water that is not frozen on average.", words: "sea ocean" },
+			{ label: "Homeworld", note: "Where a nation began.", words: "capital home" },
+			{ label: "Star-locked", note: "One side always faces the star.", words: "tidally locked eyeball" },
+			{ label: "Carbon world", words: "diamond graphite" },
+			{ label: "Extreme quakes", note: "The highest level of seismic activity.", words: "volcanic seismic volcanoes" },
+			{ label: "Trojan", note: "Shares a larger planet's orbit.", words: "co-orbital" },
+			{ label: "Circles two stars", words: "circumbinary binary tatooine" },
+		],
+		bits: solid(_featureBits),
+	},
+	{
+		title: "Body",
+		about: "world",
+		choices: [{ label: "Planet" }, { label: "Moon" }, { label: "Asteroid belt" }, { label: "Ice belt", words: "asteroid icy" }],
+		bits: _bodyBits,
+	},
+	{
+		title: "World type",
+		about: "world",
+		choices: TYPE_CHOICES,
+		bits: solid((ref) => 1 << (typeOf(ref) - 1)),
+	},
+	{
+		title: "Star",
+		about: "star",
+		choices: [
+			...STAR_COLORS.map((color, spectral) => ({ label: `${SPECTRUM.IDS[spectral]} ${color}`, words: color === "yellow" ? "sun-like sunlike" : "" })),
+			{ label: "Brown dwarf" },
+			{ label: "White dwarf", words: "dead remnant" },
+			{ label: "Neutron star", words: "dead remnant" },
+			{ label: "Pulsar", words: "neutron dead remnant" },
+			{ label: "Magnetar", words: "neutron dead remnant" },
+			{ label: "Black hole", words: "dead remnant" },
+		],
+		bits: _starBits,
+	},
+	{
+		title: "Star stage",
+		about: "star",
+		choices: [
+			{ label: "Protostar", note: "Under 10 million years old.", words: "young baby" },
+			{ label: "Young star", note: "Under 100 million years old.", words: "primordial" },
+			{ label: "Main sequence", words: "dwarf" },
+			{ label: "Subdwarf" },
+			{ label: "Subgiant" },
+			{ label: "Giant", words: "red" },
+			{ label: "Supergiant", words: "red" },
+		],
+		bits: _stageBits,
+	},
+	{
+		title: "Stars together",
+		about: "star",
+		choices: [
+			{ label: "Single" },
+			{ label: "Two", words: "binary double" },
+			{ label: "Three", words: "trinary triple" },
+			{ label: "Four or more", words: "quadruple" },
+		],
+		bits: ({ system: { stars } }) => 1 << (Math.min(MOST_STARS, stars.count) - 1),
+	},
+]
+
+const placements: Placement[] = []
+let used = 0
+for (const { about, every, choices } of FACETS_LIST) {
+	if (Math.floor(used / WORD_BITS) !== Math.floor((used + choices.length - 1) / WORD_BITS)) used = Math.ceil(used / WORD_BITS) * WORD_BITS
+	const shift = used % WORD_BITS
+	placements.push({ word: Math.floor(used / WORD_BITS), shift, mask: (2 ** choices.length - 1) << shift, star: about === "star", every: every === true })
+	used += choices.length
+}
+const WORDS = Math.ceil(used / WORD_BITS)
+const OPTIONS: Option[] = FACETS_LIST.flatMap(({ about, choices }, facet) =>
+	choices.map((choice, place) => ({ ...choice, id: placements[facet]!.word * WORD_BITS + placements[facet]!.shift + place, facet, about })),
+)
+const HAYSTACKS = OPTIONS.map(({ label, words = "", facet }) => `${label} ${words} ${FACETS_LIST[facet]!.title}`.toLowerCase())
+
+function write({ words, row, ...ref }: WriteParams): void {
+	const star = ENTITIES.isStar(ref)
+	for (let facet = 0; facet < placements.length; facet++) {
+		const place = placements[facet]!
+		if (place.star === star) words[row * WORDS + place.word]! |= FACETS_LIST[facet]!.bits(ref) << place.shift
+	}
+}
+
+function none(): Uint32Array {
+	return new Uint32Array(WORDS)
+}
+
+function has({ picks, option }: PickParams): boolean {
+	return (picks[option >> 5]! & (1 << (option & 31))) !== 0
+}
+
+function toggle({ picks, option }: PickParams): Uint32Array {
+	const changed = picks.slice()
+	changed[option >> 5]! ^= 1 << (option & 31)
+	return changed
+}
+
+function picked(picks: Uint32Array): Option[] {
+	return OPTIONS.filter(({ id }) => has({ picks, option: id }))
+}
+
+function find({ text }: FindParams): Option[] {
+	const wanted = text.toLowerCase().split(/\s+/).filter(Boolean)
+	return OPTIONS.filter((_, at) => wanted.every((word) => HAYSTACKS[at]!.includes(word)))
+}
+
+export const FACETS = {
+	WORDS,
+	WORD_BITS,
+	PLACEMENTS: placements as readonly Placement[],
+	HEADS: FACETS_LIST.map(({ title, every }) => ({ title, note: every ? "Must have all you pick" : undefined })),
+	write,
+	none,
+	has,
+	toggle,
+	picked,
+	find,
+}

@@ -88,4 +88,4 @@ function crust({ rng, ...world }: CrustParams): number {
 	return world.kind === PLANET.DWARF || world.kind === PLANET.TERRESTRIAL ? rng.weighted(_setting(world)) : NONE
 }
 
-export const SEISMOLOGY = { REGIMES, REGIME_ABOVE, CRUSTS, NONE, regime, crust }
+export const SEISMOLOGY = { REGIMES, EXTREME, REGIME_ABOVE, CRUSTS, NONE, regime, crust }

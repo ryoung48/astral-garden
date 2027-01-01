@@ -19,12 +19,14 @@ import { useRocks } from "@/ui/system/useRocks"
 import { useSurfaces } from "@/ui/system/useSurfaces"
 import "./system.css"
 
-export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index, capital, naming, snapshot, transport, onBack }) => {
+export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index, entity: first, capital, naming, snapshot, transport, onBack }) => {
 	const system = useMemo(() => SYSTEM.generate({ seed, system: index, capital }), [seed, index, capital])
 	const layout = useMemo(() => LAYOUT.build({ system, index }), [system, index])
-	const [selected, setSelected] = useState(0)
+	const [selected, setSelected] = useState(first)
 	const [tab, setTab] = useState<InspectorTab>("details")
-	const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set(Array.from({ length: system.stars.count }, (_, star) => star)))
+	const [open, setOpen] = useState<ReadonlySet<number>>(
+		() => new Set([...Array.from({ length: system.stars.count }, (_, star) => star), ...ENTITIES.above({ system, entity: first })]),
+	)
 	const view = useCamera(layout)
 	const surfaces = useSurfaces({ system, layout, selected })
 	const rocks = useRocks()

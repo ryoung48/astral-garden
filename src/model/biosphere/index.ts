@@ -115,4 +115,4 @@ function roll(params: LifeParams): Biosphere {
 	return { ...settled, ecology: life > STERILE ? _ecology({ rng, life, oxygen }) : NONE }
 }
 
-export const BIOSPHERE = { STAGES, STERILE, SAPIENCE, ECOLOGIES, NONE, ENGINEERED, HOMEWORLD, FACTORS, NOTES, isTemperate, modifiers, chance, roll }
+export const BIOSPHERE = { TEMPERATE, STAGES, STERILE, SAPIENCE, ECOLOGIES, NONE, ENGINEERED, HOMEWORLD, FACTORS, NOTES, isTemperate, modifiers, chance, roll }

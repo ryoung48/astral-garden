@@ -57,29 +57,8 @@
 }
 
 .start-seed {
-	display: flex;
 	flex: none;
-	align-items: center;
-	height: var(--size-field);
 	margin-bottom: var(--space-3);
-	padding: 0 var(--space-1) 0 var(--space-3);
-	border: var(--rule);
-	border-radius: var(--radius-control);
-	background: var(--color-fill);
-}
-
-.start-seed:focus-within {
-	border-color: var(--color-primary);
-}
-
-.start-seed > input {
-	flex: 1;
-	min-width: 0;
-	height: 100%;
-	padding: 0 var(--space-3);
-	border: 0;
-	outline: 0;
-	background: transparent;
 }
 
 .start-error {

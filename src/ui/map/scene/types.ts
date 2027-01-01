@@ -12,6 +12,7 @@ export type SceneParams = {
 
 export type SceneHandle = {
 	update: (snapshot: Snapshot) => void
+	mark: (systems: Int32Array | null) => void
 	fit: () => void
 	zoomBy: (direction: 1 | -1) => void
 	focus: (system: number) => void

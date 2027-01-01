@@ -1,0 +1,49 @@
+.search-picks,
+.search-options > section > div {
+	display: flex;
+	flex: none;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-1);
+}
+
+.search-picks {
+	padding-top: var(--space-2);
+}
+
+.search-options {
+	min-height: 0;
+	overflow-y: auto;
+	scrollbar-width: thin;
+}
+
+.search-options .section-head {
+	padding: var(--space-3) 0 var(--space-2);
+}
+
+.search-submit {
+	display: grid;
+	flex: none;
+	padding-top: var(--space-2);
+}
+
+.search-note {
+	display: grid;
+	gap: var(--space-3);
+	padding: var(--space-3);
+	color: var(--color-muted);
+}
+
+.search-match {
+	display: flex;
+	align-items: center;
+}
+
+.row-match {
+	grid-template-columns: auto minmax(0, 1fr);
+}
+
+.row-match > small {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}

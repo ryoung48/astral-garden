@@ -87,9 +87,9 @@ function _bombarded(ref: EntityRef): boolean {
 
 function setting(ref: EntityRef): Setting {
 	const { worlds, row } = ENTITIES.rowOf(ref)
-	const { stress, surge } = quakes(ref)
+	const surge = worlds.surge[row]!
 	return {
-		stress,
+		stress: worlds.heat[row]! + surge,
 		surge,
 		size: worlds.size[row]!,
 		air: worlds.air[row]!,

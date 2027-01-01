@@ -2,6 +2,7 @@ import type React from "react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { GALAXY_STATS } from "@/model/galaxy/stats"
 import { NAMING } from "@/model/naming"
+import { STAR } from "@/model/star"
 import { WORLD_STATS } from "@/model/world/stats"
 import { Shell } from "@/ui/components/composites/Shell"
 import { StatReadout } from "@/ui/components/composites/StatReadout"
@@ -11,6 +12,8 @@ import { Button } from "@/ui/components/primitives/Button"
 import { Icon } from "@/ui/components/primitives/Icon"
 import { SCENE } from "@/ui/map/scene"
 import type { SceneHandle } from "@/ui/map/scene/types"
+import type { Visit } from "@/ui/map/search/types"
+import { useSearch } from "@/ui/map/search/useSearch"
 import type { GalaxyMapProps } from "@/ui/map/types"
 import { WorldRail } from "@/ui/map/world-rail/WorldRail"
 import { shapeTitle } from "@/ui/start/labels"
@@ -23,10 +26,13 @@ export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) 
 	const canvasRef = useRef<HTMLCanvasElement>(null)
 	const frameRef = useRef<HTMLDivElement>(null)
 	const sceneRef = useRef<SceneHandle | null>(null)
-	const [system, setSystem] = useState<number | null>(null)
+	const [visit, setVisit] = useState<Visit | null>(null)
+	const system = visit?.system ?? null
 	const [hovered, setHovered] = useState<number | null>(null)
 	const naming = useMemo(() => NAMING.create({ galaxy, seed: params.seed }), [galaxy, params.seed])
-	const leaveSystem = useCallback(() => setSystem(null), [])
+	const leaveSystem = useCallback(() => setVisit(null), [])
+	const search = useSearch({ galaxy, seed: params.seed })
+	const marked = search.active && search.found ? search.found.systems : null
 	const { snapshot, speed, paused, run, toggle } = useSimulation({ galaxy, seed: params.seed })
 	const transport = <Transport speed={speed} paused={paused} run={run} toggle={toggle} />
 
@@ -36,7 +42,7 @@ export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) 
 			frame: frameRef.current!,
 			galaxy,
 			seed: params.seed,
-			onPick: setSystem,
+			onPick: (picked) => setVisit({ system: picked, entity: STAR.PRIMARY }),
 			onHover: setHovered,
 			onReady: SURFACES_WORKER.prepare,
 		})
@@ -48,9 +54,11 @@ export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) 
 		if (snapshot && system === null) sceneRef.current?.update(snapshot)
 	}, [snapshot, system])
 
+	useEffect(() => sceneRef.current?.mark(marked), [marked])
+
 	useEffect(() => {
 		const press = (event: KeyboardEvent) => {
-			if (event.ctrlKey || event.metaKey || event.altKey) return
+			if (event.ctrlKey || event.metaKey || event.altKey || event.target instanceof HTMLInputElement) return
 			if (event.key === "Escape") {
 				if (system === null) sceneRef.current?.fit()
 				else leaveSystem()
@@ -88,7 +96,17 @@ export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) 
 				subtitle={`Seed ${params.seed}`}
 				readings={stats.map((stat) => <StatReadout key={stat.label} stat={stat} side="below" />)}
 				rail={
-					snapshot && <WorldRail naming={naming} snapshot={snapshot} onLocate={(nation) => sceneRef.current?.focus(galaxy.homes[nation]!)} onOpen={setSystem} />
+					snapshot && (
+						<WorldRail
+							search={search}
+							seed={params.seed}
+							homes={galaxy.homes}
+							naming={naming}
+							snapshot={snapshot}
+							onLocate={(chosen) => sceneRef.current?.focus(chosen)}
+							onOpen={setVisit}
+						/>
+					)
 				}
 				transport={transport}
 				status={
@@ -100,12 +118,13 @@ export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) 
 			>
 				<canvas ref={canvasRef} className="map-canvas" aria-label="Galaxy map. Drag to pan, scroll to zoom, click a star to open its system." />
 			</Shell>
-			{system !== null && (
+			{visit && (
 				<SystemScreen
-					key={system}
+					key={visit.system}
 					seed={params.seed}
-					system={system}
-					capital={galaxy.homes.includes(system)}
+					system={visit.system}
+					entity={visit.entity}
+					capital={galaxy.homes.includes(visit.system)}
 					naming={naming}
 					snapshot={snapshot}
 					transport={transport}

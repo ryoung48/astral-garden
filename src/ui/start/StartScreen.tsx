@@ -7,6 +7,7 @@ import { TEXT } from "@/shared/text"
 import { Shell } from "@/ui/components/composites/Shell"
 import { StatReadout } from "@/ui/components/composites/StatReadout"
 import { Button } from "@/ui/components/primitives/Button"
+import { Field } from "@/ui/components/primitives/Field"
 import { Icon } from "@/ui/components/primitives/Icon"
 import { SectionHead } from "@/ui/components/primitives/SectionHead"
 import { SHAPE_LABELS, shapeTitle } from "@/ui/start/labels"
@@ -69,13 +70,20 @@ export const StartScreen: React.FC<StartScreenProps> = ({ initial, busy, error, 
 							</div>
 						</div>
 						<div className="start-seed">
-							<label className="display" htmlFor="galaxy-seed">
-								Seed
-							</label>
-							<input id="galaxy-seed" value={seed} onChange={(event) => setSeed(event.target.value)} autoComplete="off" spellCheck={false} />
-							<Button variant="plain" title="Random seed" aria-label="Random seed" onClick={() => setSeed(crypto.randomUUID().slice(0, 8))}>
-								<Icon name="shuffle" />
-							</Button>
+							<Field
+								id="galaxy-seed"
+								value={seed}
+								onText={setSeed}
+								lead={
+									<label className="display" htmlFor="galaxy-seed">
+										Seed
+									</label>
+								}
+							>
+								<Button variant="plain" title="Random seed" aria-label="Random seed" onClick={() => setSeed(crypto.randomUUID().slice(0, 8))}>
+									<Icon name="shuffle" />
+								</Button>
+							</Field>
 						</div>
 						{error && (
 							<p className="start-error" role="alert">

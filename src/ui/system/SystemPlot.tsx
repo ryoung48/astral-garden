@@ -2,6 +2,7 @@ import type React from "react"
 import { useEffect, useMemo, useRef } from "react"
 import { ENTITIES } from "@/model/system/entities"
 import { TOKENS } from "@/ui/components/tokens"
+import { LAYOUT } from "@/ui/system/layout"
 import { SYSTEM_PAINT } from "@/ui/system/paint"
 import { TAGS } from "@/ui/system/tags"
 import type { CameraHandle, SceneProps } from "@/ui/system/types"
@@ -74,7 +75,7 @@ export const SystemPlot: React.FC<SceneProps & { view: CameraHandle; names: stri
 							className={entity === selected ? "system-target" : "system-hit"}
 							cx={layout.x[entity]}
 							cy={layout.y[entity]}
-							r={Math.max(layout.radius[entity]! + STYLE.hitMargin, STYLE.hitPx * unit)}
+							r={Math.max(LAYOUT.shownRadius({ system, layout, entity, unit }) + STYLE.hitMargin, STYLE.hitPx * unit)}
 							onClick={() => onSelect(entity)}
 							onDoubleClick={() => focus(entity)}
 						>

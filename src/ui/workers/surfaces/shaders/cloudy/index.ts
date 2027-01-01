@@ -4,6 +4,8 @@ const veilLayers = {
 } as const
 
 const veil = `
+uniform float uHeat;
+uniform vec3 uGlow[4];
 uniform float uScale;
 uniform float uStretch;
 uniform float uFold;
@@ -20,7 +22,8 @@ Surface surface(vec3 p) {
 	float haze = share(HAZE);
 	float streaks = share(STREAKS);
 	float deck = clamp(0.5 + 1.35 * (0.45 * haze + 0.55 * streaks - 0.5), 0.0, 1.0);
-	return Surface(ramp(deck), 0.25 * (deck - 0.5), 0.0, 0.0);
+	float ember = sqrt(uHeat) * smoothstep(0.95, 0.15, deck);
+	return Surface(mix(ramp(deck), uGlow[1], 0.3 * ember), 0.25 * (deck - 0.5), 0.42 * ember, 0.0);
 }
 `
 

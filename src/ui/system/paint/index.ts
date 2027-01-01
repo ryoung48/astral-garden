@@ -123,7 +123,7 @@ function scene({ canvas, system, layout, seed, belts: fields, surfaces, rocks, s
 	for (let entity = 0; entity < layout.count; entity++) {
 		const ref = { system, entity }
 		if (ENTITIES.isBelt(ref)) continue
-		const radius = layout.radius[entity]!
+		const radius = LAYOUT.shownRadius({ system, layout, entity, unit })
 		const reach = radius * (ENTITIES.isStar(ref) ? STAR_REACH : 1)
 		if (Math.abs(layout.x[entity]! - camera.x) > halfWidth + reach || Math.abs(layout.y[entity]! - camera.y) > halfHeight + reach) continue
 		ctx.save()

@@ -1,5 +1,6 @@
 import { ENTITIES } from "@/model/system/entities"
 import { TOKENS } from "@/ui/components/tokens"
+import { LAYOUT } from "@/ui/system/layout"
 import type { Box, Tag, TagParams } from "@/ui/system/tags/types"
 
 const { label: STYLE, hitMargin, hitPx } = TOKENS.system
@@ -12,24 +13,25 @@ function place({ system, layout, names, selected, unit }: TagParams): Tag[] {
 	const occupied: Box[] = []
 	const discs = names.map((_, entity) => entity).filter((entity) => !ENTITIES.isBelt({ system, entity }))
 	for (const entity of discs) {
-		const size = 2 * layout.radius[entity]!
+		const size = 2 * LAYOUT.shownRadius({ system, layout, entity, unit })
 		occupied.push({ x: layout.x[entity]!, y: layout.y[entity]!, width: size, height: size })
 	}
 	const gap = STYLE.gapPx * unit
 	const height = STYLE.heightPx * unit
 	const tags: Tag[] = []
-	for (const entity of discs.sort((a, b) => Number(b === selected) - Number(a === selected))) {
+	const rank = (entity: number) => (entity === selected ? 0 : ENTITIES.isStar({ system, entity }) ? 1 : 2)
+	for (const entity of discs.sort((a, b) => rank(a) - rank(b))) {
 		const width = names[entity]!.length * STYLE.charPx * unit
-		const radius = layout.radius[entity]!
+		const radius = LAYOUT.shownRadius({ system, layout, entity, unit })
 		const edge = entity === selected ? Math.max(radius + hitMargin, hitPx * unit) : radius
-		const offset = edge + gap + height / 2
-		for (const side of [-1, 1]) {
-			const tag = { entity, name: names[entity]!, x: layout.x[entity]!, y: layout.y[entity]! + side * offset, width, height }
-			if (occupied.some((box) => _overlaps(tag, box))) continue
-			occupied.push(tag)
-			tags.push(tag)
-			break
-		}
+		const rows = rank(entity) < 2 ? STYLE.keyRows : 1
+		const spots = Array.from({ length: 2 * rows }, (_, spot) => (spot % 2 ? 1 : -1) * (edge + gap + height * (0.5 + Math.floor(spot / 2))))
+		const tag = spots
+			.map((offset) => ({ entity, name: names[entity]!, x: layout.x[entity]!, y: layout.y[entity]! + offset, width, height }))
+			.find((spot) => !occupied.some((box) => _overlaps(spot, box)))
+		if (!tag) continue
+		occupied.push(tag)
+		tags.push(tag)
 	}
 	return tags
 }

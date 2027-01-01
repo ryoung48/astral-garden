@@ -16,3 +16,5 @@ export type ArrangeParams = { system: System; layout: Layout; entity: number; in
 export type FinishParams = { system: System; layout: Layout }
 
 export type LightParams = FinishParams & { entity: number }
+
+export type ShownParams = FinishParams & { entity: number; unit: number }

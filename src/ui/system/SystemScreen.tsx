@@ -11,7 +11,7 @@ import { SystemInspector } from "@/ui/system/SystemInspector"
 import { SystemPlot } from "@/ui/system/SystemPlot"
 import type { SystemScreenProps } from "@/ui/system/types"
 import { useCamera } from "@/ui/system/useCamera"
-import { useGiants } from "@/ui/system/useGiants"
+import { useSurfaces } from "@/ui/system/useSurfaces"
 import "./system.css"
 
 export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index, snapshot }) => {
@@ -20,9 +20,9 @@ export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index,
 	const names = useMemo(() => Array.from({ length: layout.count }, (_, entity) => ENTITIES.name({ system, entity })), [system, layout])
 	const [selected, setSelected] = useState(0)
 	const view = useCamera(layout)
-	const giants = useGiants(system)
+	const surfaces = useSurfaces({ system, layout })
 	const owner = snapshot?.owner[index] ?? CLAIM.NONE
-	const scene = { system, seed: `${seed}:${index}`, giants, selected, names }
+	const scene = { system, seed: `${seed}:${index}`, surfaces, selected, names }
 	const inspect = (entity: number) => {
 		setSelected(entity)
 		if (ENTITIES.isBelt({ system, entity })) view.reset()

@@ -13,6 +13,7 @@ export const SystemPlot: React.FC<SceneProps & { view: CameraHandle; names: stri
 	layout,
 	seed,
 	surfaces,
+	rocks,
 	selected,
 	onSelect,
 	view,
@@ -25,10 +26,10 @@ export const SystemPlot: React.FC<SceneProps & { view: CameraHandle; names: stri
 
 	useEffect(() => {
 		const frame = requestAnimationFrame(() => {
-			if (size.width > 0) SYSTEM_PAINT.scene({ canvas: canvas.current!, system, layout, seed, belts, surfaces, selected, camera: eye, size, unit })
+			if (size.width > 0) SYSTEM_PAINT.scene({ canvas: canvas.current!, system, layout, seed, belts, surfaces, rocks, selected, camera: eye, size, unit })
 		})
 		return () => cancelAnimationFrame(frame)
-	}, [system, layout, seed, belts, surfaces, selected, eye, size, unit])
+	}, [system, layout, seed, belts, surfaces, rocks, selected, eye, size, unit])
 
 	const width = size.width * unit
 	const height = size.height * unit

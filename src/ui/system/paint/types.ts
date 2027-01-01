@@ -20,3 +20,5 @@ export type PaintParams = BeltsParams & {
 }
 
 export type PortraitParams = EntityRef & { canvas: HTMLCanvasElement; seed: string; surfaces: Surfaces }
+
+export type StarParams = Omit<DiscParams, "surfaces" | "light">

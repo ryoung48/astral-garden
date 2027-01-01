@@ -25,7 +25,7 @@ Surface surface(vec3 p) {
 	vec3 color = ramp(clamp(0.55 * base + 0.45 * fine, 0.0, 1.0)) * (1.0 + clamp(pits.bright, -0.3, 0.3));
 	vec3 hot = molten < 0.45 ? mix(uGlow[0], uGlow[1], molten / 0.45) : molten < 0.8 ? mix(uGlow[1], uGlow[2], (molten - 0.45) / 0.35) : mix(uGlow[2], uGlow[3], (molten - 0.8) / 0.2);
 	float height = 0.1 * (base - 0.5) + 0.07 * (fine - 0.5) - 0.07 * molten + pits.height * (1.0 - smoothstep(0.05, 0.3, molten));
-	return Surface(mix(color, hot, smoothstep(0.06, 0.4, molten)), height, smoothstep(0.05, 0.75, molten));
+	return Surface(mix(color, hot, smoothstep(0.06, 0.4, molten)), height, smoothstep(0.05, 0.75, molten), 0.0);
 }
 `
 

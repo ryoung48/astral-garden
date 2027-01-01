@@ -1,6 +1,17 @@
-import type { Gpu, Program, RunParams, Target } from "@/ui/workers/surfaces/gpu/types"
+import type { Gpu, Parallel, Program, RunParams, Target } from "@/ui/workers/surfaces/gpu/types"
 
 const TEXTURES = 2
+const SLICE_PIXELS = 48_000
+const POLL_MS = 4
+
+const _pause = () => new Promise((resolve) => setTimeout(resolve, POLL_MS))
+
+async function _finish(gl: WebGL2RenderingContext): Promise<void> {
+	const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!
+	gl.flush()
+	while (gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED && !gl.isContextLost()) await _pause()
+	gl.deleteSync(fence)
+}
 
 function _compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
 	const shader = gl.createShader(type)!
@@ -9,11 +20,14 @@ function _compile(gl: WebGL2RenderingContext, type: number, source: string): Web
 	return shader
 }
 
-function _program(gl: WebGL2RenderingContext, vertex: string, fragment: string): Program {
+async function _program(gl: WebGL2RenderingContext, vertex: string, fragment: string): Promise<Program> {
+	const parallel: Parallel = gl.getExtension("KHR_parallel_shader_compile")
 	const handle = gl.createProgram()
 	const shaders = [_compile(gl, gl.VERTEX_SHADER, vertex), _compile(gl, gl.FRAGMENT_SHADER, fragment)]
 	for (const shader of shaders) gl.attachShader(handle, shader)
 	gl.linkProgram(handle)
+	gl.flush()
+	while (parallel && !gl.getProgramParameter(handle, parallel.COMPLETION_STATUS_KHR) && !gl.isContextLost()) await _pause()
 	if (!gl.getProgramParameter(handle, gl.LINK_STATUS)) {
 		throw new Error(`surface shader: ${gl.getProgramInfoLog(handle)} ${shaders.map((shader) => gl.getShaderInfoLog(shader)).join(" ")}`)
 	}
@@ -42,7 +56,7 @@ function _target(gl: WebGL2RenderingContext, width: number, height: number): Tar
 	return { frame, textures, width, height }
 }
 
-function _run(gl: WebGL2RenderingContext, { program, uniforms, target, width, height }: RunParams): void {
+function _prepare(gl: WebGL2RenderingContext, { program, uniforms, target, width, height }: RunParams): void {
 	gl.bindFramebuffer(gl.FRAMEBUFFER, target?.frame ?? null)
 	gl.viewport(0, 0, width, height)
 	gl.useProgram(program.handle)
@@ -56,7 +70,39 @@ function _run(gl: WebGL2RenderingContext, { program, uniforms, target, width, he
 		else if (type === gl.FLOAT_MAT3) gl.uniformMatrix3fv(at, false, value as Float32Array)
 		else gl.uniform1i(at, Number(value))
 	}
+}
+
+function _run(gl: WebGL2RenderingContext, params: RunParams): void {
+	_prepare(gl, params)
 	gl.drawArrays(gl.TRIANGLES, 0, 3)
+}
+
+async function _runInSlices(gl: WebGL2RenderingContext, params: RunParams): Promise<void> {
+	const { width, height } = params
+	const rows = Math.max(1, Math.floor(SLICE_PIXELS / width))
+	_prepare(gl, params)
+	gl.enable(gl.SCISSOR_TEST)
+	for (let row = 0; row < height; row += rows) {
+		gl.scissor(0, row, width, rows)
+		gl.drawArrays(gl.TRIANGLES, 0, 3)
+		await _finish(gl)
+	}
+	gl.disable(gl.SCISSOR_TEST)
+}
+
+async function _read(gl: WebGL2RenderingContext, { frame, width, height }: Target): Promise<Float32Array> {
+	const values = new Float32Array(width * height * 4)
+	const buffer = gl.createBuffer()
+	gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
+	gl.readBuffer(gl.COLOR_ATTACHMENT0)
+	gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer)
+	gl.bufferData(gl.PIXEL_PACK_BUFFER, values.byteLength, gl.STREAM_READ)
+	gl.readPixels(0, 0, width, height, gl.RGBA, gl.FLOAT, 0)
+	await _finish(gl)
+	gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, values)
+	gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null)
+	gl.deleteBuffer(buffer)
+	return values
 }
 
 function create(): Gpu {
@@ -73,19 +119,14 @@ function create(): Gpu {
 			for (const texture of textures) gl.deleteTexture(texture)
 		},
 		run: (params) => _run(gl, params),
+		runInSlices: (params) => _runInSlices(gl, params),
 		bind: ({ textures }) => {
 			for (const [unit, texture] of textures.entries()) {
 				gl.activeTexture(gl.TEXTURE0 + unit)
 				gl.bindTexture(gl.TEXTURE_2D, texture)
 			}
 		},
-		read: ({ frame, width, height }) => {
-			gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
-			gl.readBuffer(gl.COLOR_ATTACHMENT0)
-			const values = new Float32Array(width * height * 4)
-			gl.readPixels(0, 0, width, height, gl.RGBA, gl.FLOAT, values)
-			return values
-		},
+		read: (target) => _read(gl, target),
 	}
 }
 

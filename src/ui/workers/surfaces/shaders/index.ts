@@ -5,7 +5,7 @@ import { LIVING } from "@/ui/workers/surfaces/shaders/living"
 import { MOLTEN } from "@/ui/workers/surfaces/shaders/molten"
 import { NOISE } from "@/ui/workers/surfaces/shaders/noise"
 import { ROCKY } from "@/ui/workers/surfaces/shaders/rocky"
-import type { Kind } from "@/ui/workers/surfaces/types"
+import type { Kind, ShaderParams } from "@/ui/workers/surfaces/types"
 
 const KINDS: Record<Kind, string> = {
 	rocky: ROCKY.glsl,
@@ -22,7 +22,7 @@ void main() {
 }
 `
 
-const surface = (kind: Kind) => `#version 300 es
+const surface = ({ kind, cloudy }: ShaderParams) => `#version 300 es
 precision highp float;
 precision highp int;
 uniform vec2 uSize;
@@ -43,7 +43,7 @@ vec3 ramp(float share) {
 }
 ${NOISE.glsl}
 ${KINDS[kind]}
-${CLOUDY.weather}
+${cloudy ? CLOUDY.weather : ""}
 void main() {
 	vec2 share = gl_FragCoord.xy / uSize;
 	vec3 p;
@@ -57,10 +57,9 @@ void main() {
 		if (away > 1.0) disc /= away;
 		p = uGlobe * vec3(disc, sqrt(max(0.0, 1.0 - dot(disc, disc))));
 	}
-	${kind === "living" ? "if (uUnrolled) { shapes = vec4(terrain(p).height); colors = shapes; return; }" : ""}
 	Surface found = surface(p);
-	colors = vec4(found.color, found.mask);
-	shapes = vec4(found.height, uCover > 0.0 ? weather(p) : 0.0, 0.0, 1.0);
+	colors = uUnrolled ? vec4(found.raw) : vec4(found.color, found.mask);
+	shapes = vec4(found.height, ${cloudy ? "uUnrolled ? 0.0 : weather(p)" : "0.0"}, 0.0, 1.0);
 }
 `
 

@@ -6,12 +6,15 @@ export type Target = { frame: WebGLFramebuffer; textures: WebGLTexture[]; width:
 
 export type RunParams = { program: Program; uniforms: Record<string, Uniform>; target: Target | null; width: number; height: number }
 
+export type Parallel = { COMPLETION_STATUS_KHR: number } | null
+
 export type Gpu = {
 	canvas: OffscreenCanvas
-	compile: (vertex: string, fragment: string) => Program
+	compile: (vertex: string, fragment: string) => Promise<Program>
 	target: (width: number, height: number) => Target
 	release: (target: Target) => void
 	run: (params: RunParams) => void
+	runInSlices: (params: RunParams) => Promise<void>
 	bind: (target: Target) => void
-	read: (target: Target) => Float32Array
+	read: (target: Target) => Promise<Float32Array>
 }

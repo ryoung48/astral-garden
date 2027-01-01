@@ -9,10 +9,11 @@ const { reach, star: starLight } = TOKENS.system.surface
 const SAMPLES = { width: 128, height: 64 }
 const SHORE_PASSES = 2
 const TEXELS_PER_WAVE = 4
-const programs = new Map<string, Program>()
+const programs = new Map<string, Promise<Program>>()
 let gpu: Gpu | null = null
+let last: Promise<unknown> = Promise.resolve()
 
-function _program(name: string, source: () => string): Program {
+function _program(name: string, source: () => string): Promise<Program> {
 	const known = programs.get(name)
 	if (known) return known
 	const program = gpu!.compile(SHADERS.vertex, source())
@@ -55,7 +56,7 @@ function _uniforms({ dials, colors }: Pick<SurfaceParams, "dials" | "colors">): 
 	])
 }
 
-function _shore(program: Program, uniforms: Record<string, Uniform>): number {
+async function _shore(program: Program, uniforms: Record<string, Uniform>): Promise<number> {
 	const { width, height } = SAMPLES
 	const target = gpu!.target(width, height)
 	let shore = 0
@@ -67,20 +68,21 @@ function _shore(program: Program, uniforms: Record<string, Uniform>): number {
 			height,
 			uniforms: { ...uniforms, uShore: shore, uUnrolled: true, uSize: Float32Array.of(width, height), uFinest: width / TEXELS_PER_WAVE },
 		})
-		const heights = gpu!
-			.read(target)
-			.filter((_, index) => index % 4 === 0)
-			.sort()
+		const heights = (await gpu!.read(target)).filter((_, index) => index % 4 === 0).sort()
 		shore = heights[Math.min(heights.length - 1, Math.floor((uniforms.uSea as number) * heights.length))]!
 	}
 	gpu!.release(target)
 	return shore
 }
 
-function draw({ pixels, kind, seed, dials, colors, relief, air, light, ...turn }: SurfaceParams): ImageBitmap {
+async function _draw({ pixels, kind, seed, dials, colors, relief, air, light, ...turn }: SurfaceParams): Promise<ImageBitmap> {
 	gpu ??= GPU.create()
 	const star = _unit([Math.cos(light) * starLight.across, Math.sin(light) * starLight.across, starLight.toward])
-	const program = _program(kind, () => SHADERS.surface(kind))
+	const cloudy = dials.cover! > 0
+	const [program, lighting] = await Promise.all([
+		_program(`${kind}:${cloudy}`, () => SHADERS.surface({ kind, cloudy })),
+		_program("light", () => SHADERS.light),
+	])
 	const uniforms: Record<string, Uniform> = {
 		..._uniforms({ dials, colors }),
 		uRampCount: colors.ramp!.length,
@@ -92,14 +94,14 @@ function draw({ pixels, kind, seed, dials, colors, relief, air, light, ...turn }
 		uLocked: Number(turn.locked),
 		uGlobe: _globe({ ...turn, star }),
 	}
-	if (kind === "living") uniforms.uShore = _shore(program, uniforms)
+	if (kind === "living") uniforms.uShore = await _shore(program, uniforms)
 	const target = gpu.target(pixels, pixels)
-	gpu.run({ program, target, width: pixels, height: pixels, uniforms })
+	await gpu.runInSlices({ program, target, width: pixels, height: pixels, uniforms })
 	gpu.canvas.width = pixels
 	gpu.canvas.height = pixels
 	gpu.bind(target)
 	gpu.run({
-		program: _program("light", () => SHADERS.light),
+		program: lighting,
 		target: null,
 		width: pixels,
 		height: pixels,
@@ -120,6 +122,12 @@ function draw({ pixels, kind, seed, dials, colors, relief, air, light, ...turn }
 	})
 	gpu.release(target)
 	return gpu.canvas.transferToImageBitmap()
+}
+
+function draw(params: SurfaceParams): Promise<ImageBitmap> {
+	const next = last.then(() => _draw(params))
+	last = next.catch(() => undefined)
+	return next
 }
 
 WORKER.serve({ scope: self as unknown as Worker, run: draw, transfer: (bitmap) => [bitmap] })

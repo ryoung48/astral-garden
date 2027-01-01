@@ -1,5 +1,7 @@
 export type Kind = "rocky" | "icy" | "molten" | "living" | "veil" | "banded"
 
+export type ShaderParams = { kind: Kind; cloudy: boolean }
+
 export type Dials = Record<string, number>
 
 export type Colors = Record<string, string[]>

@@ -127,7 +127,7 @@ Surface surface(vec3 p) {
 	vec3 color = mix(ground, ocean, wet);
 	color = mix(color, mix(snow, ice, wet), frost);
 	float height = (1.0 - wet) * (0.05 + 0.42 * max(rise, 0.0)) + wet * frost * (0.03 + 0.05 * (drift - 0.5) - 0.05 * leads) + (1.0 - wet) * 0.05 * (fine - 0.5);
-	return Surface(color, height, wet * (1.0 - frost));
+	return Surface(color, height, wet * (1.0 - frost), land.height);
 }
 `
 

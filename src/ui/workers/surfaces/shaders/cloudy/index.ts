@@ -10,7 +10,7 @@ Surface surface(vec3 p) {
 	float haze = unit(bent, uScale, 8, 0.55, 4.0);
 	float streaks = unit(bent + vec3(shear, 0.0, shear), uScale * 2.6, 11, 0.6, 5.0);
 	float deck = clamp(0.5 + 1.35 * (0.45 * haze + 0.55 * streaks - 0.5), 0.0, 1.0);
-	return Surface(ramp(deck), 0.25 * (deck - 0.5), 0.0);
+	return Surface(ramp(deck), 0.25 * (deck - 0.5), 0.0, 0.0);
 }
 `
 
@@ -63,7 +63,7 @@ Surface surface(vec3 p) {
 	color = mix(color, uRamp[uRampCount - 1], ring * 0.45);
 	color = mix(color, uStain * (0.9 + 0.5 * streak + 0.25 * curl), eye * 0.85);
 	color *= 1.0 - 0.28 * smoothstep(0.7, 1.0, abs(p.y));
-	return Surface(color, 0.05 * (tone - 0.5), 0.0);
+	return Surface(color, 0.05 * (tone - 0.5), 0.0, 0.0);
 }
 `
 

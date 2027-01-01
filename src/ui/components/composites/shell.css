@@ -86,7 +86,9 @@
 	grid-area: rail;
 	display: flex;
 	flex-direction: column;
+	align-self: start;
 	min-height: 0;
+	max-height: 100%;
 	padding: var(--space-2);
 }
 
@@ -141,12 +143,13 @@
 	}
 
 	.shell-readings {
-		flex-wrap: wrap;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
 		justify-self: stretch;
 	}
 
 	.shell-rail {
-		min-height: auto;
+		max-height: none;
 	}
 
 	.shell-dock {

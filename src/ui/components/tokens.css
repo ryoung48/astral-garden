@@ -3,7 +3,7 @@
 
 	--color-space: #040914;
 	--color-star: #dae7ff;
-	--color-panel: #081420d1;
+	--color-panel: #081420eb;
 	--color-panel-solid: #0b1926;
 	--color-line: #6ceaf029;
 	--color-fill: #6ceaf00f;
@@ -36,7 +36,6 @@
 	--space-2: 0.5rem;
 	--space-3: 0.75rem;
 	--space-4: 1rem;
-	--space-5: 1.5rem;
 
 	--radius-panel: 0.75rem;
 	--radius-control: 0.5rem;

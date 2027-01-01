@@ -15,6 +15,7 @@ import { SystemInspector } from "@/ui/system/SystemInspector"
 import { SystemPlot } from "@/ui/system/SystemPlot"
 import type { InspectorTab, SystemScreenProps } from "@/ui/system/types"
 import { useCamera } from "@/ui/system/useCamera"
+import { useRocks } from "@/ui/system/useRocks"
 import { useSurfaces } from "@/ui/system/useSurfaces"
 import "./system.css"
 
@@ -26,9 +27,10 @@ export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index,
 	const [tab, setTab] = useState<InspectorTab>("details")
 	const view = useCamera(layout)
 	const surfaces = useSurfaces({ system, layout, selected })
+	const rocks = useRocks()
 	const place = { naming, snapshot, system: index }
 	const title = NAMING.system(place)
-	const scene = { system, seed: `${seed}:${index}`, surfaces, selected, names }
+	const scene = { system, seed: `${seed}:${index}`, surfaces, rocks, selected, names }
 	const pick = (entity: number) => {
 		setSelected(entity)
 		setTab("details")

@@ -89,7 +89,7 @@ function _ring({ ctx, layout, center, entity }: { ctx: CanvasRenderingContext2D;
 	ctx.stroke()
 }
 
-function scene({ canvas, system, layout, seed, belts: fields, surfaces, selected, camera, size, unit }: PaintParams): void {
+function scene({ canvas, system, layout, seed, belts: fields, surfaces, rocks, selected, camera, size, unit }: PaintParams): void {
 	const ctx = canvas.getContext("2d")!
 	const ratio = window.devicePixelRatio
 	canvas.width = Math.round(size.width * ratio)
@@ -109,8 +109,10 @@ function scene({ canvas, system, layout, seed, belts: fields, surfaces, selected
 			ctx.strokeStyle = STYLE.beltGlow
 			_ring({ ctx, layout, center, entity })
 			ctx.save()
+			const x = camera.x - layout.x[center]!
+			const y = camera.y - layout.y[center]!
 			ctx.translate(layout.x[center]!, layout.y[center]!)
-			ROCKS.draw({ ctx, fields: belt })
+			ROCKS.draw({ ctx, field: belt, atlas: rocks, view: { left: x - halfWidth, right: x + halfWidth, top: y - halfHeight, bottom: y + halfHeight } })
 			ctx.restore()
 			if (entity !== selected) continue
 		}
@@ -132,7 +134,7 @@ function scene({ canvas, system, layout, seed, belts: fields, surfaces, selected
 	}
 }
 
-function portrait({ canvas, system, entity, seed, surfaces }: PortraitParams): void {
+function portrait({ canvas, system, entity, seed, surfaces, rocks }: PortraitParams): void {
 	const ctx = canvas.getContext("2d")!
 	const ref = { system, entity }
 	const half = canvas.width / 2
@@ -140,7 +142,7 @@ function portrait({ canvas, system, entity, seed, surfaces }: PortraitParams): v
 	ctx.resetTransform()
 	ctx.clearRect(0, 0, canvas.width, canvas.height)
 	ctx.setTransform(scale, 0, 0, scale, half, half)
-	if (ENTITIES.isBelt(ref)) ROCKS.specimen({ ctx, ..._shares(ref), random: _random({ seed, entity }), radius: 1 })
+	if (ENTITIES.isBelt(ref)) ROCKS.specimen({ ctx, atlas: rocks, ..._shares(ref), random: _random({ seed, entity }), radius: 1 })
 	else _disc({ ...ref, ctx, seed, surfaces, light: PORTRAIT_LIGHT })
 }
 

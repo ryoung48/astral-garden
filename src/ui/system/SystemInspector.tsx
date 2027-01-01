@@ -49,9 +49,12 @@ type SystemInspectorProps = Omit<SceneProps, "layout"> & {
 	onTab: (tab: InspectorTab) => void
 }
 
-export const SystemInspector: React.FC<SystemInspectorProps> = ({ system, seed, surfaces, selected, onSelect, names, title, catalog, tab, onTab }) => {
+export const SystemInspector: React.FC<SystemInspectorProps> = ({ system, seed, surfaces, rocks, selected, onSelect, names, title, catalog, tab, onTab }) => {
 	const portrait = useRef<HTMLCanvasElement>(null)
-	useLayoutEffect(() => SYSTEM_PAINT.portrait({ canvas: portrait.current!, system, entity: selected, seed, surfaces }), [system, selected, seed, surfaces])
+	useLayoutEffect(
+		() => SYSTEM_PAINT.portrait({ canvas: portrait.current!, system, entity: selected, seed, surfaces, rocks }),
+		[system, selected, seed, surfaces, rocks],
+	)
 
 	return (
 		<>

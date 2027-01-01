@@ -85,17 +85,12 @@ export const TOKENS = {
 		beltRocksPerUnit: 1.4,
 		beltRock: { min: 1.8, max: 5.4 },
 		beltGlow: "#a08c7826",
-		rocks: { metal: "#a9b4c2", stone: "#8a7d70", carbon: "#4b4a50" },
-		boulderPit: [
-			{ offset: 0.14, fill: "rgba(255, 246, 232, 0.1)" },
-			{ offset: 0, fill: "rgba(0, 0, 0, 0.2)" },
-		],
-		boulderShade: [
-			{ at: 0, color: "rgba(255, 244, 226, 0.34)" },
-			{ at: 0.35, color: "rgba(10, 8, 12, 0.05)" },
-			{ at: 0.75, color: "rgba(6, 5, 10, 0.68)" },
-			{ at: 1, color: "rgba(3, 3, 8, 0.93)" },
-		],
+		rocks: {
+			metal: { color: "#a9b4c2", ramp: ["#6f7886", "#dfe6ee"] },
+			stone: { color: "#8a7d70", ramp: ["#5c4c40", "#c2ac94"] },
+			carbon: { color: "#4b4a50", ramp: ["#2c2b30", "#77747a"] },
+		},
+		rockAtlas: { pixels: 192, shapes: 12, reach: 1.25, leastPx: 3 },
 		label: { fontPx: 13, charPx: 7.4, heightPx: 16, gapPx: 4, haloPx: 3.5 },
 		insetPx: { x: 16, y: 28 },
 		hitPx: 12,

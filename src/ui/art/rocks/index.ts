@@ -1,26 +1,42 @@
-import type { BoulderParams, DrawParams, FieldParams, RockField, RockParams, SpecimenParams } from "@/ui/art/rocks/types"
+import type { DrawParams, FieldParams, RockField, RockParams, SpecimenParams } from "@/ui/art/rocks/types"
 import { TOKENS } from "@/ui/components/tokens"
+import { ROCKS_WORKER } from "@/ui/workers/rocks"
 
 const STYLE = TOKENS.system
+const { pixels, shapes, reach, leastPx } = STYLE.rockAtlas
+const MATERIALS = Object.values(STYLE.rocks)
 const TAU = 2 * Math.PI
 const SPECIMEN_ROCKS = 26
-const BOULDER_CORNERS = 28
-const BOULDER_PITS = 9
+let pending: Promise<ImageBitmap> | null = null
+
+function atlas(): Promise<ImageBitmap> {
+	pending ??= ROCKS_WORKER.atlas({ pixels, shapes, reach, ramps: MATERIALS.map(({ ramp }) => [...ramp]), light: STYLE.surface.star })
+	return pending
+}
 
 function _add({ path, random, x, y, radius }: RockParams): void {
 	const corners = 6 + Math.floor(random() * 5)
 	for (let corner = 0; corner < corners; corner++) {
 		const angle = (TAU * corner) / corners
-		const reach = radius * (0.7 + random() * 0.4)
-		const at = [x + Math.cos(angle) * reach, y + Math.sin(angle) * reach] as const
+		const away = radius * (0.7 + random() * 0.4)
+		const at = [x + Math.cos(angle) * away, y + Math.sin(angle) * away] as const
 		if (corner === 0) path.moveTo(...at)
 		else path.lineTo(...at)
 	}
 	path.closePath()
 }
 
-function _fields(): RockField {
-	return Object.values(STYLE.rocks).map((color) => ({ color, path: new Path2D() }))
+function _field(count: number): RockField {
+	return {
+		plain: MATERIALS.map(({ color }) => ({ color, path: new Path2D() })),
+		count,
+		x: new Float32Array(count),
+		y: new Float32Array(count),
+		size: new Float32Array(count),
+		material: new Uint8Array(count),
+		shape: new Uint8Array(count),
+		flip: new Int8Array(count),
+	}
 }
 
 function _material({ random, metal, stone, carbon }: FieldParams): number {
@@ -28,68 +44,66 @@ function _material({ random, metal, stone, carbon }: FieldParams): number {
 	return roll < metal ? 0 : roll < metal + stone ? 1 : 2
 }
 
-function ring(params: FieldParams): RockField {
-	const { random, radius } = params
-	const fields = _fields()
-	const { min, max } = STYLE.beltRock
-	for (let rock = 0; rock < radius * STYLE.beltRocksPerUnit; rock++) {
-		const angle = random() * TAU
-		const distance = radius + (random() + random() - 1) * (STYLE.beltWidth / 2)
-		const size = min + (max - min) * random() ** 3
-		_add({ path: fields[_material(params)]!.path, random, x: Math.cos(angle) * distance, y: Math.sin(angle) * distance, radius: size })
+function _scatter({ params, count, place }: { params: FieldParams; count: number; place: () => { angle: number; distance: number; size: number } }): RockField {
+	const { random } = params
+	const field = _field(count)
+	for (let rock = 0; rock < count; rock++) {
+		const { angle, distance, size } = place()
+		const material = _material(params)
+		field.x[rock] = Math.cos(angle) * distance
+		field.y[rock] = Math.sin(angle) * distance
+		field.size[rock] = size
+		field.material[rock] = material
+		field.shape[rock] = Math.floor(random() * shapes)
+		field.flip[rock] = random() < 0.5 ? -1 : 1
+		_add({ path: field.plain[material]!.path, random, x: field.x[rock]!, y: field.y[rock]!, radius: size })
 	}
-	return fields
+	return field
 }
 
-function _boulder({ ctx, random, x, y, radius, color }: BoulderParams): void {
-	const path = new Path2D()
-	const bumps = Array.from({ length: 3 }, (_, bump) => ({ waves: bump + 2, phase: random() * TAU, height: 0.16 / (bump + 1) }))
-	for (let corner = 0; corner < BOULDER_CORNERS; corner++) {
-		const angle = (TAU * corner) / BOULDER_CORNERS
-		const swell = bumps.reduce((sum, { waves, phase, height }) => sum + height * Math.sin(angle * waves + phase), 0)
-		const reach = radius * (0.85 + swell + random() * 0.07)
-		path.lineTo(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach)
-	}
-	path.closePath()
-	ctx.save()
-	ctx.clip(path)
-	ctx.fillStyle = color
-	ctx.fill(path)
-	for (let pit = 0; pit < BOULDER_PITS; pit++) {
-		const angle = random() * TAU
-		const distance = Math.sqrt(random()) * radius
-		const size = radius * (0.05 + 0.2 * random() ** 2)
-		const at = { x: x + Math.cos(angle) * distance, y: y + Math.sin(angle) * distance }
-		for (const { offset, fill } of STYLE.boulderPit) {
-			ctx.fillStyle = fill
-			ctx.beginPath()
-			ctx.arc(at.x + offset * size, at.y + offset * size, size, 0, TAU)
-			ctx.fill()
+function ring(params: FieldParams): RockField {
+	const { random, radius } = params
+	const { min, max } = STYLE.beltRock
+	const place = () => ({
+		angle: random() * TAU,
+		distance: radius + (random() + random() - 1) * (STYLE.beltWidth / 2),
+		size: min + (max - min) * random() ** 3,
+	})
+	return _scatter({ params, count: Math.ceil(radius * STYLE.beltRocksPerUnit), place })
+}
+
+function draw({ ctx, field, atlas: sheet, view }: DrawParams): void {
+	const { a, b, c, d, e, f } = ctx.getTransform()
+	if (!sheet || STYLE.beltRock.max * Math.hypot(a, b) < leastPx) {
+		for (const { color, path } of field.plain) {
+			ctx.fillStyle = color
+			ctx.fill(path)
 		}
+		return
 	}
-	const shade = ctx.createRadialGradient(x - radius * 0.45, y - radius * 0.45, 0, x - radius * 0.3, y - radius * 0.3, radius * 1.5)
-	for (const stop of STYLE.boulderShade) shade.addColorStop(stop.at, stop.color)
-	ctx.fillStyle = shade
-	ctx.fill(path)
+	ctx.save()
+	ctx.imageSmoothingQuality = "medium"
+	for (let rock = 0; rock < field.count; rock++) {
+		const x = field.x[rock]!
+		const y = field.y[rock]!
+		const size = field.size[rock]! * reach
+		if (x + size < view.left || x - size > view.right || y + size < view.top || y - size > view.bottom) continue
+		const away = Math.hypot(x, y) || 1
+		const cos = (-x / away) * size
+		const sin = (-y / away) * size
+		const flip = field.flip[rock]!
+		ctx.setTransform(a * cos + c * sin, b * cos + d * sin, (c * cos - a * sin) * flip, (d * cos - b * sin) * flip, a * x + c * y + e, b * x + d * y + f)
+		ctx.drawImage(sheet, field.shape[rock]! * pixels, field.material[rock]! * pixels, pixels, pixels, -1, -1, 2, 2)
+	}
 	ctx.restore()
 }
 
-function specimen({ ctx, ...params }: SpecimenParams): void {
+function specimen({ ctx, atlas: sheet, ...params }: SpecimenParams): void {
 	const { random, radius } = params
-	const colors = Object.values(STYLE.rocks)
-	const sizes = Array.from({ length: SPECIMEN_ROCKS }, () => radius * (0.05 + random() ** 2 * 0.24)).sort((a, b) => a - b)
-	for (const size of sizes) {
-		const angle = random() * TAU
-		const distance = Math.sqrt(random()) * radius * 0.8
-		_boulder({ ctx, random, x: Math.cos(angle) * distance, y: Math.sin(angle) * distance, radius: size, color: colors[_material(params)]! })
-	}
+	const sizes = Array.from({ length: SPECIMEN_ROCKS }, () => radius * (0.07 + random() ** 2 * 0.26)).sort((a, b) => a - b)
+	const place = () => ({ angle: random() * TAU, distance: Math.sqrt(random()) * radius * 0.8, size: sizes.shift()! })
+	const view = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity }
+	draw({ ctx, field: _scatter({ params, count: SPECIMEN_ROCKS, place }), atlas: sheet, view })
 }
 
-function draw({ ctx, fields }: DrawParams): void {
-	for (const { color, path } of fields) {
-		ctx.fillStyle = color
-		ctx.fill(path)
-	}
-}
-
-export const ROCKS = { ring, specimen, draw }
+export const ROCKS = { atlas, ring, specimen, draw }

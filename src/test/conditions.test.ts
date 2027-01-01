@@ -1,5 +1,6 @@
 import { expect, test } from "vitest"
 import { ATMOSPHERE } from "@/model/atmosphere"
+import { BIOSPHERE } from "@/model/biosphere"
 import { CLIMATE } from "@/model/climate"
 import { MAKEUP } from "@/model/climate/makeup"
 import { PLANET } from "@/model/planet"
@@ -67,4 +68,23 @@ test("locked worlds turn once per orbit and day-side types are always locked to 
 	}
 	expect(broken).toBe(0)
 	expect(locked).toBeGreaterThan(0)
+})
+
+test("breathable air is mostly found on living worlds", () => {
+	let living = 0
+	let sterile = 0
+	let misplaced = 0
+	for (const { bodies, moons } of systems) {
+		for (const worlds of [bodies, moons]) {
+			for (let row = 0; row < worlds.count; row++) {
+				const alive = worlds.life[row]! > BIOSPHERE.STERILE
+				if (alive !== worlds.ecology[row]! > BIOSPHERE.NONE) misplaced++
+				if (worlds.air[row] !== ATMOSPHERE.BREATHABLE || worlds.thickness[row] === ATMOSPHERE.UNUSUAL) continue
+				if (alive) living++
+				else sterile++
+			}
+		}
+	}
+	expect(misplaced).toBe(0)
+	expect(living).toBeGreaterThan(sterile)
 })

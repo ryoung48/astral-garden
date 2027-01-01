@@ -84,7 +84,7 @@ function _surround(params: SurroundParams): void {
 	const firstMoon = moons.count
 	const count = sun.age < MOONLESS_AGE ? 0 : MOON.rollCount({ rng, size: parent.size, crowded: _crowded({ ...params, axis }) })
 	MOONS.add({ rng, climates, moons, body, parent, count, axis, eccentricity: bodies.eccentricity[body]!, sun, scorched })
-	CONDITIONS.planet({ rng: climates, sun, bodies, moons, body, firstMoon })
+	CONDITIONS.planet({ rng: climates, sun, bodies, moons, body, firstMoon, scorched })
 }
 
 function _addTrojan({ stream, climates, sun, bodies, moons, body: host }: TrojanParams): void {
@@ -102,7 +102,7 @@ function _addTrojan({ stream, climates, sun, bodies, moons, body: host }: Trojan
 	bodies.mass[body] = planet.mass
 	bodies.trojanOf[body] = host
 	bodies.trojanAngle[body] = DICE.one(stream) <= 3 ? -TROJAN_ANGLE : TROJAN_ANGLE
-	CONDITIONS.planet({ rng: climates, sun, bodies, moons, body, firstMoon: moons.count })
+	CONDITIONS.planet({ rng: climates, sun, bodies, moons, body, firstMoon: moons.count, scorched: false })
 }
 
 function fill(params: FillParams): void {

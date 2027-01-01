@@ -1,10 +1,11 @@
 import { ATMOSPHERE } from "@/model/atmosphere"
+import { BIOSPHERE } from "@/model/biosphere"
 import { CLIMATE } from "@/model/climate"
 import { MAKEUP } from "@/model/climate/makeup"
 import { ORBIT } from "@/model/orbit"
 import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
-import type { ConditionRow, DayParams, SpinParams, TemperatureParams } from "@/model/system/stats/conditions/types"
+import type { ConditionRow, DayParams, LifeParams, SpinParams, TemperatureParams } from "@/model/system/stats/conditions/types"
 import { TIDES } from "@/model/tides"
 import type { Stat } from "@/shared/stat/types"
 import { TEXT } from "@/shared/text"
@@ -78,6 +79,29 @@ function _water({ worlds, row }: ConditionRow): Stat {
 	}
 }
 
+function _life({ worlds, row, age }: LifeParams): Stat {
+	const ecology = worlds.ecology[row]!
+	const modifiers = BIOSPHERE.modifiers({
+		age,
+		air: worlds.air[row]!,
+		thickness: worlds.thickness[row]!,
+		hazards: worlds.hazards[row]!,
+		liquid: worlds.liquid[row]!,
+		kelvin: worlds.kelvin[row]!,
+		hottest: worlds.hottest[row]!,
+		coldest: worlds.coldest[row]!,
+	})
+	const factors = BIOSPHERE.FACTORS.map((label, factor) => ({ label, value: TEXT.signed(modifiers[factor]!) })).filter((_, factor) => modifiers[factor] !== 0)
+	return {
+		label: "Life",
+		value: TEXT.capitalize(BIOSPHERE.STAGES[worlds.life[row]!]!),
+		inputs: [
+			{ label: "Kind", value: TEXT.capitalize(BIOSPHERE.ECOLOGIES[ecology]!) },
+			...(ecology === BIOSPHERE.ENGINEERED ? [] : [{ label: "Chance roll", value: "0 to 10" }, ...factors]),
+		],
+	}
+}
+
 function _sunrise({ day, tilt, year }: DayParams): number {
 	const turns = Math.abs(1 / day + (tilt > RETROGRADE_DEGREES ? 1 : -1) / year)
 	return turns < ENDLESS ? Number.POSITIVE_INFINITY : 1 / turns
@@ -123,10 +147,13 @@ function of(ref: EntityRef): Stat[] {
 	const moon = ENTITIES.isMoon(ref)
 	const at = moon ? { worlds: moons, row: ENTITIES.moonOf(ref) } : { worlds: bodies, row: ENTITIES.bodyOf(ref) }
 	const planet = moon ? moons.body[at.row]! : at.row
+	const sun = ENTITIES.sunOf(ref)
+	const { age } = sun
 	return [
-		_temperature({ ...at, kelvin: ORBIT.kelvin(ENTITIES.sunOf(ref)) }),
+		_temperature({ ...at, kelvin: ORBIT.kelvin(sun) }),
 		..._air(at),
 		_water(at),
+		_life({ ...at, age }),
 		..._spin({
 			...at,
 			moon,
@@ -134,7 +161,7 @@ function of(ref: EntityRef): Stat[] {
 			distance: moon ? moons.distance[at.row]! : bodies.axis[planet]!,
 			diameter: (moon ? moons : bodies).diameter[at.row]!,
 			eccentricity: (moon ? moons : bodies).eccentricity[at.row]!,
-			age: ENTITIES.sunOf(ref).age,
+			age,
 		}),
 	]
 }

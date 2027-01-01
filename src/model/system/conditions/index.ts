@@ -1,3 +1,4 @@
+import { BIOSPHERE } from "@/model/biosphere"
 import { CLIMATE } from "@/model/climate"
 import { MAKEUP } from "@/model/climate/makeup"
 import type { Sunlight } from "@/model/climate/types"
@@ -6,7 +7,7 @@ import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { STAR } from "@/model/star"
 import { SPECTRUM } from "@/model/star/spectrum"
-import type { Conditions, PlanetParams, SunlightParams, WarmParams, WriteParams } from "@/model/system/conditions/types"
+import type { Conditions, PlanetParams, SettleParams, SunlightParams, WriteParams } from "@/model/system/conditions/types"
 import { TIDES } from "@/model/tides"
 import type { Spin } from "@/model/tides/types"
 import { UNITS } from "@/shared/units"
@@ -37,6 +38,8 @@ function create(capacity: number): Conditions {
 		kelvin: new Float32Array(capacity),
 		hottest: new Float32Array(capacity),
 		coldest: new Float32Array(capacity),
+		life: new Uint8Array(capacity),
+		ecology: new Uint8Array(capacity),
 	}
 }
 
@@ -71,7 +74,7 @@ function write({ worlds, row, climate, spin, heat }: WriteParams): void {
 	worlds.heat[row] = heat
 }
 
-function warm({ worlds, row, sun, axis, eccentricity, years }: WarmParams): void {
+function _settle({ worlds, row, sun, axis, eccentricity, years, rng, scorched }: SettleParams): void {
 	const place = {
 		luminosity: sun.luminosity,
 		axis,
@@ -95,6 +98,19 @@ function warm({ worlds, row, sun, axis, eccentricity, years }: WarmParams): void
 	worlds.kelvin[row] = warmth.kelvin
 	worlds.hottest[row] = warmth.hottest
 	worlds.coldest[row] = warmth.coldest
+	const biosphere = BIOSPHERE.roll({
+		...warmth,
+		rng,
+		scorched,
+		age: sun.age,
+		air: worlds.air[row]!,
+		thickness: worlds.thickness[row]!,
+		hazards: worlds.hazards[row]!,
+		liquid: worlds.liquid[row]!,
+	})
+	worlds.life[row] = biosphere.life
+	worlds.ecology[row] = biosphere.ecology
+	worlds.air[row] = biosphere.air
 }
 
 function _spin({ rng, sun, bodies, moons, body, firstMoon, pressure }: PlanetParams & { pressure: number }): Spin {
@@ -147,9 +163,9 @@ function planet(params: PlanetParams): void {
 		bodies.eccentricity[body] = Math.min(bodies.eccentricity[body]!, ORBIT.eccentricity({ rng, modifier: 0 }))
 	}
 	write({ worlds: bodies, row: body, climate, spin, heat: kind === PLANET.JOVIAN ? 0 : heat })
-	const orbit = { sun, axis, eccentricity: bodies.eccentricity[body]!, years: bodies.years[body]! }
-	warm({ ...orbit, worlds: bodies, row: body })
-	for (let moon = firstMoon; moon < moons.count; moon++) warm({ ...orbit, worlds: moons, row: moon })
+	const orbit = { sun, axis, eccentricity: bodies.eccentricity[body]!, years: bodies.years[body]!, rng, scorched: params.scorched }
+	_settle({ ...orbit, worlds: bodies, row: body })
+	for (let moon = firstMoon; moon < moons.count; moon++) _settle({ ...orbit, worlds: moons, row: moon })
 }
 
 export const CONDITIONS = { create, sunlight, write, planet }

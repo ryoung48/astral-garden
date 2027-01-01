@@ -24,19 +24,23 @@ export type Conditions = {
 	kelvin: Float32Array
 	hottest: Float32Array
 	coldest: Float32Array
+	life: Uint8Array
+	ecology: Uint8Array
 }
 
 export type SunlightParams = RegionRef & { stars: Stars }
 
 export type WriteParams = { worlds: Conditions; row: number; climate: Climate; spin: Spin; heat: number }
 
-export type WarmParams = {
+export type SettleParams = {
 	worlds: Conditions & { kind: Uint8Array }
 	row: number
 	sun: Sunlight
 	axis: number
 	eccentricity: number
 	years: number
+	rng: Rng
+	scorched: boolean
 }
 
-export type PlanetParams = { rng: Rng; sun: Sunlight; bodies: Bodies; moons: Moons; body: number; firstMoon: number }
+export type PlanetParams = { rng: Rng; sun: Sunlight; bodies: Bodies; moons: Moons; body: number; firstMoon: number; scorched: boolean }

@@ -17,6 +17,10 @@ function figure(value: number): string {
 	return Math.abs(value) >= 1000 ? Math.round(value).toLocaleString("en-US") : String(Number(value.toPrecision(3)))
 }
 
+function signed(value: number): string {
+	return value < 0 ? `− ${figure(-value)}` : `+ ${figure(value)}`
+}
+
 function roman(value: number): string {
 	let left = value
 	let text = ""
@@ -26,4 +30,4 @@ function roman(value: number): string {
 	return text
 }
 
-export const TEXT = { capitalize, round, percent, figure, roman }
+export const TEXT = { capitalize, round, percent, figure, signed, roman }

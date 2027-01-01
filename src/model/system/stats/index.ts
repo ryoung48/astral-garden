@@ -6,7 +6,6 @@ import { SPECTRUM } from "@/model/star/spectrum"
 import { BELTS } from "@/model/system/belts"
 import { ENTITIES } from "@/model/system/entities"
 import type { DesignationParams, EntityRef } from "@/model/system/entities/types"
-import { HIERARCHY } from "@/model/system/hierarchy"
 import { CONDITION_STATS } from "@/model/system/stats/conditions"
 import { GROUND_STATS } from "@/model/system/stats/ground"
 import { LIFE_STATS } from "@/model/system/stats/life"
@@ -39,7 +38,7 @@ function kind(ref: EntityRef): string {
 	return TEXT.capitalize(frozen ? `frozen ${PLANET.TYPES[type]}` : PLANET.TYPES[type]!)
 }
 
-function _path({ around, axis, eccentricity, inclination, years, mass, length, tint, setting, spin }: PathParams): Stat {
+function _path({ around, axis, eccentricity, inclination, years, length, tint, zone, setting, spin }: PathParams): Stat {
 	const period: Tint = { scale: "period", at: years * UNITS.DAYS_PER_YEAR }
 	const direction = inclination > RETROGRADE_DEGREES ? "retrograde" : "prograde"
 	return {
@@ -48,14 +47,14 @@ function _path({ around, axis, eccentricity, inclination, years, mass, length, t
 		tint,
 		inputs: [
 			{ label: "Around", value: around },
-			{ label: "Nearest", value: length(axis * (1 - eccentricity)) },
-			{ label: "Farthest", value: length(axis * (1 + eccentricity)) },
-			{ label: "Eccentricity", value: TEXT.figure(eccentricity), tint: { scale: "eccentricity", at: eccentricity } },
-			{ label: "Inclination", value: `${UNITS.degrees(inclination)}, ${direction}`, tint: { scale: "tilt", at: inclination } },
-			...setting,
+			...zone,
 			{ label: "Year", value: UNITS.years(years), tint: period },
-			{ label: "Mass it orbits with", value: mass },
-			...spin,
+			...spin.day,
+			{ label: "Eccentricity", value: TEXT.figure(eccentricity), tint: { scale: "eccentricity", at: eccentricity } },
+			...spin.tilt,
+			{ label: "Inclination", value: `${UNITS.degrees(inclination)}, ${direction}`, tint: { scale: "tilt", at: inclination } },
+			...spin.lock,
+			...setting,
 		],
 	}
 }
@@ -97,8 +96,6 @@ function _star(ref: DesignationParams): Stat[] {
 	if (!hole) stats.splice(1, 0, { label: "Temperature", value: UNITS.kelvin(temperature), inputs: typed })
 	const parent = stars.parent[star]!
 	if (parent === STAR.NO_PARENT) return stats
-	const close = stars.role[star] === STAR.EPISTELLAR
-	const pairs = close ? mass + stars.mass[parent]! : HIERARCHY.pairMass({ stars, star }) + HIERARCHY.pairMass({ stars, star: parent })
 	return [
 		...stats,
 		_path({
@@ -107,16 +104,16 @@ function _star(ref: DesignationParams): Stat[] {
 			eccentricity: stars.eccentricity[star]!,
 			inclination: stars.inclination[star]!,
 			years: stars.years[star]!,
-			mass: UNITS.suns(pairs),
 			length: UNITS.au,
 			tint: { scale: "period", at: stars.years[star]! * UNITS.DAYS_PER_YEAR },
+			zone: [],
 			setting: [],
-			spin: [],
+			spin: SPIN_STATS.NONE,
 		}),
 	]
 }
 
-function _zone({ luminosity, axis }: { luminosity: number; axis: number }): Required<Omit<StatInput, "note">> {
+function _zone({ luminosity, axis }: { luminosity: number; axis: number }): Required<Pick<StatInput, "label" | "value" | "tint">> {
 	const zone = ORBIT.zone({ luminosity, axis })
 	return { label: "Zone", value: TEXT.capitalize(ORBIT.ZONES[zone]!), tint: { scale: "zone", at: zone } }
 }
@@ -207,7 +204,7 @@ function _rings(ref: EntityRef): StatInput[] {
 function _body(ref: DesignationParams): Stat[] {
 	const { bodies } = ref.system
 	const body = ENTITIES.bodyOf(ref)
-	const { mass, luminosity } = ENTITIES.sunOf(ref)
+	const { luminosity } = ENTITIES.sunOf(ref)
 	const axis = bodies.axis[body]!
 	const belt = ENTITIES.isBelt(ref)
 	const zone = _zone({ luminosity, axis })
@@ -218,11 +215,11 @@ function _body(ref: DesignationParams): Stat[] {
 			eccentricity: bodies.eccentricity[body]!,
 			inclination: bodies.inclination[body]!,
 			years: bodies.years[body]!,
-			mass: UNITS.suns(mass),
 			length: UNITS.au,
 			tint: zone.tint,
-			setting: [...(belt ? [_width(ref)] : []), zone, ..._rings(ref)],
-			spin: belt ? [] : SPIN_STATS.of(ref),
+			zone: [zone],
+			setting: [...(belt ? [_width(ref)] : []), ..._rings(ref)],
+			spin: belt ? SPIN_STATS.NONE : SPIN_STATS.of(ref),
 		}),
 		...(belt ? _belt(ref) : _world(ref)),
 	]
@@ -239,10 +236,10 @@ function _moon(ref: DesignationParams): Stat[] {
 			eccentricity: moons.eccentricity[moon]!,
 			inclination: moons.inclination[moon]!,
 			years: moons.days[moon]! / UNITS.DAYS_PER_YEAR,
-			mass: UNITS.earths(ENTITIES.worldOf(planet).mass + moons.mass[moon]!),
 			length: UNITS.km,
 			tint: { scale: "period", at: moons.days[moon]! },
-			setting: [_zone(ENTITIES.sunOf(ref))],
+			zone: [_zone(ENTITIES.sunOf(ref))],
+			setting: [],
 			spin: SPIN_STATS.of(ref),
 		}),
 		..._world(ref),

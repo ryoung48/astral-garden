@@ -1,0 +1,46 @@
+.map {
+	position: relative;
+	isolation: isolate;
+	height: 100%;
+	background: var(--color-field);
+}
+
+.map > canvas {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+	cursor: grab;
+	touch-action: none;
+}
+
+.map > header,
+.map > nav {
+	position: absolute;
+	left: var(--space-4);
+	display: flex;
+	background: var(--color-panel);
+}
+
+.map > header {
+	top: var(--space-4);
+	flex-wrap: wrap;
+	align-items: stretch;
+	border: var(--rule);
+	border-top: var(--stroke-strong) solid var(--color-signal);
+}
+
+.map > header > div {
+	padding: var(--space-2) var(--space-4);
+}
+
+.map h1 {
+	font-size: var(--text-stat);
+}
+
+.map > nav {
+	bottom: var(--space-4);
+	flex-wrap: wrap;
+	max-width: calc(100% - var(--size-panel) - 3 * var(--space-4));
+	gap: var(--space-2);
+}

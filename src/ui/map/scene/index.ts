@@ -1,0 +1,193 @@
+import * as THREE from "three"
+import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js"
+import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js"
+import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js"
+import { SIZES } from "@/model/galaxy/sizes"
+import type { Galaxy } from "@/model/galaxy/types"
+import { TOKENS } from "@/ui/components/tokens"
+import { NEBULAE } from "@/ui/map/nebulae"
+import type { NebulaLayer } from "@/ui/map/nebulae/types"
+import { OVERLAY } from "@/ui/map/overlay"
+import type { SceneHandle, SceneParams } from "@/ui/map/scene/types"
+import { STARS } from "@/ui/map/stars"
+import type { StarLayer } from "@/ui/map/stars/types"
+import { DUST_WORKER } from "@/ui/workers/dust"
+import { SCENERY_WORKER } from "@/ui/workers/scenery"
+
+const STYLE = TOKENS.map
+const FAMILIAR_SYSTEMS = SIZES.SYSTEMS[SIZES.indexOf(SIZES.DEFAULT)]!
+const FAMILIAR_MARGIN = 1.2
+const DUST_SPAN = 2.4
+const CROWDED_SYSTEMS = 2000
+
+function _fit(galaxy: Galaxy): number {
+	return galaxy.systemCount <= FAMILIAR_SYSTEMS * FAMILIAR_MARGIN ? 1 : Math.sqrt(FAMILIAR_SYSTEMS / galaxy.systemCount)
+}
+
+function _lanes({ positions, lanes, laneCount }: Galaxy) {
+	const points = new Float32Array(laneCount * 6)
+	for (let i = 0; i < laneCount * 2; i++) {
+		points[3 * i] = positions[2 * lanes[i]!]!
+		points[3 * i + 1] = positions[2 * lanes[i]! + 1]!
+	}
+	const geometry = new LineSegmentsGeometry()
+	geometry.setPositions(points)
+	const material = new LineMaterial({ color: STYLE.lane, linewidth: STYLE.laneWidthPx, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
+	return new LineSegments2(geometry, material)
+}
+
+function create({ canvas, galaxy }: SceneParams): SceneHandle {
+	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
+	renderer.setPixelRatio(window.devicePixelRatio)
+	const scene = new THREE.Scene()
+	const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20000)
+	camera.position.z = 1000
+	const lanes = _lanes(galaxy)
+	scene.add(lanes)
+	let stars: StarLayer | null = null
+	let nebulae: NebulaLayer | null = null
+
+	const fit = _fit(galaxy)
+	const farthest = STYLE.zoomMin * fit
+	let zoom = farthest
+	const center = new THREE.Vector2()
+	let frame = 0
+	let disposed = false
+	let dust: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null = null
+
+	const overlay = OVERLAY.create({ scene, galaxy, onChange: () => requestDraw() })
+
+	const halfHeight = () => (galaxy.radius * farthest * STYLE.viewMargin) / (zoom * Math.min(1, canvas.clientWidth / Math.max(1, canvas.clientHeight)))
+	const worldPerPixel = () => (2 * halfHeight()) / Math.max(canvas.clientHeight, 1)
+
+	function draw(): void {
+		frame = 0
+		const half = halfHeight()
+		const aspect = canvas.clientWidth / Math.max(canvas.clientHeight, 1)
+		camera.left = center.x - half * aspect
+		camera.right = center.x + half * aspect
+		camera.top = center.y + half
+		camera.bottom = center.y - half
+		camera.updateProjectionMatrix()
+		const closeness = Math.min(1, zoom)
+		const spacingPx = overlay.spacing / worldPerPixel()
+		const { coarsePx, finePx, starShare, coarseStarPx, coarseStarOpacity } = STYLE.detail
+		const detail = THREE.MathUtils.smoothstep(spacingPx, coarsePx, finePx)
+		const roomy = Math.max(STYLE.starMinPx, Math.min(STYLE.starMaxPx, STYLE.starPx * Math.sqrt(zoom * closeness)))
+		const diameter = Math.min(roomy, Math.max(coarseStarPx, spacingPx * starShare))
+		const separationPx = Math.max(STYLE.stars.clusterMinPx * Math.min(1, Math.sqrt(CROWDED_SYSTEMS / galaxy.systemCount)), diameter * STYLE.stars.clusterShare)
+		stars?.style({
+			sizePx: diameter * window.devicePixelRatio,
+			spreadWorld: separationPx * worldPerPixel() * THREE.MathUtils.clamp(zoom / farthest - 1, 0, 1),
+			opacity: THREE.MathUtils.lerp(coarseStarOpacity, 1, detail),
+		})
+		const { territory } = STYLE
+		overlay.scale({
+			detail,
+			ringPx: Math.min(STYLE.ringMaxPx, Math.max(STYLE.ringMinPx, STYLE.ringPx * closeness, diameter * STYLE.ringStarShare)) * window.devicePixelRatio,
+			borderHalfWidthPx: Math.max((galaxy.radius * fit * territory.borderWidthShare) / worldPerPixel(), territory.borderMinPx) * window.devicePixelRatio,
+			territoryOpacity: territory.opacity * (1 + territory.farGain * (1 - closeness)),
+		})
+		lanes.material.opacity = Math.min(STYLE.laneOpacity.max, STYLE.laneOpacity.base + zoom * STYLE.laneOpacity.perZoom) * closeness * detail
+		lanes.visible = detail > 0
+		if (dust) dust.material.opacity = Math.max(STYLE.dustOpacity.min, STYLE.dustOpacity.max / Math.sqrt(zoom / farthest))
+		overlay.prepare({ renderer, camera })
+		renderer.render(scene, camera)
+	}
+
+	function requestDraw(): void {
+		if (frame === 0) frame = requestAnimationFrame(draw)
+	}
+
+	function resize(): void {
+		const width = Math.max(canvas.clientWidth, 1)
+		const height = Math.max(canvas.clientHeight, 1)
+		renderer.setSize(width, height, false)
+		lanes.material.resolution.set(width, height)
+		overlay.resize({ width, height })
+		requestDraw()
+	}
+
+	function zoomAt(event: WheelEvent): void {
+		event.preventDefault()
+		const rect = canvas.getBoundingClientRect()
+		const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2
+		const ny = (0.5 - (event.clientY - rect.top) / rect.height) * 2
+		const before = halfHeight()
+		zoom = THREE.MathUtils.clamp(zoom * STYLE.zoomStep ** -event.deltaY, farthest, STYLE.zoomMax)
+		const change = before - halfHeight()
+		center.x += nx * (rect.width / Math.max(rect.height, 1)) * change
+		center.y += ny * change
+		requestDraw()
+	}
+
+	function pan(event: PointerEvent): void {
+		if (!canvas.hasPointerCapture(event.pointerId)) return
+		const scale = worldPerPixel()
+		center.x -= event.movementX * scale
+		center.y += event.movementY * scale
+		requestDraw()
+	}
+
+	const grab = (event: PointerEvent) => canvas.setPointerCapture(event.pointerId)
+
+	async function addDust(): Promise<void> {
+		const span = galaxy.radius * DUST_SPAN
+		const bitmap = await DUST_WORKER.draw({ positions: galaxy.positions, span, fit })
+		if (disposed) return
+		const texture = new THREE.CanvasTexture(bitmap)
+		texture.colorSpace = THREE.SRGBColorSpace
+		const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
+		dust = new THREE.Mesh(new THREE.PlaneGeometry(span, span), material)
+		dust.position.z = -20
+		dust.renderOrder = -2
+		scene.add(dust)
+		requestDraw()
+	}
+
+	async function addScenery(): Promise<void> {
+		const built = await SCENERY_WORKER.build({ positions: galaxy.positions })
+		if (disposed) return
+		stars = STARS.create(built)
+		nebulae = NEBULAE.create({ centers: built.nebulae })
+		scene.add(nebulae.mesh, ...stars.meshes)
+		requestDraw()
+	}
+
+	const observer = new ResizeObserver(resize)
+	observer.observe(canvas)
+	canvas.addEventListener("pointerdown", grab)
+	canvas.addEventListener("pointermove", pan)
+	canvas.addEventListener("wheel", zoomAt, { passive: false })
+	resize()
+	void addDust()
+	void addScenery()
+
+	return {
+		update: overlay.update,
+		resetCamera() {
+			center.set(0, 0)
+			zoom = farthest
+			requestDraw()
+		},
+		dispose() {
+			disposed = true
+			overlay.dispose()
+			cancelAnimationFrame(frame)
+			observer.disconnect()
+			canvas.removeEventListener("pointerdown", grab)
+			canvas.removeEventListener("pointermove", pan)
+			canvas.removeEventListener("wheel", zoomAt)
+			lanes.geometry.dispose()
+			lanes.material.dispose()
+			stars?.dispose()
+			nebulae?.dispose()
+			dust?.geometry.dispose()
+			dust?.material.map?.dispose()
+			dust?.material.dispose()
+			renderer.dispose()
+		},
+	}
+}
+
+export const SCENE = { create }

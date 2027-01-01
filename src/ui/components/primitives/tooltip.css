@@ -1,0 +1,45 @@
+.tooltip {
+	position: relative;
+	display: flex;
+}
+
+.tooltip > [role="tooltip"] {
+	position: absolute;
+	z-index: 10;
+	left: 0;
+	width: var(--size-tooltip);
+	padding: var(--space-2) var(--space-3);
+	border: var(--rule-strong);
+	background: var(--color-paper);
+	font: var(--text-micro) / var(--leading-tooltip) var(--font-mono);
+	display: none;
+}
+
+.tooltip-above > [role="tooltip"] {
+	bottom: calc(100% + var(--space-1));
+}
+
+.tooltip-below > [role="tooltip"] {
+	top: calc(100% + var(--space-1));
+}
+
+.tooltip-left > [role="tooltip"] {
+	top: 0;
+	left: auto;
+	right: calc(100% + var(--space-3));
+}
+
+.tooltip:hover > [role="tooltip"],
+.tooltip:focus-within > [role="tooltip"] {
+	display: block;
+}
+
+.tooltip dl > div {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space-3);
+}
+
+.tooltip dt {
+	color: var(--color-muted);
+}

@@ -1,0 +1,31 @@
+@import "./tokens.css";
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	background: var(--color-paper);
+	color: var(--color-ink);
+	font: var(--text-body) / 1.4 var(--font-sans);
+}
+
+#root {
+	height: 100vh;
+}
+
+h1,
+h2,
+p,
+dl,
+dd {
+	margin: 0;
+}
+
+.micro {
+	font: var(--text-micro) / 1.4 var(--font-mono);
+	letter-spacing: var(--tracking-label);
+	text-transform: uppercase;
+	color: var(--color-muted);
+}

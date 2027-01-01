@@ -1,6 +1,6 @@
 import React, { useId, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import type { StatInput } from "@/shared/stat/types"
+import type { Stat } from "@/shared/stat/types"
 import "./tooltip.css"
 
 type Anchor = {
@@ -14,14 +14,14 @@ type Anchor = {
 type Side = "below" | "beside"
 
 type TooltipProps = {
-	inputs: StatInput[]
+	stat: Pick<Stat, "inputs" | "note">
 	side: Side
 	children: React.ReactElement<Anchor>
 }
 
 const GAP_PX = 8
 
-const Bubble: React.FC<{ id: string; anchor: Element; side: Side; inputs: StatInput[] }> = ({ id, anchor, side, inputs }) => {
+const Bubble: React.FC<{ id: string; anchor: Element; side: Side; stat: TooltipProps["stat"] }> = ({ id, anchor, side, stat: { inputs, note } }) => {
 	const bubble = useRef<HTMLDivElement>(null)
 	useLayoutEffect(() => {
 		const { style, offsetWidth, offsetHeight } = bubble.current!
@@ -36,6 +36,7 @@ const Bubble: React.FC<{ id: string; anchor: Element; side: Side; inputs: StatIn
 	})
 	return createPortal(
 		<div role="tooltip" id={id} ref={bubble} className="tooltip">
+			{note && <p>{note}</p>}
 			<dl>
 				{inputs.map((input) => (
 					<div key={input.label}>
@@ -49,7 +50,7 @@ const Bubble: React.FC<{ id: string; anchor: Element; side: Side; inputs: StatIn
 	)
 }
 
-export const Tooltip: React.FC<TooltipProps> = ({ inputs, side, children }) => {
+export const Tooltip: React.FC<TooltipProps> = ({ stat, side, children }) => {
 	const id = useId()
 	const [anchor, setAnchor] = useState<Element | null>(null)
 	const show = (event: React.SyntheticEvent) => setAnchor(event.currentTarget)
@@ -63,7 +64,7 @@ export const Tooltip: React.FC<TooltipProps> = ({ inputs, side, children }) => {
 				onFocus: show,
 				onBlur: hide,
 			})}
-			{anchor && <Bubble id={id} anchor={anchor} side={side} inputs={inputs} />}
+			{anchor && <Bubble id={id} anchor={anchor} side={side} stat={stat} />}
 		</>
 	)
 }

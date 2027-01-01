@@ -10,6 +10,7 @@ export type Conditions = {
 	tilt: Float32Array
 	day: Float32Array
 	lock: Uint8Array
+	pull: Int8Array
 	air: Uint8Array
 	thickness: Uint8Array
 	oddity: Uint8Array

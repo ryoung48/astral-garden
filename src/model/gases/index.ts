@@ -171,7 +171,7 @@ function _oxygen({ hazards, pressure }: GasParams, roll: () => number): number {
 function mix(world: GasParams): Float64Array {
 	const { air, diameter, mass, hazards, pressure, kelvin, warmth } = world
 	if (air === ATMOSPHERE.VACUUM) return new Float64Array(COUNT)
-	const rng = RANDOM.create(Math.floor(diameter * 97 + mass * 1e6))
+	const rng = RANDOM.create(PLANET.seedOf({ mass, diameter }))
 	const vary = (weight: number) => weight * Math.exp(rng.uniform({ min: -0.7, max: 0.7 }))
 	const limits = new Float64Array(COUNT).fill(1)
 	if (air === ATMOSPHERE.GAS) return _limited({ weights: _envelope(world, vary), limits })

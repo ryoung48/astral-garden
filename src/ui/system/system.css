@@ -72,10 +72,13 @@
 }
 
 .system-stats {
-	flex: none;
+	min-height: 0;
+	overflow-y: auto;
+	scrollbar-width: thin;
 }
 
 .system-stats > .reading {
+	flex: none;
 	flex-direction: row;
 	align-items: center;
 	justify-content: space-between;

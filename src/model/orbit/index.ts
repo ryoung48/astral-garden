@@ -102,6 +102,8 @@ function tilt(rng: Rng): number {
 }
 
 export const ORBIT = {
+	AU_KM,
+	EARTHS_PER_SUN,
 	MAX_NUMBER,
 	EPISTELLAR,
 	INNER,

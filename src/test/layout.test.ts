@@ -47,6 +47,7 @@ test("every body has its own name and readable stats", () => {
 		if (ENTITIES.listed({ system, entity: 0 }).length !== entities.length) broken++
 		const stats = [...SYSTEM_STATS.overview(system), ...entities.flatMap(SYSTEM_STATS.entity)]
 		for (const stat of stats) {
+			if (new Set(stat.inputs.map(({ label }) => label)).size !== stat.inputs.length) broken++
 			if (stat.inputs.length === 0 || /NaN|undefined|Infinity/.test(JSON.stringify(stat))) broken++
 		}
 	}

@@ -30,6 +30,7 @@ function create(capacity: number): Conditions {
 		tilt: new Float32Array(capacity),
 		day: new Float32Array(capacity),
 		lock: new Uint8Array(capacity),
+		pull: new Int8Array(capacity),
 		air: new Uint8Array(capacity),
 		thickness: new Uint8Array(capacity),
 		oddity: new Uint8Array(capacity),
@@ -67,6 +68,7 @@ function write({ worlds, row, climate, spin, heat }: WriteParams): void {
 	worlds.tilt[row] = spin.tilt
 	worlds.day[row] = spin.day
 	worlds.lock[row] = spin.lock
+	worlds.pull[row] = spin.pull
 	worlds.air[row] = climate.air
 	worlds.thickness[row] = climate.thickness
 	worlds.oddity[row] = climate.oddity

@@ -6,8 +6,8 @@ import type { World } from "@/model/system/entities/types"
 import { TIDES } from "@/model/tides"
 import { RANDOM } from "@/shared/random"
 import { RING_ART } from "@/ui/art/rings"
-import type { Band, DrawParams, Liquid, Look, PlanetLook, RequestParams, Style } from "@/ui/art/surfaces/types"
-import { CARBON_TOKENS, LIQUID_TOKENS, PLANET_TOKENS } from "@/ui/components/planet-tokens"
+import type { Band, DrawParams, Liquid, Look, PlanetLook, RequestParams, SmolderParams, Style, YoungAir, Youth } from "@/ui/art/surfaces/types"
+import { CARBON_TOKENS, LIQUID_TOKENS, PLANET_TOKENS, YOUNG_TOKENS } from "@/ui/components/planet-tokens"
 import { TOKENS } from "@/ui/components/tokens"
 import type { Colors, Kind, SurfaceParams } from "@/ui/workers/surfaces/types"
 
@@ -20,12 +20,27 @@ const WATER = MAKEUP.CHEMISTRIES.indexOf("water")
 const ARID = PLANET.type("arid")
 const CLOUDED = new Set<Kind>(["veil", "banded", "envelope"])
 const SEAFARING = new Set<Kind>(["living", "restless"])
+const CRUSTABLE = new Set<Kind>(["rocky", "baked", "living", "restless"])
+const JOVIAN = PLANET.type("jovian")
+const MAGMA = new Set(["proto-dwarf", "proto-terrestrial", "proto-helian"].map((type) => PLANET.TYPES.indexOf(type as PlanetLook)))
+const YOUNG_AIRS: Partial<Record<string, YoungAir[]>> = YOUNG_TOKENS.airs
 const SEEDS = 2 ** 31
 
 const _share = (from: number, to: number, value: number) => Math.max(0, Math.min(1, (value - from) / (to - from)))
 
-function _style({ type, air, chemistry, surface, water }: World): Style {
+function _youth({ type, age, crusted, kelvin, water }: World): Youth | null {
+	const { until, scarred, hot } = STYLE.young
+	if (MAGMA.has(type)) return "magma"
+	if (age >= until) return null
+	if (type === JOVIAN) return kelvin < hot ? "giant" : null
+	const { kind } = STYLES[PLANET.TYPES[type]!]
+	return crusted < scarred && CRUSTABLE.has(kind) && (water === 0 || kind === "rocky") ? "scarred" : null
+}
+
+function _style(world: World): Style {
+	const { type, air, chemistry, surface, water } = world
 	const style = STYLES[PLANET.TYPES[type]!]
+	if (_youth(world) === "scarred") return { ...style, ...(YOUNG_TOKENS.scarred as Partial<Style>), variants: undefined }
 	const phase = air <= ATMOSPHERE.TRACE ? "quiet" : "active"
 	const sea = water === 0 && surface > CLIMATE.FREEZING[WATER]! ? "none" : MAKEUP.CHEMISTRIES[chemistry]!
 	return { ...style, ...(style.variants?.[phase] ?? style.variants?.[sea] ?? style.variants?.water) }
@@ -40,7 +55,7 @@ function _band(world: World): Band | undefined {
 }
 
 function _look(world: World): Look {
-	const looks = _band(world)?.looks ?? _style(world).looks
+	const looks = _youth(world) === "giant" ? YOUNG_TOKENS.giants : (_band(world)?.looks ?? _style(world).looks)
 	return looks[Math.floor(world.diameter) % looks.length]!
 }
 
@@ -78,6 +93,20 @@ function _lanes({ day }: World): number {
 	return most + (least - most) * _share(Math.log(fast), Math.log(slow), Math.log(day))
 }
 
+function _smolder({ world, youth, thickness, rng }: SmolderParams): Record<string, number> {
+	const { flood, set, heat, cover, giant, scarred } = STYLE.young
+	if (youth === "giant") return { heat: rng.uniform(giant) }
+	const cooled = Math.min(1, world.crusted)
+	const healed = Math.min(1, (world.crusted - 1) / (scarred - 1))
+	const magma = youth === "magma"
+	return {
+		flood: magma ? flood * Math.max(0, 1 - cooled / set) : 0,
+		plates: magma ? _share(0, set, cooled) * (1 - 0.5 * _share(set, 1, cooled)) : 0,
+		heat: magma ? heat.fresh + (heat.cooled - heat.fresh) * cooled : heat.scarred + (heat.old - heat.scarred) * healed,
+		cover: cover.min + cover.most * thickness * (magma ? cover.fresh + (1 - cover.fresh) * cooled : cover.scarred),
+	}
+}
+
 function request({ world, rings, light, radius }: RequestParams): SurfaceParams {
 	const { kind, relief, clouds, air, dials, colors, bands } = _style(world)
 	const { cold, least, ember, melt, kneaded, hazy, breath } = STYLE.climate
@@ -93,8 +122,16 @@ function request({ world, rings, light, radius }: RequestParams): SurfaceParams 
 	if (kind === "baked") rolled.heat = _share(melt.from, melt.to, world.hottest)
 	if (kind === "volcanic") rolled.heat = _share(Math.log(kneaded.from), Math.log(kneaded.to), Math.log(world.heat))
 	if (kind === "envelope") rolled.bands = _lanes(world)
+	const youth = _youth(world)
 	const living = SEAFARING.has(kind)
 	const thickness = CLOUDED.has(kind) ? 1 : _thickness(world)
+	if (youth) Object.assign(rolled, _smolder({ world, youth, thickness, rng }))
+	if (kind === "molten") {
+		rolled.flood ??= 0
+		rolled.plates ??= 0
+	}
+	const smokes = youth ? YOUNG_AIRS[ATMOSPHERE.AIRS[world.air]!] : undefined
+	const smoke = youth === "giant" ? undefined : smokes?.[rng.randint({ min: 0, max: smokes.length - 1 })]
 	const liquid = living ? _liquid(world) : null
 	const { color: ___, air: haze, cloud, ramp, ...seas } = liquid ?? { color: "", air: tint ?? air?.color, cloud: STYLE.cloud, ramp: null }
 	if (living) {
@@ -107,11 +144,11 @@ function request({ world, rings, light, radius }: RequestParams): SurfaceParams 
 		pixels: STYLE.pixels.find(({ upTo }) => radius <= upTo)!.size,
 		kind,
 		seed,
-		dials: { ...rolled, thick: clouds, iced: Number(world.frozen || (kind === "restless" && world.thaw < 0)) },
+		dials: { ...rolled, thick: smoke ? STYLE.young.thick : clouds, iced: Number(world.frozen || (kind === "restless" && world.thaw < 0)) },
 		colors: { ...colors, ...look, ...seas, ...(ramp && kind === "living" && world.type !== ARID && { ramp }), ...soot } as Colors,
 		relief,
-		air: air && { color: tint ?? haze!, depth: air.depth * thickness },
-		cloud,
+		air: air && { color: smoke?.air ?? tint ?? haze!, depth: (youth ? STYLE.young.depth : air.depth) * thickness },
+		cloud: smoke?.cloud ?? cloud,
 		rings: rings && { inner: rings.inner, outer: rings.outer, opacity: rings.opacity },
 		locked: world.lock === TIDES.STAR,
 		light,

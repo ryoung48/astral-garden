@@ -5,6 +5,8 @@ export type HeatParams = { size: number; age: number; density: number; moonSizes
 
 export type SettleParams = { rng: Rng; type: number; kind: number; zone: number; tidal: number; heat: number }
 
+export type CrustedParams = { size: number; age: number }
+
 export type MoltenParams = { type: number; kind: number; size: number; age: number }
 
 export type MatureParams = SettleParams & { size: number; sun: Pick<Sunlight, "age" | "protostar" | "primordial"> }

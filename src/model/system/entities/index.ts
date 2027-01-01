@@ -1,4 +1,5 @@
 import { CLIMATE } from "@/model/climate"
+import { GEOLOGY } from "@/model/geology"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { RINGS } from "@/model/rings"
@@ -107,13 +108,14 @@ function worldOf(ref: EntityRef): World {
 	const { worlds: source, row: index } = rowOf(ref)
 	const type = source.type[index]!
 	const chemistry = source.chemistry[index]!
+	const sun = sunOf(ref)
 	return {
 		type,
 		material: source.material[index]!,
 		kind: source.kind[index]!,
 		diameter: source.diameter[index]!,
 		mass: source.mass[index]!,
-		kelvin: ORBIT.kelvin(sunOf(ref)),
+		kelvin: ORBIT.kelvin(sun),
 		surface: source.kelvin[index]!,
 		hottest: source.hottest[index]!,
 		heat: source.heat[index]!,
@@ -126,6 +128,8 @@ function worldOf(ref: EntityRef): World {
 		pressure: source.pressure[index]!,
 		chemistry,
 		water: source.water[index]!,
+		age: sun.age,
+		crusted: GEOLOGY.crusted({ size: source.size[index]!, age: sun.age }),
 	}
 }
 

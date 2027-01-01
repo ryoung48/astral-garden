@@ -9,6 +9,8 @@ export type BeltsParams = { system: System; layout: Layout; seed: string }
 
 export type DiscParams = EntityRef & { ctx: CanvasRenderingContext2D; seed: string; surfaces: Surfaces; light: number }
 
+export type Disk = { radius: number; sprite: HTMLCanvasElement }
+
 export type PaintParams = BeltsParams & {
 	canvas: HTMLCanvasElement
 	belts: Map<number, RockField>

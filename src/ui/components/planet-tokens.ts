@@ -10,6 +10,58 @@ const LANED = { lanes: [0.35, 0.6], murk: [0.1, 0.35], broken: [0, 0], gale: [0,
 const BROKEN = { lanes: [0.2, 0.45], murk: [0, 0.1], broken: [0.75, 1], gale: [0, 0] }
 const STORMY = { lanes: [0.25, 0.45], murk: [0.1, 0.35], broken: [0, 0], gale: [0.26, 0.42] }
 
+const MAGMA_LOOKS = [
+	{ color: "#b04a1c", ramp: ["#140c0a", "#2a1812", "#46281c"], glow: GLOW },
+	{ color: "#8e2a1a", ramp: ["#100c0e", "#221a1e", "#3a2c30"], glow: ["#3c0a08", "#9c1c0c", "#e0501c", "#ffc070"] },
+	{ color: "#b8701e", ramp: ["#16120c", "#302616", "#4e3e24"], glow: ["#4a1c04", "#b45408", "#f0a024", "#fff2b8"] },
+	{ color: "#9a3c28", ramp: ["#1a1210", "#3a2a26", "#5e463e"], glow: ["#4a1210", "#b42c18", "#f4743c", "#ffe0b4"] },
+]
+
+const SCARRED = {
+	kind: "molten",
+	relief: 0.13,
+	dials: { ...AIRLESS, pits: [0.16, 0.3], wear: [0, 0.3], scale: [2, 3.2], lakes: [0, 0.2] },
+	colors: { glow: GLOW },
+	looks: [
+		{ color: "#37322f", ramp: ["#121011", "#282424", "#4a4442"] },
+		{ color: "#3a2f2a", ramp: ["#15100e", "#2c231f", "#52443c"] },
+		{ color: "#2f3338", ramp: ["#0f1114", "#23272c", "#454b52"] },
+	],
+}
+
+const YOUNG_GIANT_LOOKS = [
+	{ color: "#a8684c", stain: ["#8a3c28"], ramp: ["#5c3428", "#84503c", "#a8684c", "#c48a68", "#dcb08c"] },
+	{ color: "#9a5a5c", stain: ["#7c3038"], ramp: ["#542c32", "#7a4246", "#9a5a5c", "#b87c78", "#d4a49c"] },
+	{ color: "#b48a5c", stain: ["#9a5c30"], ramp: ["#6a4a30", "#906a46", "#b48a5c", "#cca87c", "#e2c8a0"] },
+	{ color: "#8a6a78", stain: ["#6c3c50"], ramp: ["#4a343e", "#6a4e5a", "#8a6a78", "#a88a94", "#c8aeb4"] },
+	{ color: "#a87a68", stain: ["#70403c"], ramp: ["#5e4038", "#846050", "#a87a68", "#c29c88", "#dcc0ac"] },
+]
+
+export const YOUNG_TOKENS = {
+	scarred: SCARRED,
+	giants: YOUNG_GIANT_LOOKS,
+	airs: {
+		exotic: [
+			{ air: "#a87c64", cloud: "#6a5c54" },
+			{ air: "#c8a24c", cloud: "#b0965a" },
+			{ air: "#b8a89c", cloud: "#a09a96" },
+		],
+		corrosive: [
+			{ air: "#d8dce0", cloud: "#dfe2e4" },
+			{ air: "#d0b888", cloud: "#cdbb94" },
+		],
+		insidious: [
+			{ air: "#d4a83c", cloud: "#c4a050" },
+			{ air: "#c07038", cloud: "#8a5a40" },
+			{ air: "#a4a860", cloud: "#989868" },
+		],
+		gas: [
+			{ air: "#e4b48c", cloud: "#cfa488" },
+			{ air: "#c8a0a4", cloud: "#a88890" },
+		],
+	},
+}
+
 export const RING_TOKENS = {
 	gold: ["#d8c69a", "#eadcb8", "#bca67a", "#a48c66"],
 	sand: ["#cac2b0", "#e4dece", "#a89e8c", "#8e8474"],
@@ -743,27 +795,27 @@ export const PLANET_TOKENS = {
 		kind: "molten",
 		relief: 0.08,
 		clouds: 0,
-		air: { color: "#ff7a30", depth: 0.5 },
-		dials: { ...AIRLESS, pits: [0, 0.08], wear: [0.9, 1], scale: [3.4, 4.6], heat: [0.75, 0.95], lakes: [0.9, 1] },
+		air: { color: "#ff8a3a", depth: 0.6 },
+		dials: { ...AIRLESS, pits: [0, 0.06], wear: [0.9, 1], scale: [3.4, 4.6], lakes: [0.5, 1] },
 		colors: { glow: GLOW },
-		looks: [{ color: "#c4581c", ramp: ["#2a120a", "#4e2210", "#743418"] }],
+		looks: MAGMA_LOOKS,
 	},
 	"proto-terrestrial": {
 		kind: "molten",
 		relief: 0.08,
 		clouds: 0,
 		air: { color: "#ff8a3a", depth: 0.8 },
-		dials: { ...AIRLESS, pits: [0, 0], wear: [1, 1], scale: [2.6, 3.6], heat: [0.75, 0.95], lakes: [0.9, 1] },
+		dials: { ...AIRLESS, pits: [0, 0.06], wear: [0.9, 1], scale: [2.6, 3.6], lakes: [0.5, 1] },
 		colors: { glow: GLOW },
-		looks: [{ color: "#cc6420", ramp: ["#2c140a", "#522610", "#7a3a1a"] }],
+		looks: MAGMA_LOOKS,
 	},
 	"proto-helian": {
 		kind: "molten",
-		relief: 0.05,
-		clouds: 0.35,
-		air: { color: "#ffb070", depth: 1.2 },
-		dials: { cover: [0.3, 0.45], pits: [0, 0], wear: [1, 1], scale: [1.8, 2.6], heat: [0.8, 1], lakes: [0.9, 1] },
+		relief: 0.08,
+		clouds: 0,
+		air: { color: "#ff8a3a", depth: 1 },
+		dials: { ...AIRLESS, pits: [0, 0.06], wear: [0.9, 1], scale: [1.8, 2.6], lakes: [0.5, 1] },
 		colors: { glow: GLOW },
-		looks: [{ color: "#d98440", ramp: ["#3a1a0c", "#663014", "#944a20"] }],
+		looks: MAGMA_LOOKS,
 	},
 }

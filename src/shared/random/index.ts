@@ -1,7 +1,7 @@
 import type { Range, Rng } from "@/shared/random/types"
 
 function seedToNumber(seed: string): number {
-	const normalized = seed.trim().toLowerCase()
+	const normalized = seed.includes(":") ? "" : seed.trim().toLowerCase()
 	if (/^[0-9a-z]+$/.test(normalized)) {
 		const parsed = Number.parseInt(normalized, 36)
 		if (Number.isFinite(parsed) && parsed !== 0) return parsed
@@ -17,7 +17,8 @@ function seedToNumber(seed: string): number {
 function create(seed: number): Rng {
 	let state = (Math.abs(Math.floor(seed * 9301 + 49297)) % 2147483646) + 1
 	const random = () => {
-		state = (state * 16807) % 2147483647
+		const product = state * 16807
+		state = product - Math.floor(product / 2147483647) * 2147483647
 		return (state - 1) / 2147483646
 	}
 	const uniform = ({ min, max }: Range) => random() * (max - min) + min

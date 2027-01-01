@@ -3,7 +3,8 @@ import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { DICE } from "@/shared/dice"
 
-const MOST_PER_PLANET = 18
+const MOST_PER_GIANT = 18
+const MOST_PER_ROCKY = 6
 const SMALL_JOVIAN = 16
 const LARGE_JOVIAN = 18
 const ROUND_KM = 400
@@ -82,4 +83,4 @@ function rollType({ rng, parent, kind, size, diameter, zone, close, scorched }: 
 	return PLANET.rollType({ rng, zone, kind, scorched })
 }
 
-export const MOON = { MOST_PER_PLANET, rollCount, roll, rollType }
+export const MOON = { MOST_PER_GIANT, MOST_PER_ROCKY, rollCount, roll, rollType }

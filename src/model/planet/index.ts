@@ -132,12 +132,17 @@ function _diameter({ rng, size }: DiameterParams): number {
 	return MIN_KM[size]! + (MAX_KM[size]! - MIN_KM[size]!) * share
 }
 
+function _volume(diameter: number): number {
+	const earths = diameter / EARTH_KM
+	return earths * earths * earths
+}
+
 function massOf({ density, diameter }: MassParams): number {
-	return density * (diameter / EARTH_KM) ** 3
+	return density * _volume(diameter)
 }
 
 function densityOf({ mass, diameter }: PlanetBulk): number {
-	return mass / (diameter / EARTH_KM) ** 3
+	return mass / _volume(diameter)
 }
 
 function _rockyDensity({ rng, size, axis, luminosity, age }: DensityParams): number {

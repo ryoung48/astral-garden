@@ -11,6 +11,7 @@ import type {
 	LayoutParams,
 	PlaceParams,
 	Range,
+	ReorderParams,
 	Slots,
 	WalkParams,
 } from "@/model/system/slots/types"
@@ -158,15 +159,20 @@ function _assign({ rng, slots, ordinary, kind, count, skip }: AssignParams): voi
 	}
 }
 
+function _reorder<T extends Float64Array | Uint8Array>({ from, to, order }: ReorderParams<T>): T {
+	for (let at = 0; at < order.length; at++) to[at] = from[order[at]!]!
+	return to
+}
+
 function _sorted(slots: Slots): Slots {
 	const order = Uint8Array.from({ length: slots.count }, (_, slot) => slot).sort((a, b) => slots.number[a]! - slots.number[b]!)
 	return {
 		count: slots.count,
-		number: Float64Array.from(order, (slot) => slots.number[slot]!),
-		spread: Float64Array.from(order, (slot) => slots.spread[slot]!),
-		kind: Uint8Array.from(order, (slot) => slots.kind[slot]!),
-		anomaly: Uint8Array.from(order, (slot) => slots.anomaly[slot]!),
-		trojans: Uint8Array.from(order, (slot) => slots.trojans[slot]!),
+		number: _reorder({ from: slots.number, to: new Float64Array(slots.count), order }),
+		spread: _reorder({ from: slots.spread, to: new Float64Array(slots.count), order }),
+		kind: _reorder({ from: slots.kind, to: new Uint8Array(slots.count), order }),
+		anomaly: _reorder({ from: slots.anomaly, to: new Uint8Array(slots.count), order }),
+		trojans: _reorder({ from: slots.trojans, to: new Uint8Array(slots.count), order }),
 	}
 }
 
@@ -214,4 +220,4 @@ function place({ rng: stream, stars, regions, region, worlds, anomalies }: Place
 	return _sorted(slots)
 }
 
-export const SLOTS = { EMPTY, GIANT, BELT, INCLINED, RETROGRADE, rollAnomalies, place }
+export const SLOTS = { ROCKY, EMPTY, GIANT, BELT, INCLINED, RETROGRADE, rollAnomalies, place }

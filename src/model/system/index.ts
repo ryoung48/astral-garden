@@ -4,10 +4,20 @@ import { BODIES } from "@/model/system/bodies"
 import { MOONS } from "@/model/system/moons"
 import { REGIONS } from "@/model/system/regions"
 import { SLOTS } from "@/model/system/slots"
+import type { Slots } from "@/model/system/slots/types"
 import { SYSTEM_STARS } from "@/model/system/stars"
 import type { System, SystemRef } from "@/model/system/types"
 import { WORLDS } from "@/model/system/worlds"
 import { RANDOM } from "@/shared/random"
+
+function _mostMoons({ kind, count }: Slots): number {
+	let most = 0
+	for (let slot = 0; slot < count; slot++) {
+		if (kind[slot] === SLOTS.GIANT) most += MOON.MOST_PER_GIANT
+		else if (kind[slot] === SLOTS.ROCKY) most += MOON.MOST_PER_ROCKY
+	}
+	return most
+}
 
 function generate(ref: SystemRef): System {
 	const seed = SYSTEM_STARS.seedOf(ref)
@@ -24,7 +34,7 @@ function generate(ref: SystemRef): System {
 	const capacity = placed.reduce((sum, { slots }) => sum + slots.count + slots.trojans.reduce((total, count) => total + count, 0), 0)
 	const bodies = BODIES.create(capacity)
 	const belts = BELTS.create(capacity)
-	const moons = MOONS.create(capacity * MOON.MOST_PER_PLANET)
+	const moons = MOONS.create(placed.reduce((sum, { slots }) => sum + _mostMoons(slots), 0))
 	for (const { rng, region, slots } of placed) BODIES.fill({ rng, stars, regions, region, slots, bodies, belts, moons })
 	return { stars, bodies, belts, moons }
 }

@@ -91,7 +91,7 @@ Surface surface(vec3 p) {
 	color = mix(color, uRamp[uRampCount - 1], ring * 0.45);
 	color = mix(color, uStain * (0.9 + 0.5 * streak + 0.25 * curl), eye * 0.85);
 	color *= 1.0 - 0.28 * smoothstep(0.7, 1.0, abs(p.y));
-	float ember = uHeat * smoothstep(0.75, -0.15, tone + 0.45 * curl + 0.3 * streak);
+	float ember = uHeat * mix(smoothstep(0.75, -0.15, tone + 0.45 * curl + 0.3 * streak), 0.65 - 0.3 * tone, uHeat);
 	return Surface(color, 0.05 * (tone - 0.5), ember, 0.0);
 }
 `

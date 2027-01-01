@@ -1,5 +1,6 @@
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
+import { RINGS } from "@/model/rings"
 import { STAR } from "@/model/star"
 import { SPECTRUM } from "@/model/star/spectrum"
 import { BELTS } from "@/model/system/belts"
@@ -189,6 +190,12 @@ function _world(ref: DesignationParams): Stat[] {
 	return [SPIN_STATS.of(ref), _size(ref), ...CONDITION_STATS.of(ref), ...GROUND_STATS.of(ref), ...LIFE_STATS.of(ref)]
 }
 
+function _rings(ref: EntityRef): StatInput[] {
+	const rings = ENTITIES.ringsOf(ref)
+	if (!rings) return []
+	return [{ label: "Rings", value: `${TEXT.capitalize(RINGS.TIERS[rings.tier]!)}, ${TEXT.figure(rings.inner)} to ${TEXT.figure(rings.outer)} radii` }]
+}
+
 function _body(ref: DesignationParams): Stat[] {
 	const { bodies } = ref.system
 	const body = ENTITIES.bodyOf(ref)
@@ -206,7 +213,7 @@ function _body(ref: DesignationParams): Stat[] {
 			mass: UNITS.suns(mass),
 			length: UNITS.au,
 			tint: zone.tint,
-			setting: [...(belt ? [_width(ref)] : []), zone],
+			setting: [...(belt ? [_width(ref)] : []), zone, ..._rings(ref)],
 		}),
 		...(belt ? _belt(ref) : _world(ref)),
 	]

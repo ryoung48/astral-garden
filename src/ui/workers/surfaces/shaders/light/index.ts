@@ -12,6 +12,8 @@ uniform vec3 uAir;
 uniform vec3 uCloud;
 uniform float uDepth;
 uniform vec3 uStar;
+uniform vec3 uPole;
+uniform vec3 uRings;
 uniform float uFill;
 uniform float uPower;
 out vec4 pixel;
@@ -53,7 +55,11 @@ void main() {
 	vec3 normal = normalize(p - slope);
 
 	float facing = dot(p, uStar);
-	float dusk = smoothstep(-0.06, 0.14, facing);
+	float height = dot(uStar, uPole);
+	float along = -dot(p, uPole) / (abs(height) < 0.02 ? 0.02 : height);
+	float crossing = length(p + along * uStar);
+	float ringed = uRings.z * step(0.0, along) * smoothstep(uRings.x, uRings.x + 0.05, crossing) * (1.0 - smoothstep(uRings.y - 0.05, uRings.y, crossing));
+	float dusk = smoothstep(-0.06, 0.14, facing) * (1.0 - 1.2 * ringed);
 	float direct = max(0.0, dot(normal, uStar)) * dusk;
 	float day = max(0.0, facing) * dusk;
 	float water = ground.a * uWaterShine;

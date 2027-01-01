@@ -25,7 +25,7 @@ export type World = {
 	water: number
 }
 
-export type Sun = { mass: number; luminosity: number; axis: number; eccentricity: number; age: number }
+export type Sun = { mass: number; luminosity: number; axis: number; eccentricity: number; age: number; protostar: boolean }
 
 export type DesignationParams = EntityRef & { within: string }
 

@@ -12,7 +12,7 @@ const worlds = Array.from({ length: 400 }, (_, index) => SYSTEM.generate({ seed:
 		.filter((ref) => !ENTITIES.isStar(ref) && !ENTITIES.isBelt(ref))
 		.map(ENTITIES.worldOf),
 )
-const drawn = worlds.map((world) => ({ world, params: SURFACES.request({ world, light: 0, radius: 10 }) }))
+const drawn = worlds.map((world) => ({ world, params: SURFACES.request({ world, rings: null, light: 0, radius: 10 }) }))
 
 test("every world can be drawn from its own values", () => {
 	const broken = drawn.filter(({ params }) =>
@@ -33,7 +33,7 @@ test("only worlds locked to their star keep one face lit", () => {
 
 test("colder worlds carry more ice", () => {
 	const world = worlds.find(({ type, lock }) => PLANET.TYPES[type] === "tectonic" && lock === TIDES.FREE)!
-	const frost = (thaw: number) => SURFACES.request({ world: { ...world, thaw }, light: 0, radius: 10 }).dials.frost!
+	const frost = (thaw: number) => SURFACES.request({ world: { ...world, thaw }, rings: null, light: 0, radius: 10 }).dials.frost!
 	expect(frost(-30)).toBeLessThan(frost(0))
 	expect(frost(0)).toBeLessThan(frost(20))
 })
@@ -41,13 +41,13 @@ test("colder worlds carry more ice", () => {
 test("methane seas are not drawn as water", () => {
 	const world = worlds.find(({ type }) => PLANET.TYPES[type] === "oceanic")!
 	const sea = (chemistry: (typeof MAKEUP.CHEMISTRIES)[number]) =>
-		SURFACES.request({ world: { ...world, chemistry: MAKEUP.CHEMISTRIES.indexOf(chemistry) }, light: 0, radius: 10 }).colors.water
+		SURFACES.request({ world: { ...world, chemistry: MAKEUP.CHEMISTRIES.indexOf(chemistry) }, rings: null, light: 0, radius: 10 }).colors.water
 	expect(sea("methane")).not.toEqual(sea("water"))
 })
 
 test("faster spin gives helians more bands, and heat changes their sky", () => {
 	const world = worlds.find(({ type }) => PLANET.TYPES[type] === "helian")!
-	const draw = (change: Partial<typeof world>) => SURFACES.request({ world: { ...world, ...change }, light: 0, radius: 10 })
+	const draw = (change: Partial<typeof world>) => SURFACES.request({ world: { ...world, ...change }, rings: null, light: 0, radius: 10 })
 	expect(draw({ day: 12 }).dials.bands).toBeGreaterThan(draw({ day: 60 }).dials.bands!)
 	const skies = [1000, 500, 300, 190, 100, 40].map((kelvin) => draw({ kelvin }).colors.ramp!.join())
 	expect(new Set(skies).size).toBe(skies.length)
@@ -55,7 +55,8 @@ test("faster spin gives helians more bands, and heat changes their sky", () => {
 
 test("warm haze hides helian storms, which are most common on cold ones", () => {
 	const helians = worlds.filter(({ type }) => PLANET.TYPES[type] === "helian")
-	const stormy = (kelvin: number) => helians.filter((world) => SURFACES.request({ world: { ...world, kelvin }, light: 0, radius: 10 }).dials.gale! > 0).length
+	const stormy = (kelvin: number) =>
+		helians.filter((world) => SURFACES.request({ world: { ...world, kelvin }, rings: null, light: 0, radius: 10 }).dials.gale! > 0).length
 	expect(stormy(500)).toBe(0)
 	expect(stormy(300)).toBeGreaterThan(0)
 	expect(stormy(100)).toBeGreaterThan(stormy(300))
@@ -64,7 +65,7 @@ test("warm haze hides helian storms, which are most common on cold ones", () => 
 test("geo-cyclics change with their air and geo-tidals with their liquid", () => {
 	const palette = (look: string, change: Partial<(typeof worlds)[number]>) => {
 		const world = worlds.find(({ type }) => PLANET.TYPES[type] === look)!
-		return SURFACES.request({ world: { ...world, ...change }, light: 0, radius: 10 }).colors.ramp!.join()
+		return SURFACES.request({ world: { ...world, ...change }, rings: null, light: 0, radius: 10 }).colors.ramp!.join()
 	}
 	expect(palette("geo-cyclic", { air: ATMOSPHERE.TRACE })).not.toBe(palette("geo-cyclic", { air: ATMOSPHERE.EXOTIC }))
 	const liquids = (["water", "ammonia", "methane"] as const).map((name) => palette("geo-tidal", { surface: 90, chemistry: MAKEUP.CHEMISTRIES.indexOf(name) }))
@@ -75,7 +76,7 @@ test("carbon worlds are darker than others of their type", () => {
 	const world = worlds.find(({ type }) => PLANET.TYPES[type] === "arid")!
 	const brightness = (material: number) => {
 		const [red, green, blue] = [1, 3, 5].map((at) =>
-			Number.parseInt(SURFACES.request({ world: { ...world, material }, light: 0, radius: 10 }).colors.ramp![1]!.slice(at, at + 2), 16),
+			Number.parseInt(SURFACES.request({ world: { ...world, material }, rings: null, light: 0, radius: 10 }).colors.ramp![1]!.slice(at, at + 2), 16),
 		)
 		return red! + green! + blue!
 	}
@@ -85,10 +86,23 @@ test("carbon worlds are darker than others of their type", () => {
 test("lava follows day side heat on jani-lithics and tidal heat on hebeans", () => {
 	const heat = (look: string, change: Partial<(typeof worlds)[number]>) => {
 		const world = worlds.find(({ type }) => PLANET.TYPES[type] === look)!
-		return SURFACES.request({ world: { ...world, ...change }, light: 0, radius: 10 }).dials.heat!
+		return SURFACES.request({ world: { ...world, ...change }, rings: null, light: 0, radius: 10 }).dials.heat!
 	}
 	expect(heat("jani-lithic", { hottest: 800 })).toBe(0)
 	expect(heat("jani-lithic", { hottest: 2000 })).toBe(1)
 	expect(heat("hebean", { heat: 5 })).toBe(0)
 	expect(heat("hebean", { heat: 50 })).toBeLessThan(heat("hebean", { heat: 500 }))
+})
+
+test("gas giants change color with temperature", () => {
+	const world = worlds.find(({ type }) => PLANET.TYPES[type] === "jovian")!
+	const ramps = [40, 120, 210, 300, 420, 620, 860, 1100, 1450, 2100].map((kelvin) =>
+		SURFACES.request({ world: { ...world, kelvin }, rings: null, light: 0, radius: 10 }).colors.ramp!.join(),
+	)
+	expect(new Set(ramps).size).toBe(ramps.length)
+})
+
+test("rings are never seen exactly edge on", () => {
+	const rings = { tier: 2, tint: 0, inner: 1.5, outer: 2, opacity: 0.5 }
+	expect(worlds.every((world) => Math.abs(SURFACES.request({ world, rings, light: 0, radius: 10 }).nod) >= 0.2)).toBe(true)
 })

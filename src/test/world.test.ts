@@ -54,7 +54,8 @@ test("claims only take unowned neighbors, one at a time", () => {
 
 function nearestOpen(world: World, nation: number, open: (system: number) => boolean): number {
 	const home = galaxy.homes[nation]!
-	const distance = (system: number) => CLAIM.distance({ positions: galaxy.positions, from: system, to: home })
+	const distance = (system: number) =>
+		(galaxy.positions[2 * system]! - galaxy.positions[2 * home]!) ** 2 + (galaxy.positions[2 * system + 1]! - galaxy.positions[2 * home + 1]!) ** 2
 	let best: number = CLAIM.NONE
 	for (let system = 0; system < galaxy.systemCount; system++) {
 		if (open(system) && touches(world, system, nation) && (best === CLAIM.NONE || distance(system) < distance(best))) best = system

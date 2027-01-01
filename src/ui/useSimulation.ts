@@ -13,7 +13,7 @@ export const SPEEDS = [
 	{ label: "3072×", daysPerSecond: 92_160 },
 ]
 
-export function useSimulation({ galaxy, seed }: Omit<StartParams, "onSnapshot" | "onGpu">) {
+export function useSimulation({ galaxy, seed }: Omit<StartParams, "onSnapshot">) {
 	const handle = useRef<SimulationHandle | null>(null)
 	const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
 	const [speed, setSpeed] = useState(0)
@@ -21,7 +21,7 @@ export function useSimulation({ galaxy, seed }: Omit<StartParams, "onSnapshot" |
 	const daysPerSecond = paused ? 0 : SPEEDS[speed]!.daysPerSecond
 
 	useEffect(() => {
-		const simulation = SIMULATION_WORKER.start({ galaxy, seed, onGpu: new URLSearchParams(location.search).get("claims") === "gpu", onSnapshot: setSnapshot })
+		const simulation = SIMULATION_WORKER.start({ galaxy, seed, onSnapshot: setSnapshot })
 		handle.current = simulation
 		return simulation.stop
 	}, [galaxy, seed])

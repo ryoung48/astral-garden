@@ -1,4 +1,4 @@
-import type { ClaimProgress, DistanceParams, ProgressParams, TargetParams, TargetResult } from "@/model/claim/types"
+import type { ClaimProgress, ProgressParams, TargetParams, TargetResult } from "@/model/claim/types"
 
 const SURVEY_DAYS_PER_BODY = 60
 const MIN_BODIES = 3
@@ -7,15 +7,6 @@ const OUTPOST_DAYS = 360
 const SURVEY = 0
 const OUTPOST = 1
 const NONE = -1
-const GRID_SCALE = 4
-
-function grid(coordinate: number): number {
-	return Math.round(coordinate * GRID_SCALE)
-}
-
-function distance({ positions, from, to }: DistanceParams): number {
-	return (grid(positions[2 * from]!) - grid(positions[2 * to]!)) ** 2 + (grid(positions[2 * from + 1]!) - grid(positions[2 * to + 1]!)) ** 2
-}
 
 function surveyDays(bodies: number): number {
 	return bodies * SURVEY_DAYS_PER_BODY
@@ -33,7 +24,8 @@ function progress({ elapsed, bodies }: ProgressParams): ClaimProgress {
 
 function target({ galaxy, owner, reserved, borderHead, borderNext, nation }: TargetParams): TargetResult {
 	const { positions, laneAdjOffset, laneAdjList, homes } = galaxy
-	const home = homes[nation]!
+	const homeX = positions[2 * homes[nation]!]!
+	const homeY = positions[2 * homes[nation]! + 1]!
 	let best = NONE
 	let source = NONE
 	let nearest = Number.POSITIVE_INFINITY
@@ -44,9 +36,9 @@ function target({ galaxy, owner, reserved, borderHead, borderNext, nation }: Tar
 			const next = laneAdjList[i]!
 			if (owner[next] !== NONE || reserved[next] === 1) continue
 			open = true
-			const away = distance({ positions, from: next, to: home })
-			if (away < nearest || (away === nearest && system < source)) {
-				nearest = away
+			const distance = (positions[2 * next]! - homeX) ** 2 + (positions[2 * next + 1]! - homeY) ** 2
+			if (distance < nearest || (distance === nearest && system < source)) {
+				nearest = distance
 				best = next
 				source = system
 			}
@@ -69,7 +61,5 @@ export const CLAIM = {
 	surveyDays,
 	totalDays,
 	progress,
-	grid,
-	distance,
 	target,
 }

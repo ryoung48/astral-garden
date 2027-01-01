@@ -40,12 +40,12 @@ function _climate({ type, kelvin }: World): Climate {
 }
 
 function request({ world, light, radius }: RequestParams): SurfaceParams {
-	const { kind, relief, clouds, air, locked, dials, colors, frozen } = STYLES[PLANET.TYPES[world.type]!]
+	const { kind, relief, clouds, air, locked, dials, colors, bands, frozen } = STYLES[PLANET.TYPES[world.type]!]
 	const { color: _, ...look } = _look(world)
 	const seed = _seed(world)
 	const rng = RANDOM.create(seed)
 	const rolled = Object.fromEntries(Object.entries(dials).map(([name, [min, max]]) => [name, rng.uniform({ min: min!, max: max! })]))
-	if (kind === "banded") rolled.heat = _share(STYLE.climate.ember.from, STYLE.climate.ember.to, world.kelvin)
+	rolled.heat ??= bands ? _share(STYLE.climate.ember.from, STYLE.climate.ember.to, world.kelvin) : 0
 	const climate = frozen ? _climate(world) : null
 	if (climate) {
 		rolled.frost = Math.max(STYLE.climate.least, climate.frost)

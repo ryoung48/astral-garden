@@ -14,13 +14,6 @@ const LONG_DAY = 40
 const THICK_BAR = 2.5
 
 const LOCKS = ["free", "3:2 resonance", "its star", "its planet", "its moon"] as const
-const NOTES = [
-	"It spins freely, so its day is not tied to its orbit.",
-	"It turns three times for every two orbits.",
-	"One side always faces its star, in endless day, and the other is always dark.",
-	"One side always faces its planet, as our Moon faces Earth.",
-	"The same side always faces one of its moons.",
-] as const
 const FREE = 0
 const RESONANT = 1
 const STAR = 2
@@ -93,7 +86,6 @@ function heat({ planet, moon, distance, days, eccentricity }: HeatParams): numbe
 
 export const TIDES = {
 	LOCKS,
-	NOTES,
 	FREE,
 	RESONANT,
 	STAR,

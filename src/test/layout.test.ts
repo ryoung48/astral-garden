@@ -57,8 +57,7 @@ test(
 		let broken = 0
 		for (const system of systems) {
 			const entities = Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity }))
-			const listed = [...SYSTEM_STATS.overview(system), ...entities.flatMap(SYSTEM_STATS.entity)]
-			const stats = listed.flatMap((stat) => [stat, ...(stat.related ?? [])])
+			const stats = [...SYSTEM_STATS.overview(system), ...entities.flatMap(SYSTEM_STATS.entity)]
 			for (const stat of stats) {
 				if (new Set(stat.inputs.map(({ label }) => label)).size !== stat.inputs.length) broken++
 				if (stat.inputs.length === 0 || /NaN|undefined|Infinity/.test(JSON.stringify(stat))) broken++
@@ -69,17 +68,17 @@ test(
 	SLOW_MS,
 )
 
-test("the details tab lists the chosen lines in order and keeps every other stat in a tooltip", () => {
+test("the details tab lists the chosen lines in order and the size tooltip stays short", () => {
 	const chosen = ["Orbit", "Year", "Day", "Size", "Atmosphere", "Temperature", "Hydrosphere", "Seismology", "Life", "Habitability"]
-	const folded = ["Gravity", "Mass", "Composition", "Air type", "Pressure", "Tidal lock", "Axial tilt", "Zone", "Eccentricity", "Inclination"]
+	const sizes = ["Diameter", "Mass", "Volume", "Density", "Gravity", "Composition"]
 	let broken = 0
 	for (const system of systems) {
 		for (let entity = system.stars.count; entity < ENTITIES.count(system); entity++) {
 			if (ENTITIES.isBelt({ system, entity })) continue
 			const stats = SYSTEM_STATS.entity({ system, entity })
 			const expected = chosen.filter((label) => label !== "Seismology" || ENTITIES.worldOf({ system, entity }).kind !== PLANET.JOVIAN)
-			const tucked = new Set(stats.flatMap(({ related = [] }) => related.map(({ label }) => label)))
-			if (stats.map(({ label }) => label).join() !== expected.join() || !folded.every((label) => tucked.has(label))) broken++
+			const shown = stats.find(({ label }) => label === "Size")!.inputs.map(({ label }) => label)
+			if (stats.map(({ label }) => label).join() !== expected.join() || shown.join() !== sizes.join()) broken++
 		}
 	}
 	expect(broken).toBe(0)

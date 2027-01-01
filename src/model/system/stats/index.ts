@@ -12,12 +12,10 @@ import { LIFE_STATS } from "@/model/system/stats/life"
 import { SPIN_STATS } from "@/model/system/stats/spin"
 import type { PathParams } from "@/model/system/stats/types"
 import type { System } from "@/model/system/types"
-import { STAT } from "@/shared/stat"
-import type { Stat } from "@/shared/stat/types"
+import type { Stat, StatInput } from "@/shared/stat/types"
 import { TEXT } from "@/shared/text"
 import { UNITS } from "@/shared/units"
 
-const SUN_KM = 1.3914e6
 const RETROGRADE_DEGREES = 90
 const CLASS_NAMES = ["bright supergiant", "supergiant", "bright giant", "giant", "subgiant", "main sequence", "subdwarf", "neutron star", "pulsar", "magnetar"]
 
@@ -40,31 +38,20 @@ function kind(ref: EntityRef): string {
 }
 
 function _path({ around, axis, eccentricity, inclination, years, mass, length, setting }: PathParams): Stat[] {
-	const retrograde = inclination > RETROGRADE_DEGREES
+	const direction = inclination > RETROGRADE_DEGREES ? "retrograde" : "prograde"
 	return [
-		STAT.fold({
-			stat: {
-				label: "Orbit",
-				value: length(axis),
-				inputs: [
-					{ label: "Around", value: around },
-					{ label: "Nearest", value: length(axis * (1 - eccentricity)) },
-					{ label: "Farthest", value: length(axis * (1 + eccentricity)) },
-				],
-			},
-			related: [
+		{
+			label: "Orbit",
+			value: length(axis),
+			inputs: [
+				{ label: "Around", value: around },
+				{ label: "Nearest", value: length(axis * (1 - eccentricity)) },
+				{ label: "Farthest", value: length(axis * (1 + eccentricity)) },
+				{ label: "Eccentricity", value: TEXT.figure(eccentricity) },
+				{ label: "Inclination", value: `${UNITS.degrees(inclination)}, ${direction}` },
 				...setting,
-				_eccentricity({ eccentricity, axis, length }),
-				{
-					label: "Inclination",
-					value: UNITS.degrees(inclination),
-					inputs: [
-						{ label: "Direction", value: retrograde ? "Retrograde" : "Prograde" },
-						{ label: "Retrograde above", value: UNITS.degrees(RETROGRADE_DEGREES) },
-					],
-				},
 			],
-		}),
+		},
 		{
 			label: "Year",
 			value: UNITS.years(years),
@@ -89,19 +76,11 @@ function _star(ref: EntityRef): Stat[] {
 		{ label: "Subtype", value: String(stars.subtype[star]) },
 	]
 	const stats: Stat[] = [
-		STAT.fold({
-			stat: { label: "Mass", value: UNITS.suns(mass), inputs: typed },
-			related: [
-				{
-					label: hole ? "Disk diameter" : "Diameter",
-					value: UNITS.km(stars.diameter[star]! * SUN_KM),
-					inputs: [
-						{ label: "The Sun", value: UNITS.km(SUN_KM) },
-						{ label: "Compared with it", value: `× ${TEXT.figure(stars.diameter[star]!)}` },
-					],
-				},
-			],
-		}),
+		{
+			label: "Mass",
+			value: UNITS.suns(mass),
+			inputs: [...typed, { label: hole ? "Disk diameter" : "Diameter", value: UNITS.suns(stars.diameter[star]!) }],
+		},
 		{
 			label: "Brightness",
 			value: UNITS.suns(stars.luminosity[star]!),
@@ -138,30 +117,8 @@ function _star(ref: EntityRef): Stat[] {
 	]
 }
 
-function _eccentricity({ eccentricity, axis, length }: Pick<PathParams, "eccentricity" | "axis" | "length">): Stat {
-	return {
-		label: "Eccentricity",
-		value: TEXT.figure(eccentricity),
-		inputs: [
-			{ label: "Circle", value: "0" },
-			{ label: "Average distance", value: length(axis) },
-			{ label: "Closer and farther by", value: length(axis * eccentricity) },
-		],
-	}
-}
-
-function _zone({ luminosity, axis }: { luminosity: number; axis: number }): Stat {
-	return {
-		label: "Zone",
-		value: TEXT.capitalize(ORBIT.ZONES[ORBIT.zone({ luminosity, axis })]!),
-		inputs: [
-			{ label: "Starlight", value: UNITS.suns(luminosity) },
-			{ label: "Distance", value: UNITS.au(axis) },
-			{ label: "Bare-rock warmth", value: UNITS.celsius(ORBIT.kelvin({ luminosity, axis })) },
-			{ label: "Epistellar above", value: UNITS.celsius(ORBIT.EPISTELLAR_KELVIN) },
-			{ label: "Outer below", value: UNITS.celsius(ORBIT.OUTER_KELVIN) },
-		],
-	}
+function _zone({ luminosity, axis }: { luminosity: number; axis: number }): StatInput {
+	return { label: "Zone", value: TEXT.capitalize(ORBIT.ZONES[ORBIT.zone({ luminosity, axis })]!) }
 }
 
 function _belt(ref: EntityRef): Stat[] {
@@ -173,9 +130,9 @@ function _belt(ref: EntityRef): Stat[] {
 		{ label: "Carbon", value: `${belts.carbon[belt]}%` },
 		{ label: "Ice", value: `${belts.ice[belt]}%` },
 	]
-	const sun = ENTITIES.sunOf(ref)
+	const rest = { label: "Dust and the rest", value: `${_rest(ref)}%` }
 	const frost = [
-		{ label: "Bare-rock warmth", value: UNITS.celsius(ORBIT.kelvin(sun)) },
+		{ label: "Bare-rock warmth", value: UNITS.celsius(ORBIT.kelvin(ENTITIES.sunOf(ref))) },
 		{ label: "Ice lasts below", value: UNITS.celsius(BELTS.SNOW_KELVIN) },
 	]
 	return [
@@ -184,24 +141,14 @@ function _belt(ref: EntityRef): Stat[] {
 			value: String(belts.richness[belt]),
 			inputs: [...shares, { label: "Bulk", value: String(belts.bulk[belt]) }],
 		},
-		...shares.map((share, index) => ({
-			...share,
-			inputs: [...shares.filter((_, other) => other !== index), { label: "Dust and the rest", value: `${_rest(ref)}%` }, ...frost],
-		})),
+		...shares.map((share) => ({ ...share, inputs: share.label === "Ice" ? [rest, ...frost] : [rest] })),
 	]
 }
 
-function _width(ref: EntityRef): Stat {
+function _width(ref: EntityRef): StatInput {
 	const { inner, outer } = ref.system.belts
 	const belt = ENTITIES.beltOf(ref)
-	return {
-		label: "Width",
-		value: UNITS.au(outer[belt]! - inner[belt]!),
-		inputs: [
-			{ label: "Inner edge", value: UNITS.au(inner[belt]!) },
-			{ label: "Outer edge", value: UNITS.au(outer[belt]!) },
-		],
-	}
+	return { label: "Width", value: UNITS.au(outer[belt]! - inner[belt]!) }
 }
 
 function _rest(ref: EntityRef): number {
@@ -210,64 +157,25 @@ function _rest(ref: EntityRef): number {
 	return 100 - metal[belt]! - stone[belt]! - carbon[belt]! - ice[belt]!
 }
 
-function _bulk(ref: EntityRef): Stat {
-	const { kind: group, diameter, mass, material } = ENTITIES.worldOf(ref)
+function _size(ref: EntityRef): Stat {
+	const { diameter, mass, material } = ENTITIES.worldOf(ref)
 	const size = diameter / PLANET.EARTH_KM
-	return STAT.fold({
-		stat: {
-			label: "Size",
-			value: UNITS.km(diameter),
-			inputs: [
-				{ label: "Diameter", value: UNITS.km(diameter) },
-				{ label: "Size group", value: TEXT.capitalize(PLANET.KINDS[group]!) },
-				{ label: "Earth", value: UNITS.km(PLANET.EARTH_KM) },
-				{ label: "Compared with it", value: `× ${TEXT.figure(size)}` },
-			],
-		},
-		related: [
-			{
-				label: "Gravity",
-				value: `${TEXT.figure(PLANET.gravity({ mass, diameter }))} g`,
-				inputs: [
-					{ label: "Mass", value: UNITS.earths(mass) },
-					{ label: "Diameter squared", value: `÷ ${TEXT.figure(size ** 2)}` },
-				],
-			},
-			{
-				label: "Mass",
-				value: UNITS.earths(mass),
-				inputs: [
-					{ label: "Volume", value: UNITS.earths(size ** 3) },
-					{ label: "Density, Earth is 1", value: TEXT.figure(mass / size ** 3) },
-				],
-			},
-			{
-				label: "Composition",
-				value: TEXT.capitalize(PLANET.MATERIALS[material]!),
-				note: PLANET.MATERIAL_NOTES[material]!,
-				inputs: [
-					{ label: "Density, Earth is 1", value: TEXT.figure(mass / size ** 3) },
-					{ label: "Mass", value: UNITS.earths(mass) },
-					{ label: "Diameter", value: UNITS.km(diameter) },
-					{ label: "Distance from star", value: UNITS.au(ENTITIES.sunOf(ref).axis) },
-					{ label: "System age", value: UNITS.billionYears(ENTITIES.sunOf(ref).age) },
-				],
-			},
+	return {
+		label: "Size",
+		value: UNITS.km(diameter),
+		inputs: [
+			{ label: "Diameter", value: UNITS.earths(size) },
+			{ label: "Mass", value: UNITS.earths(mass) },
+			{ label: "Volume", value: UNITS.earths(size ** 3) },
+			{ label: "Density", value: UNITS.earths(mass / size ** 3) },
+			{ label: "Gravity", value: `${TEXT.figure(PLANET.gravity({ mass, diameter }))} g` },
+			{ label: "Composition", value: TEXT.capitalize(PLANET.MATERIALS[material]!) },
 		],
-	})
+	}
 }
 
 function _world(ref: EntityRef): Stat[] {
-	const { temperature, air, water } = CONDITION_STATS.of(ref)
-	return [
-		SPIN_STATS.of(ref),
-		_bulk(ref),
-		air,
-		temperature,
-		STAT.fold({ stat: water, related: GROUND_STATS.surface(ref) }),
-		...GROUND_STATS.interior(ref),
-		...LIFE_STATS.of(ref),
-	]
+	return [SPIN_STATS.of(ref), _size(ref), ...CONDITION_STATS.of(ref), ...GROUND_STATS.of(ref), ...LIFE_STATS.of(ref)]
 }
 
 function _body(ref: EntityRef): Stat[] {

@@ -3,7 +3,7 @@ import { WORKER } from "@/ui/workers/client"
 import { GPU } from "@/ui/workers/surfaces/gpu"
 import type { Gpu, Program, Uniform } from "@/ui/workers/surfaces/gpu/types"
 import { SHADERS } from "@/ui/workers/surfaces/shaders"
-import type { GlobeParams, Kind, SurfaceParams, Vector } from "@/ui/workers/surfaces/types"
+import type { GlobeParams, Kind, ShaderParams, SurfaceParams, Vector } from "@/ui/workers/surfaces/types"
 
 const { reach, star: starLight } = TOKENS.system.surface
 const SAMPLES = { width: 128, height: 64 }
@@ -12,6 +12,19 @@ const HEIGHT_CHANNEL = 2
 const TEXELS_PER_WAVE = 4
 const SEAFARING = new Set<Kind>(["living", "restless"])
 const GASEOUS = new Set<Kind>(["veil", "banded", "envelope"])
+const MOST_COMMON_FIRST: ShaderParams[] = [
+	{ kind: "rocky", cloudy: false },
+	{ kind: "living", cloudy: true },
+	{ kind: "banded", cloudy: false },
+	{ kind: "icy", cloudy: false },
+	{ kind: "envelope", cloudy: false },
+	{ kind: "volcanic", cloudy: false },
+	{ kind: "molten", cloudy: false },
+	{ kind: "restless", cloudy: true },
+	{ kind: "baked", cloudy: false },
+	{ kind: "veil", cloudy: false },
+	{ kind: "molten", cloudy: true },
+]
 const UNLIT = Array(4).fill("#000000")
 const programs = new Map<string, Promise<Program>>()
 let gpu: Gpu | null = null
@@ -20,9 +33,17 @@ let last: Promise<unknown> = Promise.resolve()
 function _program(name: string, source: () => string): Promise<Program> {
 	const known = programs.get(name)
 	if (known) return known
-	const program = gpu!.compile(SHADERS.vertex, source())
+	gpu ??= GPU.create()
+	const program = gpu.compile(SHADERS.vertex, source())
 	programs.set(name, program)
 	return program
+}
+
+const _surface = (params: ShaderParams) => _program(`${params.kind}:${params.cloudy}`, () => SHADERS.surface(params))
+const _light = () => _program("light", () => SHADERS.light)
+
+async function _prepare(): Promise<void> {
+	await Promise.all([_light(), ...MOST_COMMON_FIRST.map(_surface)])
 }
 
 function _unit([x, y, z]: Vector): Vector {
@@ -80,13 +101,9 @@ async function _shore(program: Program, uniforms: Record<string, Uniform>): Prom
 }
 
 async function _draw({ pixels, kind, seed, dials, colors, relief, air, cloud, light, ...turn }: SurfaceParams): Promise<ImageBitmap> {
-	gpu ??= GPU.create()
 	const star = _unit([Math.cos(light) * starLight.across, Math.sin(light) * starLight.across, starLight.toward])
 	const cloudy = dials.cover! > 0
-	const [program, lighting] = await Promise.all([
-		_program(`${kind}:${cloudy}`, () => SHADERS.surface({ kind, cloudy })),
-		_program("light", () => SHADERS.light),
-	])
+	const [program, lighting] = await Promise.all([_surface({ kind, cloudy }), _light()])
 	const uniforms: Record<string, Uniform> = {
 		..._uniforms({ dials, colors }),
 		uRampCount: colors.ramp!.length,
@@ -99,12 +116,12 @@ async function _draw({ pixels, kind, seed, dials, colors, relief, air, cloud, li
 		uGlobe: _globe({ ...turn, star }),
 	}
 	if (SEAFARING.has(kind)) uniforms.uShore = await _shore(program, uniforms)
-	const target = gpu.target(pixels, pixels)
-	await gpu.runInSlices({ program, target, width: pixels, height: pixels, uniforms })
-	gpu.canvas.width = pixels
-	gpu.canvas.height = pixels
-	gpu.bind(target)
-	gpu.run({
+	const target = gpu!.target(pixels, pixels)
+	await gpu!.runInSlices({ program, target, width: pixels, height: pixels, uniforms })
+	gpu!.canvas.width = pixels
+	gpu!.canvas.height = pixels
+	gpu!.bind(target)
+	gpu!.run({
 		program: lighting,
 		target: null,
 		width: pixels,
@@ -126,8 +143,8 @@ async function _draw({ pixels, kind, seed, dials, colors, relief, air, cloud, li
 			uPower: starLight.power,
 		},
 	})
-	gpu.release(target)
-	return gpu.canvas.transferToImageBitmap()
+	gpu!.release(target)
+	return gpu!.canvas.transferToImageBitmap()
 }
 
 function draw(params: SurfaceParams): Promise<ImageBitmap> {
@@ -137,3 +154,4 @@ function draw(params: SurfaceParams): Promise<ImageBitmap> {
 }
 
 WORKER.serve({ scope: self as unknown as Worker, run: draw, transfer: (bitmap) => [bitmap] })
+_prepare().catch((error) => console.error(error))

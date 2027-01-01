@@ -1,10 +1,10 @@
-import type { Pending, Request, Response, ServeParams } from "@/ui/workers/client/types"
+import type { Client, Pending, Request, Response, ServeParams } from "@/ui/workers/client/types"
 
-function create<P, R>(spawn: () => Worker): (params: P) => Promise<R> {
+function create<P, R>(spawn: () => Worker): Client<P, R> {
 	const pending = new Map<number, Pending<R>>()
 	let worker: Worker | null = null
 	let lastId = 0
-	const start = () => {
+	const _spawn = () => {
 		const started = spawn()
 		started.onmessage = ({ data }: MessageEvent<Response<R>>) => {
 			const waiting = pending.get(data.id)!
@@ -19,13 +19,17 @@ function create<P, R>(spawn: () => Worker): (params: P) => Promise<R> {
 		}
 		return started
 	}
-	return (params) =>
-		new Promise((resolve, reject) => {
-			worker ??= start()
+	const start = () => {
+		worker ??= _spawn()
+		return worker
+	}
+	const run = (params: P) =>
+		new Promise<R>((resolve, reject) => {
 			const id = ++lastId
 			pending.set(id, { resolve, reject })
-			worker.postMessage({ id, params } satisfies Request<P>)
+			start().postMessage({ id, params } satisfies Request<P>)
 		})
+	return Object.assign(run, { start })
 }
 
 function serve<P, R>({ scope, run, transfer }: ServeParams<P, R>): void {

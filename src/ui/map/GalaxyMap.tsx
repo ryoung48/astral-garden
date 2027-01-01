@@ -16,6 +16,7 @@ import { WorldRail } from "@/ui/map/world-rail/WorldRail"
 import { shapeTitle } from "@/ui/start/labels"
 import { SystemScreen } from "@/ui/system/SystemScreen"
 import { SPEEDS, useSimulation } from "@/ui/useSimulation"
+import { SURFACES_WORKER } from "@/ui/workers/surfaces"
 import "./map.css"
 
 export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) => {
@@ -30,7 +31,15 @@ export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) 
 	const transport = <Transport speed={speed} paused={paused} run={run} toggle={toggle} />
 
 	useEffect(() => {
-		const scene = SCENE.create({ canvas: canvasRef.current!, frame: frameRef.current!, galaxy, seed: params.seed, onPick: setSystem, onHover: setHovered })
+		const scene = SCENE.create({
+			canvas: canvasRef.current!,
+			frame: frameRef.current!,
+			galaxy,
+			seed: params.seed,
+			onPick: setSystem,
+			onHover: setHovered,
+			onReady: SURFACES_WORKER.prepare,
+		})
 		sceneRef.current = scene
 		return scene.dispose
 	}, [galaxy, params.seed])

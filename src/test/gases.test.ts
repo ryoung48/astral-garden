@@ -83,6 +83,21 @@ test("known worlds get the gases they really have", () => {
 	expect(main(JUPITER).slice(0, 2)).toEqual(["H₂", "He"])
 })
 
+test("toxic and flammable air counts as a gas mix, and clean breathable air does not", () => {
+	const hazards = (world: typeof EARTH) => {
+		const dangers = GASES.dangers({ ...world, shares: GASES.mix(world) })
+		return GASES.hazardsIn({ ...dangers, hazards: world.hazards })
+	}
+	expect(hazards(EARTH)).toBe(0)
+	expect(hazards({ ...EARTH, hazards: ATMOSPHERE.SULPHUR })).toBe(ATMOSPHERE.SULPHUR)
+	expect(hazards({ ...EARTH, air: ATMOSPHERE.CORROSIVE })).toBe(ATMOSPHERE.GAS_MIX)
+	expect(hazards({ ...EARTH, air: ATMOSPHERE.INSIDIOUS })).toBe(ATMOSPHERE.GAS_MIX)
+	const burning = new Float64Array(GASES.NAMES.length)
+	burning[GASES.OXYGEN] = 0.2
+	burning[GASES.FORMULAS.indexOf("CH₄")] = 0.1
+	expect(GASES.dangers({ air: ATMOSPHERE.EXOTIC, pressure: 1, shares: burning }).flammable).toHaveLength(1)
+})
+
 test("carbon worlds swap carbon dioxide for methane", () => {
 	const plainAir = { ...EARTH, air: ATMOSPHERE.EXOTIC }
 	const methane = (material: number) => GASES.mix({ ...plainAir, material })[GASES.FORMULAS.indexOf("CH₄")]!
@@ -123,6 +138,9 @@ test("every mix adds up, and only breathable air holds much oxygen", () => {
 				life: at(worlds.life),
 			})
 			const oxygen = shares[GASES.OXYGEN]!
+			const clean = worlds.air[row] === ATMOSPHERE.BREATHABLE && worlds.hazards[row] === 0
+			const { toxic, flammable } = GASES.dangers({ shares, air: worlds.air[row]!, pressure: worlds.pressure[row]! })
+			if (clean && toxic.length + flammable.length > 0) broken++
 			if (!(Math.abs(shares.reduce((sum, share) => sum + share, 0) - 1) < 1e-6) || shares.some((share) => !(share >= 0))) broken++
 			if (worlds.air[row] === ATMOSPHERE.BREATHABLE && oxygen * worlds.pressure[row]! < 0.03) broken++
 			if (worlds.air[row] !== ATMOSPHERE.BREATHABLE && oxygen > 0.3) broken++

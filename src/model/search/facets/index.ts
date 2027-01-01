@@ -3,6 +3,7 @@ import { BIOSPHERE } from "@/model/biosphere"
 import { CLIMATE } from "@/model/climate"
 import { MAKEUP } from "@/model/climate/makeup"
 import { HABITABILITY } from "@/model/habitability"
+import { MOON } from "@/model/moon"
 import { PASTA } from "@/model/pasta"
 import type { Word } from "@/model/pasta/types"
 import { PLANET } from "@/model/planet"
@@ -110,6 +111,17 @@ function _hasLiquidWater(ref: EntityRef): boolean {
 	)
 }
 
+function _isTwin(ref: EntityRef): boolean {
+	const { bodies, moons } = ref.system
+	const { row } = ENTITIES.rowOf(ref)
+	const body = ENTITIES.isMoon(ref) ? moons.body[row]! : row
+	if (bodies.lock[body] !== TIDES.MOON) return false
+	const sizeOf = ({ mass, diameter }: typeof bodies | typeof moons, at: number) => ({ mass: mass[at]!, diameter: diameter[at]! })
+	const parent = sizeOf(bodies, body)
+	const isTwin = (moon: number) => moons.body[moon] === body && MOON.isTwin({ parent, moon: sizeOf(moons, moon) })
+	return ENTITIES.isMoon(ref) ? isTwin(row) : Array.from({ length: moons.count }, (_, moon) => moon).some(isTwin)
+}
+
 function _featureBits(ref: EntityRef): number {
 	const { worlds, row } = ENTITIES.rowOf(ref)
 	const planet = !ENTITIES.isMoon(ref)
@@ -122,6 +134,7 @@ function _featureBits(ref: EntityRef): number {
 		ENTITIES.trojanHost(ref) !== ENTITIES.NONE,
 		planet && ref.system.bodies.center[row] === REGIONS.BARYCENTER,
 		!planet && worlds.diameter[row]! >= OVERSIZED * ref.system.bodies.diameter[ref.system.moons.body[row]!]!,
+		_isTwin(ref),
 	)
 }
 
@@ -232,7 +245,8 @@ const FACETS_LIST: Facet[] = [
 			{ label: "Extreme quakes", note: "The highest level of seismic activity.", words: "volcanic seismic volcanoes" },
 			{ label: "Trojan", note: "Shares a larger planet's orbit.", words: "co-orbital" },
 			{ label: "Circles two stars", words: "circumbinary binary tatooine" },
-			{ label: "Oversized moon", note: "A moon at least 40% as wide as its planet. Ours is 27%.", words: "twin large big double planet" },
+			{ label: "Oversized moon", note: "A moon at least 40% as wide as its planet. Ours is 27%.", words: "large big" },
+			{ label: "Twin planets", note: "Two worlds of similar size circling each other, always face to face.", words: "double binary same size moon" },
 		],
 		bits: solid(_featureBits),
 	},

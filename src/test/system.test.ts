@@ -89,8 +89,9 @@ test("moons sit in order between their planet's surface and the edge of its pull
 			const eccentricity = moons.eccentricity[moon]!
 			const edge = ORBIT.hillRadius({ axis: bodies.axis[body]!, mass: bodies.mass[body]!, hostMass })
 			if (body >= bodies.count || bodies.kind[body] === PLANET.BELT || bodies.trojanOf[body] !== -1) broken++
-			if (!(eccentricity >= 0 && distance * (1 - eccentricity) > bodies.diameter[body]! / 2 && distance * (1 + eccentricity) < edge)) broken++
-			if (!(moons.days[moon]! > 0 && moons.mass[moon]! > 0 && moons.diameter[moon]! <= bodies.diameter[body]! / 2)) broken++
+			if (!(eccentricity >= 0 && distance * (1 - eccentricity) > (bodies.diameter[body]! + moons.diameter[moon]!) / 2 && distance * (1 + eccentricity) < edge))
+				broken++
+			if (!(moons.days[moon]! > 0 && moons.mass[moon]! > 0 && moons.diameter[moon]! <= bodies.diameter[body]!)) broken++
 			if (moon > 0 && moons.body[moon - 1] === body && moons.distance[moon - 1]! >= distance) broken++
 		}
 	}

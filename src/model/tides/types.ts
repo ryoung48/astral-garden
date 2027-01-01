@@ -13,7 +13,7 @@ export type PlanetPullParams = { diameters: number; tilt: number; mass: number }
 
 export type DayParams = { rng: Rng; step: number; extra: number }
 
-export type SettleParams = Omit<Spin, "pull"> & { rng: Rng; modifier: number; period: number }
+export type SettleParams = Omit<Spin, "pull"> & { rng: Rng; modifier: number; period: number; mutual?: boolean }
 
 export type SurgeParams = { mass: number; diameter: number; raiserMass: number; distance: number }
 

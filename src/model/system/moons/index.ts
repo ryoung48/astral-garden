@@ -25,6 +25,7 @@ const ROCHE_MARGIN = 1.2
 const SHREDDING_HEAT = 5000
 const CALMING_TRIES = 8
 const DAY_STEP = 3
+const TWIN_ECCENTRICITY = 0.005
 
 function create(capacity: number): Moons {
 	return {
@@ -55,7 +56,11 @@ function _candidate(params: RollParams): Candidate {
 	const roche = Math.cbrt((2 * PLANET.densityOf(parent)) / PLANET.densityOf(moon)) / 2
 	const roll = DICE.one(rng) + (reach.span < WIDE_SPAN ? 1 : 0)
 	const share =
-		roll <= 3 ? rng.uniform({ min: 0, max: 0.16 }) : roll <= 5 ? rng.uniform({ min: 0.16, max: 0.5 }) : rng.uniform({ min: 0.5, max: FARTHEST_SHARE })
+		roll <= 3 || MOON.isTwin({ parent, moon })
+			? rng.uniform({ min: 0, max: 0.16 })
+			: roll <= 5
+				? rng.uniform({ min: 0.16, max: 0.5 })
+				: rng.uniform({ min: 0.5, max: FARTHEST_SHARE })
 	return {
 		...moon,
 		range: RANGE_TO.findIndex((to) => share <= to),
@@ -88,7 +93,8 @@ function _place({ candidates, reach }: PlaceParams): Placed[] {
 function _write(params: WriteParams): void {
 	const { rng, climates, moons, body, parent, reach, moon, axis, sun, scorched } = params
 	const distance = moon.at * parent.diameter
-	const days = ORBIT.moonDays({ distance, mass: parent.mass })
+	const twin = MOON.isTwin({ parent, moon })
+	const days = ORBIT.moonDays({ distance, mass: twin ? parent.mass + moon.mass : parent.mass })
 	const zone = ORBIT.zone({ luminosity: sun.luminosity, axis })
 	const kind = PLANET.kindOf(moon.size)
 	const close = moon.range === INNER || moon.at <= CLOSE_DIAMETERS
@@ -103,8 +109,9 @@ function _write(params: WriteParams): void {
 	const tilt = ORBIT.tilt(climates)
 	const grip = TIDES.grip({ size: moon.size, eccentricity, tilt, pressure: climate.pressure, age: sun.age })
 	const modifier = grip + TIDES.planetPull({ diameters: moon.at, tilt, mass: parent.mass })
-	const spin = TIDES.settle({ rng: climates, modifier, period: days * UNITS.HOURS_PER_DAY, lock: TIDES.PLANET, day, tilt })
+	const spin = TIDES.settle({ rng: climates, modifier, period: days * UNITS.HOURS_PER_DAY, lock: TIDES.PLANET, day, tilt, mutual: twin })
 	if (spin.lock === TIDES.PLANET && eccentricity > 0.1) eccentricity = Math.min(eccentricity, rollEccentricity())
+	if (twin) eccentricity = Math.min(eccentricity, TWIN_ECCENTRICITY)
 	eccentricity = Math.min(eccentricity, 1 - INNERMOST / moon.at, reach.stable / moon.at - 1)
 
 	const heatAt = () => TIDES.heat({ planet: parent, moon, distance, days, eccentricity })

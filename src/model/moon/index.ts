@@ -1,4 +1,4 @@
-import type { CountParams, Moon, MoonParams, MoonSizeParams, MoonTypeParams } from "@/model/moon/types"
+import type { CountParams, MirrorParams, Moon, MoonParams, MoonSizeParams, MoonTypeParams, RolledSize, TwinParams } from "@/model/moon/types"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { DICE } from "@/shared/dice"
@@ -47,27 +47,37 @@ function _rollGiantMoonSize({ rng, parent }: MoonSizeParams): number {
 	return parent.size === LARGE_JOVIAN && DICE.two(rng) === 12 ? size + 1 : size
 }
 
-function _rollSize({ rng, parent }: MoonSizeParams): number {
+function _rollSize({ rng, parent }: MoonSizeParams): RolledSize {
 	const roll = DICE.one(rng)
-	if (roll <= 3) return 0
+	if (roll <= 3) return { size: 0, twin: false }
 	const giant = parent.kind === PLANET.JOVIAN
-	let size = roll <= 5 ? rng.randint({ min: 0, max: 2 }) : giant ? _rollGiantMoonSize({ rng, parent }) : parent.size - 1 - DICE.one(rng)
+	const size = roll <= 5 ? rng.randint({ min: 0, max: 2 }) : giant ? _rollGiantMoonSize({ rng, parent }) : parent.size - 1 - DICE.one(rng)
 	if (!giant && size === parent.size - 2) {
-		const twin = DICE.two(rng)
-		if (twin === 2) size = parent.size - 1
-		else if (twin === 12) size = parent.size
+		const likeness = DICE.two(rng)
+		if (likeness === 2) return { size: parent.size - 1, twin: true }
+		if (likeness === 12) return { size: parent.size, twin: true }
 	}
-	return size > parent.size ? 0 : Math.max(0, size)
+	return { size: size > parent.size ? 0 : Math.max(0, size), twin: false }
+}
+
+function isTwin({ parent, moon }: TwinParams): boolean {
+	return moon.diameter > parent.diameter * MAX_SHARE
+}
+
+function _mirrored({ value, most }: MirrorParams): number {
+	return value > most ? (most * most) / value : value
 }
 
 function roll(params: MoonParams): Moon {
 	const { rng, parent } = params
-	const rolled = _rollSize(params)
+	const { size: rolled, twin } = _rollSize(params)
 	const largest = parent.diameter * rng.uniform({ min: MIN_SHARE, max: MAX_SHARE })
-	const diameter = Math.min(largest, PLANET.rollDiameter({ rng, size: rolled }))
+	const wanted = PLANET.rollDiameter({ rng, size: rolled })
+	const diameter = twin ? _mirrored({ value: wanted, most: parent.diameter }) : Math.min(largest, wanted)
 	const size = PLANET.sizeWithin({ size: rolled, diameter })
 	const { material, density } = PLANET.rollGround({ ...params, size })
-	return { size, diameter, mass: PLANET.massOf({ density, diameter }), material }
+	const mass = PLANET.massOf({ density, diameter })
+	return { size, diameter, mass: twin ? _mirrored({ value: mass, most: parent.mass }) : mass, material }
 }
 
 function rollType({ rng, parent, kind, size, diameter, zone, close, scorched }: MoonTypeParams): number {
@@ -84,4 +94,4 @@ function rollType({ rng, parent, kind, size, diameter, zone, close, scorched }: 
 	return PLANET.rollType({ rng, zone, kind, scorched })
 }
 
-export const MOON = { MOST_PER_GIANT, MOST_PER_ROCKY, rollCount, roll, rollType }
+export const MOON = { MOST_PER_GIANT, MOST_PER_ROCKY, rollCount, isTwin, roll, rollType }

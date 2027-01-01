@@ -3,11 +3,12 @@ import { CLIMATE } from "@/model/climate"
 import { MAKEUP } from "@/model/climate/makeup"
 import type { Sunlight } from "@/model/climate/types"
 import { GEOLOGY } from "@/model/geology"
+import { MOON } from "@/model/moon"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { STAR } from "@/model/star"
 import { SPECTRUM } from "@/model/star/spectrum"
-import type { Conditions, PlanetParams, SettleParams, SunlightParams, WriteParams } from "@/model/system/conditions/types"
+import type { Conditions, PlanetParams, SettleParams, SunlightParams, TwinOfParams, WriteParams } from "@/model/system/conditions/types"
 import { SURGES } from "@/model/system/surges"
 import { TIDES } from "@/model/tides"
 import type { Spin } from "@/model/tides/types"
@@ -27,6 +28,7 @@ const DRIED = new Map([
 const HOTTEST_TIDE = 1500
 const DAY_STEP = 4
 const JOVIAN_DAY_STEP = 2
+const NO_TWIN = -1
 
 function create(capacity: number): Conditions {
 	return {
@@ -136,6 +138,14 @@ function _settle({ worlds, row, sun, axis, eccentricity, years, rng, scorched }:
 	worlds.air[row] = biosphere.air
 }
 
+function _twinOf({ bodies, moons, body, firstMoon }: TwinOfParams): number {
+	const parent = { mass: bodies.mass[body]!, diameter: bodies.diameter[body]! }
+	for (let moon = firstMoon; moon < moons.count; moon++) {
+		if (MOON.isTwin({ parent, moon: { mass: moons.mass[moon]!, diameter: moons.diameter[moon]! } })) return moon
+	}
+	return NO_TWIN
+}
+
 function _spin({ rng, sun, bodies, moons, body, firstMoon, pressure }: PlanetParams & { pressure: number }): Spin {
 	const size = bodies.size[body]!
 	const jovian = bodies.kind[body] === PLANET.JOVIAN
@@ -145,7 +155,11 @@ function _spin({ rng, sun, bodies, moons, body, firstMoon, pressure }: PlanetPar
 	let pull = TIDES.starPull({ axis: bodies.axis[body]!, hostMass: sun.mass, moonSizes: sizes.reduce((sum, moon) => sum + moon, 0) })
 	let period = bodies.years[body]! * UNITS.DAYS_PER_YEAR
 	let lock: number = TIDES.STAR
-	if (!jovian && size > 0) {
+	const twin = _twinOf({ bodies, moons, body, firstMoon })
+	if (twin !== NO_TWIN) {
+		period = moons.days[twin]!
+		lock = TIDES.MOON
+	} else if (!jovian && size > 0) {
 		const facing = moons.lock.subarray(firstMoon, moons.count).reduce((sum, other) => sum + Number(other === TIDES.PLANET), 0)
 		for (let moon = firstMoon; moon < moons.count; moon++) {
 			if (moons.lock[moon] !== TIDES.PLANET) continue
@@ -158,7 +172,7 @@ function _spin({ rng, sun, bodies, moons, body, firstMoon, pressure }: PlanetPar
 		}
 	}
 	const modifier = pull + TIDES.grip({ size, eccentricity: bodies.eccentricity[body]!, tilt, pressure, age: sun.age })
-	return TIDES.settle({ rng, modifier, period: period * UNITS.HOURS_PER_DAY, lock, day, tilt })
+	return TIDES.settle({ rng, modifier, period: period * UNITS.HOURS_PER_DAY, lock, day, tilt, mutual: twin !== NO_TWIN })
 }
 
 function _lockedType({ type, kind, sun, axis }: { type: number; kind: number; sun: Sunlight; axis: number }): number {

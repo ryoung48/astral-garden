@@ -12,6 +12,8 @@ ${NOISE.craters}
 uniform float uScale;
 uniform float uHeat;
 uniform float uLakes;
+uniform float uFlood;
+uniform float uPlates;
 uniform vec3 uGlow[4];
 
 void place(vec3 p) {
@@ -34,8 +36,13 @@ Surface surface(vec3 p) {
 	float texel = 1.0 / uFinest;
 	float seams = exp(-cellEdge(fold, uScale, 2.0) / max(0.02, texel * uScale * 0.3)) * (0.25 * min(1.0, heat * 6.0) + 0.75 * open)
 		+ 0.75 * exp(-cellEdge(fold, uScale * 3.1, 3.0) / max(0.04, texel * uScale * 0.9)) * open;
+	seams = max(seams, uPlates * (0.45 + 0.6 * fine) * exp(-cellEdge(fold, uScale * 1.5, 8.0) / max(0.035, texel * uScale * 0.45)));
 	float pools = smoothstep(0.62, 0.7, warm * 0.55 + flow * 0.45) * uLakes * min(1.0, heat * 4.0);
 	float molten = clamp(max(seams, pools * (0.55 + 0.45 * smoothstep(0.3, 0.7, fine))) * (0.6 + 0.6 * flow), 0.0, 1.0);
+	float level = mix(0.3, 0.78, uFlood);
+	float sea = step(0.001, uFlood) * (1.0 - smoothstep(level - 0.015, level + 0.015, 0.5 * base + 0.35 * flow + 0.15 * fine));
+	float skin = clamp(0.36 + 1.1 * (warm - 0.5) + 0.7 * (flow - 0.5) + 0.6 * (fine - 0.5), 0.24, 0.95);
+	molten = mix(molten, max(skin, 0.5 * seams), sea);
 	Craters pits = craters(p, 0.0);
 	vec3 color = ramp(clamp(0.55 * base + 0.45 * fine, 0.0, 1.0)) * (1.0 + clamp(pits.bright, -0.3, 0.3));
 	vec3 hot = molten < 0.45 ? mix(uGlow[0], uGlow[1], molten / 0.45) : molten < 0.8 ? mix(uGlow[1], uGlow[2], (molten - 0.45) / 0.35) : mix(uGlow[2], uGlow[3], (molten - 0.8) / 0.2);

@@ -38,7 +38,7 @@ test("neighboring planets keep a stable distance", () => {
 	for (const { stars, bodies } of systems) {
 		const last = new Map<number, number>()
 		for (let body = 0; body < bodies.count; body++) {
-			if (bodies.trojanOf[body] !== -1 || bodies.kind[body] === PLANET.BELT) continue
+			if (bodies.sharedWith[body] !== -1 || bodies.kind[body] === PLANET.BELT) continue
 			const center = bodies.center[body]!
 			const inner = last.get(center)
 			last.set(center, body)
@@ -88,7 +88,7 @@ test("moons sit in order between their planet's surface and the edge of its pull
 			const distance = moons.distance[moon]!
 			const eccentricity = moons.eccentricity[moon]!
 			const edge = ORBIT.hillRadius({ axis: bodies.axis[body]!, mass: bodies.mass[body]!, hostMass })
-			if (body >= bodies.count || bodies.kind[body] === PLANET.BELT || bodies.trojanOf[body] !== -1) broken++
+			if (body >= bodies.count || bodies.kind[body] === PLANET.BELT || bodies.sharedWith[body] !== -1) broken++
 			if (!(eccentricity >= 0 && distance * (1 - eccentricity) > (bodies.diameter[body]! + moons.diameter[moon]!) / 2 && distance * (1 + eccentricity) < edge))
 				broken++
 			if (!(moons.days[moon]! > 0 && moons.mass[moon]! > 0 && moons.diameter[moon]! <= bodies.diameter[body]!)) broken++

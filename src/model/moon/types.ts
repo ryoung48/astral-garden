@@ -15,6 +15,6 @@ export type TwinParams = { parent: PlanetBulk; moon: PlanetBulk }
 
 export type MoonTypeParams = { rng: Rng; parent: Parent; kind: number; size: number; diameter: number; zone: number; close: boolean; scorched: boolean }
 
-export type MoonParams = { rng: Rng; parent: Parent; axis: number; luminosity: number; age: number }
+export type MoonParams = { rng: Rng; parent: Parent; axis: number; luminosity: number; age: number; largest: number }
 
 export type Moon = PlanetBulk & { size: number; material: number }

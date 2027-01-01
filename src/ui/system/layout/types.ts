@@ -19,3 +19,5 @@ export type FinishParams = { system: System; layout: Layout }
 export type LightParams = FinishParams & { entity: number }
 
 export type ShownParams = FinishParams & { entity: number; unit: number }
+
+export type SharedOrbitParams = { system: System; belt: number | undefined; planet: number | undefined }

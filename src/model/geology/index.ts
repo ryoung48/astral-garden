@@ -1,6 +1,7 @@
-import type { HeatParams, MatureParams, MeltParams, MoltenParams, SettleParams } from "@/model/geology/types"
+import type { CrustedParams, HeatParams, MatureParams, MeltParams, MoltenParams, SettleParams } from "@/model/geology/types"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
+import { YOUTH } from "@/model/youth"
 
 const ROCKBALL = PLANET.type("rockball")
 const SNOWBALL = PLANET.type("snowball")
@@ -13,6 +14,8 @@ const KNEADING_HEAT = 5
 const ACTIVE_HEAT = 20
 const DEAD_HEAT = 1
 const MILLION_YEARS = 1000
+const SMALLEST_MOLTEN = 2
+const FASTEST_CRUST = 2
 
 function heat({ size, age, density, moonSizes, isMoon }: HeatParams): number {
 	const stress = size - age + (isMoon ? 1 : 0) + (density > 1 ? 2 : density < 0.5 ? -1 : 0) + moonSizes
@@ -34,14 +37,17 @@ function _settle({ rng, type, kind, zone, tidal, heat: internal }: SettleParams)
 	return restless && tidal < DEAD_HEAT ? GEO_CYCLIC : type
 }
 
+function crusted({ size, age }: CrustedParams): number {
+	return size < SMALLEST_MOLTEN ? Number.POSITIVE_INFINITY : (age * MILLION_YEARS) / ((size - SMALLEST_MOLTEN) ** 2 + FASTEST_CRUST)
+}
+
 function _molten({ type, kind, size, age }: MoltenParams): number {
-	const cooled = size < 2 || age * MILLION_YEARS >= (size - 2) ** 2 + 2
-	return cooled || type === PLANET.MELTBALL || kind === PLANET.JOVIAN ? type : MOLTEN[kind]!
+	return crusted({ size, age }) >= 1 || type === PLANET.MELTBALL || kind === PLANET.JOVIAN ? type : MOLTEN[kind]!
 }
 
 function mature({ sun, size, ...params }: MatureParams): number {
 	const type = _settle(params)
-	return sun.protostar || sun.primordial ? _molten({ type, kind: params.kind, size, age: sun.age }) : type
+	return YOUTH.isYoung(sun) ? _molten({ type, kind: params.kind, size, age: sun.age }) : type
 }
 
-export const GEOLOGY = { heat, melts, mature }
+export const GEOLOGY = { heat, melts, crusted, mature }

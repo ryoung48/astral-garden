@@ -103,6 +103,22 @@ test("gas giants change color with temperature", () => {
 })
 
 test("rings are never seen exactly edge on", () => {
-	const rings = { tier: 2, tint: 0, inner: 1.5, outer: 2, opacity: 0.5 }
+	const rings = { tier: 2, tint: 0, inner: 1.5, outer: 2, reach: 2, opacity: 0.5 }
 	expect(worlds.every((world) => Math.abs(SURFACES.request({ world, rings, light: 0, radius: 10 }).nod) >= 0.2)).toBe(true)
+})
+
+test("magma worlds lose their lava as the crust forms", () => {
+	const world = { ...worlds.find(({ type }) => PLANET.TYPES[type] === "tectonic")!, type: PLANET.type("proto-terrestrial"), age: 0.01 }
+	const stage = (crusted: number) => SURFACES.request({ world: { ...world, crusted }, rings: null, light: 0, radius: 10 }).dials
+	expect(stage(0.05).flood).toBeGreaterThan(stage(0.3).flood!)
+	expect(stage(0.9).flood).toBe(0)
+	expect(stage(0.4).plates).toBeGreaterThan(stage(0.02).plates!)
+	expect(stage(0.9).heat).toBeLessThan(stage(0.05).heat!)
+})
+
+test("only young systems get young looks", () => {
+	const world = { ...worlds.find(({ type }) => PLANET.TYPES[type] === "arid")!, water: 0, crusted: 2 }
+	const kind = (age: number) => SURFACES.request({ world: { ...world, age }, rings: null, light: 0, radius: 10 }).kind
+	expect(kind(0.05)).toBe("molten")
+	expect(kind(4)).toBe("living")
 })

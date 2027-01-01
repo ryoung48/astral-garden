@@ -6,6 +6,7 @@ import type { System } from "@/model/system/types"
 import { RANDOM } from "@/shared/random"
 import { BLACK_HOLES } from "@/ui/art/black-holes"
 import { COMPACT_STARS } from "@/ui/art/compact-stars"
+import { DUST_DISKS } from "@/ui/art/dust-disks"
 import { ROCKS } from "@/ui/art/rocks"
 import type { RockField } from "@/ui/art/rocks/types"
 import { STAR_LOOK } from "@/ui/art/star-look"
@@ -14,7 +15,8 @@ import type { SunLook } from "@/ui/art/suns/types"
 import { SURFACES } from "@/ui/art/surfaces"
 import { TOKENS } from "@/ui/components/tokens"
 import { LAYOUT } from "@/ui/system/layout"
-import type { BeltsParams, DiscParams, PaintParams, PortraitParams, StarParams } from "@/ui/system/paint/types"
+import type { Layout } from "@/ui/system/layout/types"
+import type { BeltsParams, DiscParams, Disk, PaintParams, PortraitParams, StarParams } from "@/ui/system/paint/types"
 
 const STYLE = TOKENS.system
 const TAU = 2 * Math.PI
@@ -22,6 +24,8 @@ const STAR_REACH = 2.4
 const PORTRAIT_REACH = { star: 1.7, body: 1.15 }
 const PORTRAIT_LIGHT = -2.4
 const SPRITE_PIXELS = { min: 256, max: 2048 }
+const DISK = STYLE.dustDisk
+const disksByLayout = new WeakMap<Layout, Map<number, Disk>>()
 const sprites = new WeakMap<System, Map<number, HTMLCanvasElement>>()
 
 function _random({ seed, entity }: { seed: string; entity: number }): () => number {
@@ -74,6 +78,23 @@ function _disc(params: DiscParams): void {
 	else SURFACES.draw({ ctx, color: color(params), light, globe: surfaces.get(entity) })
 }
 
+function _disks({ system, layout, seed }: BeltsParams): Map<number, Disk> {
+	const known = disksByLayout.get(layout)
+	if (known) return known
+	const disks = new Map<number, Disk>()
+	for (let star = 0; star < system.stars.count; star++) {
+		if (!STAR.isProtostar({ stars: system.stars, star })) continue
+		const planets = ENTITIES.childrenOf({ system, entity: star }).filter(
+			(entity) => !ENTITIES.isStar({ system, entity }) && !ENTITIES.isBelt({ system, entity }),
+		)
+		const radius = DISK.margin * Math.max(DISK.least, ...planets.map((entity) => layout.orbit[entity]! + layout.radius[entity]! * layout.span[entity]!))
+		const lanes = planets.map((entity) => ({ at: layout.orbit[entity]! / radius, half: (1.5 * layout.radius[entity]!) / radius }))
+		disks.set(star, { radius, sprite: DUST_DISKS.sprite({ lanes, random: _random({ seed: `${seed}:disk`, entity: star }) }) })
+	}
+	disksByLayout.set(layout, disks)
+	return disks
+}
+
 function _shares(ref: EntityRef) {
 	const { metal, stone, carbon, ice } = ref.system.belts
 	const belt = ENTITIES.beltOf(ref)
@@ -105,9 +126,15 @@ function scene({ canvas, system, layout, seed, belts: fields, surfaces, rocks, s
 	const halfWidth = (size.width / 2) * unit
 	const halfHeight = (size.height / 2) * unit
 
+	for (const [star, disk] of _disks({ system, layout, seed })) {
+		ctx.save()
+		ctx.translate(layout.x[star]!, layout.y[star]!)
+		DUST_DISKS.draw({ ctx, ...disk })
+		ctx.restore()
+	}
 	for (let entity = 1; entity < layout.count; entity++) {
 		const ref = { system, entity }
-		if (ENTITIES.trojanHost(ref) !== ENTITIES.NONE) continue
+		if (ENTITIES.sharedHost(ref) !== ENTITIES.NONE) continue
 		const belt = fields.get(entity)
 		const center = ENTITIES.hostOf(ref)
 		if (belt) {

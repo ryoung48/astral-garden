@@ -5,8 +5,6 @@ import { DICE } from "@/shared/dice"
 
 const MOST_PER_GIANT = 18
 const MOST_PER_ROCKY = 6
-const SMALL_JOVIAN = 16
-const LARGE_JOVIAN = 18
 const ROUND_KM = 400
 const MIN_SHARE = 0.25
 const MAX_SHARE = 0.5
@@ -42,9 +40,9 @@ function _rollGiantMoonSize({ rng, parent }: MoonSizeParams): number {
 	if (roll <= 3) return DICE.one(rng)
 	if (roll <= 5) return DICE.two(rng) - 2
 	const size = DICE.two(rng) + 4
-	if (size !== SMALL_JOVIAN) return size
-	if (parent.size === SMALL_JOVIAN) return size - 1
-	return parent.size === LARGE_JOVIAN && DICE.two(rng) === 12 ? size + 1 : size
+	if (size !== PLANET.SMALL_JOVIAN) return size
+	if (parent.size === PLANET.SMALL_JOVIAN) return size - 1
+	return parent.size === PLANET.LARGE_JOVIAN && DICE.two(rng) === 12 ? size + 1 : size
 }
 
 function _rollSize({ rng, parent }: MoonSizeParams): RolledSize {
@@ -70,7 +68,8 @@ function _mirrored({ value, most }: MirrorParams): number {
 
 function roll(params: MoonParams): Moon {
 	const { rng, parent } = params
-	const { size: rolled, twin } = _rollSize(params)
+	const { size: wished, twin } = _rollSize(params)
+	const rolled = Math.min(params.largest, wished)
 	const largest = parent.diameter * rng.uniform({ min: MIN_SHARE, max: MAX_SHARE })
 	const wanted = PLANET.rollDiameter({ rng, size: rolled })
 	const diameter = twin ? _mirrored({ value: wanted, most: parent.diameter }) : Math.min(largest, wanted)

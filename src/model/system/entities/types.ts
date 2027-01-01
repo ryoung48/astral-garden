@@ -23,6 +23,8 @@ export type World = {
 	pressure: number
 	chemistry: number
 	water: number
+	age: number
+	crusted: number
 }
 
 export type Sun = { mass: number; luminosity: number; axis: number; eccentricity: number; age: number; protostar: boolean }

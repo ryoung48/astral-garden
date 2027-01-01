@@ -20,7 +20,7 @@ export type Bodies = Conditions & {
 	eccentricity: Float64Array
 	inclination: Float64Array
 	years: Float64Array
-	trojanOf: Int16Array
+	sharedWith: Int16Array
 	trojanAngle: Int8Array
 }
 
@@ -41,7 +41,9 @@ export type SettleParams = RegionRef & {
 
 export type Settled = Planet & { axis: number }
 
-export type OrbitParams = { rng: Rng; stars: Stars; bodies: Bodies; body: number; host: number; anomaly: number }
+export type RecordParams = RegionRef & { bodies: Bodies; kind: number; size: number; planet: Settled }
+
+export type OrbitParams = { rng: Rng; stars: Stars; bodies: Bodies; body: number; host: number; anomaly: number; stretch: number }
 
 export type CrowdedParams = RegionRef & { bands: Bands; axis: number; spread: number }
 
@@ -56,4 +58,12 @@ export type SurroundParams = FillParams & {
 	home: boolean
 }
 
-export type TrojanParams = FillParams & { stream: Rng; climates: Rng; sun: Sunlight; body: number }
+export type SlotParams = FillParams & { stream: Rng; climates: Rng; sun: Sunlight; body: number }
+
+export type SharerParams = SlotParams & { kind: number; size: number; axis: number }
+
+export type BeltParams = FillParams & { stream: Rng; sun: Sunlight; body: number; slot: number }
+
+export type ChunkParams = SlotParams & { slot: number; size: number; stretch: number }
+
+export type YoungParams = SlotParams & { slot: number; chunks: number }

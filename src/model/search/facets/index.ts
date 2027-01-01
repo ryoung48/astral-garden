@@ -131,7 +131,7 @@ function _featureBits(ref: EntityRef): number {
 		worlds.lock[row] === TIDES.STAR,
 		worlds.material[row] === PLANET.CARBON,
 		SEISMOLOGY.regime(worlds.heat[row]! + worlds.surge[row]!) === SEISMOLOGY.EXTREME,
-		ENTITIES.trojanHost(ref) !== ENTITIES.NONE,
+		ENTITIES.isTrojan(ref),
 		planet && ref.system.bodies.center[row] === REGIONS.BARYCENTER,
 		!planet && worlds.diameter[row]! >= OVERSIZED * ref.system.bodies.diameter[ref.system.moons.body[row]!]!,
 		_isTwin(ref),
@@ -253,7 +253,10 @@ const FACETS_LIST: Facet[] = [
 	{
 		title: "Rings",
 		about: "world",
-		choices: RINGS.TIERS.slice(RINGS.MINOR).map((tier) => ({ label: `${TEXT.capitalize(tier)} rings`, words: tier === "complex" ? "major saturn" : "ringed" })),
+		choices: RINGS.TIERS.slice(RINGS.MINOR).map((tier) => ({
+			label: tier === "vast disk" ? "Vast disk" : `${TEXT.capitalize(tier)} rings`,
+			words: tier === "vast disk" ? "rings ringed young" : tier === "complex" ? "major saturn" : "ringed",
+		})),
 		bits: solid((ref) => {
 			const rings = ENTITIES.ringsOf(ref)
 			return rings ? 1 << (rings.tier - RINGS.MINOR) : NOTHING

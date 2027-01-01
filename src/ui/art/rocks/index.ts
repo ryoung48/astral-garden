@@ -15,9 +15,9 @@ function atlas(): Promise<ImageBitmap> {
 	return pending
 }
 
-function _material({ random, metal, stone, carbon }: FieldParams): number {
-	const roll = random() * (metal + stone + carbon)
-	return roll < metal ? 0 : roll < metal + stone ? 1 : 2
+function _material({ random, metal, stone, carbon, ice }: FieldParams): number {
+	const roll = random() * (metal + stone + carbon + ice)
+	return [metal, metal + stone, metal + stone + carbon].filter((upTo) => roll >= upTo).length
 }
 
 function _scatter({ params, count, place }: ScatterParams): Rocks {

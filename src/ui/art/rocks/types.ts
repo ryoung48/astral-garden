@@ -1,4 +1,4 @@
-export type FieldParams = { random: () => number; radius: number; metal: number; stone: number; carbon: number }
+export type FieldParams = { random: () => number; radius: number; metal: number; stone: number; carbon: number; ice: number }
 
 export type Rocks = { count: number; x: Float32Array; y: Float32Array; size: Float32Array; material: Uint8Array; shape: Uint8Array; flip: Int8Array }
 

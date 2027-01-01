@@ -8,7 +8,6 @@ const layers = {
 
 const glsl = `
 uniform float uHeat;
-uniform vec3 uGlow[4];
 uniform float uBands;
 uniform float uLanes;
 uniform float uBroken;
@@ -56,8 +55,7 @@ Surface surface(vec3 p) {
 	float cap = uLocked * smoothstep(0.5, 0.8, p.x + 0.35 * field[DECK] + 0.15 * wisps);
 	color = mix(color, ramp(0.9 + 0.3 * haze), cap * 0.9);
 	float ember = uHeat * smoothstep(0.75, 0.1, tone + 0.4 * haze + 0.3 * wisps) * (1.0 - 0.8 * cap);
-	color = mix(color, mix(uGlow[0], uGlow[1], 0.7 * ember), 0.6 * smoothstep(0.0, 0.7, ember));
-	return Surface(color, 0.12 * (tone - 0.5) * (1.0 - uMurk) + 0.1 * cap, 0.5 * ember, 0.0);
+	return Surface(color, 0.12 * (tone - 0.5) * (1.0 - uMurk) + 0.1 * cap, 0.7 * ember, 0.0);
 }
 `
 

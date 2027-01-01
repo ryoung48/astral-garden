@@ -38,7 +38,7 @@ function kind(ref: EntityRef): string {
 	return TEXT.capitalize(frozen ? `frozen ${PLANET.TYPES[type]}` : PLANET.TYPES[type]!)
 }
 
-function _path({ around, axis, eccentricity, inclination, years, length, tint, setting, spin }: PathParams): Stat {
+function _path({ around, axis, eccentricity, inclination, years, length, tint, zone, setting, spin }: PathParams): Stat {
 	const period: Tint = { scale: "period", at: years * UNITS.DAYS_PER_YEAR }
 	const direction = inclination > RETROGRADE_DEGREES ? "retrograde" : "prograde"
 	return {
@@ -46,13 +46,14 @@ function _path({ around, axis, eccentricity, inclination, years, length, tint, s
 		value: length(axis),
 		tint,
 		inputs: [
-			{ label: "Around", value: around },
+			{ heading: "Orbit", label: "Around", value: around },
+			...zone,
+			{ label: "Year", value: UNITS.years(years), tint: period },
 			{ label: "Nearest", value: length(axis * (1 - eccentricity)) },
 			{ label: "Farthest", value: length(axis * (1 + eccentricity)) },
 			{ label: "Eccentricity", value: TEXT.figure(eccentricity), tint: { scale: "eccentricity", at: eccentricity } },
 			{ label: "Inclination", value: `${UNITS.degrees(inclination)}, ${direction}`, tint: { scale: "tilt", at: inclination } },
 			...setting,
-			{ label: "Year", value: UNITS.years(years), tint: period },
 			...spin,
 		],
 	}
@@ -105,13 +106,14 @@ function _star(ref: DesignationParams): Stat[] {
 			years: stars.years[star]!,
 			length: UNITS.au,
 			tint: { scale: "period", at: stars.years[star]! * UNITS.DAYS_PER_YEAR },
+			zone: [],
 			setting: [],
 			spin: [],
 		}),
 	]
 }
 
-function _zone({ luminosity, axis }: { luminosity: number; axis: number }): Required<Omit<StatInput, "note">> {
+function _zone({ luminosity, axis }: { luminosity: number; axis: number }): Required<Pick<StatInput, "label" | "value" | "tint">> {
 	const zone = ORBIT.zone({ luminosity, axis })
 	return { label: "Zone", value: TEXT.capitalize(ORBIT.ZONES[zone]!), tint: { scale: "zone", at: zone } }
 }
@@ -215,7 +217,8 @@ function _body(ref: DesignationParams): Stat[] {
 			years: bodies.years[body]!,
 			length: UNITS.au,
 			tint: zone.tint,
-			setting: [...(belt ? [_width(ref)] : []), zone, ..._rings(ref)],
+			zone: [zone],
+			setting: [...(belt ? [_width(ref)] : []), ..._rings(ref)],
 			spin: belt ? [] : SPIN_STATS.of(ref),
 		}),
 		...(belt ? _belt(ref) : _world(ref)),
@@ -235,7 +238,8 @@ function _moon(ref: DesignationParams): Stat[] {
 			years: moons.days[moon]! / UNITS.DAYS_PER_YEAR,
 			length: UNITS.km,
 			tint: { scale: "period", at: moons.days[moon]! },
-			setting: [_zone(ENTITIES.sunOf(ref))],
+			zone: [_zone(ENTITIES.sunOf(ref))],
+			setting: [],
 			spin: SPIN_STATS.of(ref),
 		}),
 		..._world(ref),

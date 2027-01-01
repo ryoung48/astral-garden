@@ -39,13 +39,13 @@ function of(ref: DesignationParams): StatInput[] {
 	const lock: Tint = { scale: "lock", at: worlds.lock[row]! }
 	const turn: Tint = { scale: "rotation", at: day }
 	return [
-		{ label: "Day", value: sunrise === Number.POSITIVE_INFINITY ? "Never ends" : UNITS.hours(sunrise), tint: locked ? lock : turn },
+		{ heading: "Day", label: "Day", value: sunrise === Number.POSITIVE_INFINITY ? "Never ends" : UNITS.hours(sunrise), tint: locked ? lock : turn },
 		{ label: "One full turn", value: UNITS.hours(day), tint: turn },
 		...(ENTITIES.isMoon(ref)
 			? [{ label: "Planet's year", value: UNITS.years(years), tint: { scale: "period" as const, at: years * UNITS.DAYS_PER_YEAR } }]
 			: []),
 		{ label: "Axial tilt", value: `${UNITS.degrees(tilt)}, ${direction}`, tint: { scale: "tilt", at: tilt } },
-		{ label: "Tidal lock", value: _lock(ref), ...(locked ? { tint: lock } : {}) },
+		{ heading: "Tides", label: "Tidal lock", value: _lock(ref), ...(locked ? { tint: lock } : {}) },
 		{ label: "Chance of locking", value: TEXT.percent(TIDES.chance(worlds.pull[row]!)) },
 	]
 }

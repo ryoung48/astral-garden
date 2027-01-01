@@ -8,6 +8,7 @@ export type PathParams = {
 	years: number
 	length: (value: number) => string
 	tint: Tint
+	zone: StatInput[]
 	setting: StatInput[]
 	spin: StatInput[]
 }

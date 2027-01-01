@@ -21,6 +21,6 @@ export type Scale =
 
 export type Tint = { scale: Scale; at: number }
 
-export type StatInput = { label: string; value: string; note?: string; tint?: Tint }
+export type StatInput = { heading?: string; label: string; value: string; note?: string; tint?: Tint }
 
 export type Stat = StatInput & { inputs: StatInput[] }

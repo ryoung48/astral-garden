@@ -70,3 +70,14 @@ test("geo-cyclics change with their air and geo-tidals with their liquid", () =>
 	const liquids = (["water", "ammonia", "methane"] as const).map((name) => palette("geo-tidal", { surface: 90, chemistry: MAKEUP.CHEMISTRIES.indexOf(name) }))
 	expect(new Set(liquids).size).toBe(liquids.length)
 })
+
+test("carbon worlds are darker than others of their type", () => {
+	const world = worlds.find(({ type }) => PLANET.TYPES[type] === "arid")!
+	const brightness = (material: number) => {
+		const [red, green, blue] = [1, 3, 5].map((at) =>
+			Number.parseInt(SURFACES.request({ world: { ...world, material }, light: 0, radius: 10 }).colors.ramp![1]!.slice(at, at + 2), 16),
+		)
+		return red! + green! + blue!
+	}
+	expect(brightness(PLANET.CARBON)).toBeLessThan(brightness(PLANET.MATERIALS.indexOf("mostly rock")) / 2)
+})

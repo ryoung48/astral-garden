@@ -84,11 +84,12 @@ export const TOKENS = {
 		beltWidth: 36,
 		beltPatch: { length: 48, rocks: 120, variants: 8, pixelsPerUnit: 6, pad: 3 },
 		beltRock: { min: 0.6, max: 2.6 },
-		beltGlow: "#a08c7826",
+		beltGlow: { rock: "#a08c7826", ice: "#8fb8d026" },
 		rocks: {
 			metal: { color: "#a9b4c2", ramp: ["#6f7886", "#dfe6ee"] },
 			stone: { color: "#8a7d70", ramp: ["#5c4c40", "#c2ac94"] },
 			carbon: { color: "#4b4a50", ramp: ["#2c2b30", "#77747a"] },
+			ice: { color: "#c4dbe8", ramp: ["#8db4cc", "#f6fcff"] },
 		},
 		rockAtlas: { pixels: 192, shapes: 12, reach: 1.25 },
 		label: { fontPx: 13, charPx: 7.4, heightPx: 16, gapPx: 4, haloPx: 3.5, keyRows: 4 },

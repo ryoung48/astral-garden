@@ -6,7 +6,7 @@ import type { World } from "@/model/system/entities/types"
 import { TIDES } from "@/model/tides"
 import { RANDOM } from "@/shared/random"
 import type { Band, DrawParams, Liquid, Look, PlanetLook, RequestParams, Style } from "@/ui/art/surfaces/types"
-import { LIQUID_TOKENS, PLANET_TOKENS } from "@/ui/components/planet-tokens"
+import { CARBON_TOKENS, LIQUID_TOKENS, PLANET_TOKENS } from "@/ui/components/planet-tokens"
 import { TOKENS } from "@/ui/components/tokens"
 import type { Colors, Kind, SurfaceParams } from "@/ui/workers/surfaces/types"
 
@@ -43,6 +43,13 @@ function _look(world: World): Look {
 	return looks[Math.floor(world.diameter) % looks.length]!
 }
 
+function _soot(world: World): Look | null {
+	const { kind } = _style(world)
+	if (world.material !== PLANET.CARBON || CLOUDED.has(kind)) return null
+	const looks: Look[] = CARBON_TOKENS[kind === "icy" ? "ice" : "rock"]
+	return looks[Math.floor(world.diameter) % looks.length]!
+}
+
 function _liquid({ chemistry }: World): Liquid | null {
 	return LIQUIDS[MAKEUP.CHEMISTRIES[chemistry]!] ?? null
 }
@@ -51,7 +58,7 @@ function colorOf(world: World): string {
 	const { kind, frozen } = _style(world)
 	const liquid = SEAFARING.has(kind) ? _liquid(world) : null
 	if (world.frozen) return liquid?.snow[1] ?? frozen!.color
-	return (world.water > 0.5 && liquid ? liquid : _look(world)).color
+	return (world.water > 0.5 && liquid ? liquid : (_soot(world) ?? _look(world))).color
 }
 
 function _frost({ type, thaw, lock }: World): number {
@@ -73,7 +80,9 @@ function _lanes({ day }: World): number {
 function request({ world, light, radius }: RequestParams): SurfaceParams {
 	const { kind, relief, clouds, air, dials, colors, bands } = _style(world)
 	const { cold, least, ember, hazy, breath } = STYLE.climate
-	const { color: _, air: tint, ...look } = _look(world)
+	const { color: _, air: own, ...look } = _look(world)
+	const { color: __, air: amber, ...soot } = _soot(world) ?? { color: "" }
+	const tint = amber ?? own
 	const seed = _seed(world)
 	const rng = RANDOM.create(seed)
 	const patterns = _band(world)?.patterns
@@ -84,7 +93,7 @@ function request({ world, light, radius }: RequestParams): SurfaceParams {
 	const living = SEAFARING.has(kind)
 	const thickness = CLOUDED.has(kind) ? 1 : _thickness(world)
 	const liquid = living ? _liquid(world) : null
-	const { color: __, air: haze, cloud, ramp, ...seas } = liquid ?? { color: "", air: tint ?? air?.color, cloud: STYLE.cloud, ramp: null }
+	const { color: ___, air: haze, cloud, ramp, ...seas } = liquid ?? { color: "", air: tint ?? air?.color, cloud: STYLE.cloud, ramp: null }
 	if (living) {
 		rolled.sea = world.water
 		rolled.frost = Math.max(_frost(world), rolled.rime ?? least)
@@ -96,7 +105,7 @@ function request({ world, light, radius }: RequestParams): SurfaceParams {
 		kind,
 		seed,
 		dials: { ...rolled, thick: clouds, iced: Number(world.frozen || (kind === "restless" && world.thaw < 0)) },
-		colors: { ...colors, ...look, ...seas, ...(ramp && kind === "living" && world.type !== ARID && { ramp }) } as Colors,
+		colors: { ...colors, ...look, ...seas, ...(ramp && kind === "living" && world.type !== ARID && { ramp }), ...soot } as Colors,
 		relief,
 		air: air && { color: tint ?? haze!, depth: air.depth * thickness },
 		cloud,

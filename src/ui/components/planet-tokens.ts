@@ -49,6 +49,48 @@ export const LIQUID_TOKENS = {
 	},
 }
 
+export const CARBON_TOKENS = {
+	rock: [
+		{
+			color: "#2b2c31",
+			air: "#c98a42",
+			snow: ["#3c3c42", "#85868c", "#ccd0d6"],
+			ramp: ["#121317", "#1e2025", "#2c2e34", "#3e4148", "#5c5f68", "#ccd2dc"],
+			stain: ["#08080a"],
+			flow: ["#060608"],
+			salt: ["#6a6c74", "#d8dce4"],
+			cleft: ["#050506"],
+			night: ["#0a0a0d", "#1c1d22"],
+		},
+		{
+			color: "#262e38",
+			air: "#b8904c",
+			snow: ["#36414a", "#7c8c98", "#c8d8e2"],
+			ramp: ["#0e141b", "#19222c", "#26313d", "#374453", "#566573", "#b4d6e8"],
+			stain: ["#0a0c10"],
+			flow: ["#050709"],
+			salt: ["#5e7480", "#c8e2ec"],
+			cleft: ["#04060a"],
+			night: ["#080b10", "#18202a"],
+		},
+		{
+			color: "#33291f",
+			air: "#d08838",
+			snow: ["#443a30", "#8e8070", "#d2c6b4"],
+			ramp: ["#15110d", "#241e18", "#352c23", "#493e32", "#675847", "#dccdb0"],
+			stain: ["#140c06"],
+			flow: ["#080605"],
+			salt: ["#7c6c54", "#e2d6bc"],
+			cleft: ["#080504"],
+			night: ["#0c0a0a", "#201c1a"],
+		},
+	],
+	ice: [
+		{ color: "#8f979f", ramp: ["#2e3238", "#767e88", "#dce4ea"], stain: ["#0a0a0c"] },
+		{ color: "#9a9084", ramp: ["#38302a", "#867a6e", "#e6ded2"], stain: ["#120c08"] },
+	],
+}
+
 export const PLANET_TOKENS = {
 	"asteroid belt": { kind: "rocky", relief: 0, ...BARE, dials: {}, colors: {}, looks: [{ color: "#8a7d70", ramp: [] }] },
 	rockball: {

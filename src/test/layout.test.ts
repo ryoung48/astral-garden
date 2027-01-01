@@ -42,8 +42,9 @@ test("every body has its own name and readable stats", () => {
 	let broken = 0
 	for (const system of systems) {
 		const entities = Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity }))
-		if (new Set(entities.map(ENTITIES.name)).size !== entities.length) broken++
-		if (!entities.map(ENTITIES.name).every((name) => /^(Star( [A-Z])?|([A-Z]{0,2}[b-z]( [IVXL]+| L[45](-\d)?)?)|([A-Z]{1,2} )?Belt \d+)$/.test(name))) broken++
+		const names = entities.map(ENTITIES.name)
+		if (new Set(names).size !== entities.length) broken++
+		if (!names.every((name) => /^(Star( [A-Z])?|([A-Z]{0,2}[b-z]( [IVXL]+| L[45](-\d)?)?)|([A-Z]{1,2} )?Belt \d+)$/.test(name))) broken++
 		if (ENTITIES.listed({ system, entity: 0 }).length !== entities.length) broken++
 		const stats = [...SYSTEM_STATS.overview(system), ...entities.flatMap(SYSTEM_STATS.entity)]
 		for (const stat of stats) {

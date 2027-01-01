@@ -37,7 +37,7 @@ function _lockedMoon(ref: EntityRef): number {
 	return _moonsOf(ref).reduce((best, moon) => (best === NEVER || gap(moon) < gap(best) ? moon : best), NEVER)
 }
 
-function tides(ref: EntityRef): Tide[] {
+function _tides(ref: EntityRef): Tide[] {
 	const { stars, bodies, moons } = ref.system
 	const { worlds, row } = ENTITIES.rowOf(ref)
 	const planet = _planetRow(ref)
@@ -73,10 +73,6 @@ function tides(ref: EntityRef): Tide[] {
 	return found
 }
 
-function surge(ref: EntityRef): number {
-	return tides(ref).reduce((sum, { meters }) => sum + meters, 0)
-}
-
 function _residual(ref: EntityRef): number {
 	const { worlds, row } = ENTITIES.rowOf(ref)
 	const isMoon = ENTITIES.isMoon(ref)
@@ -88,7 +84,10 @@ function _residual(ref: EntityRef): number {
 function quakes(ref: EntityRef): Quakes {
 	const { worlds, row } = ENTITIES.rowOf(ref)
 	const residual = Math.min(worlds.heat[row]!, _residual(ref))
-	const stress = worlds.heat[row]!
+	const heat = worlds.heat[row]!
+	const tides = _tides(ref).sort((a, b) => b.meters - a.meters)
+	const surge = tides.reduce((sum, { meters }) => sum + meters, 0)
+	const stress = heat + surge
 	const crust = SEISMOLOGY.crust({
 		rng: _stream({ stage: "crust", ref }),
 		kind: worlds.kind[row]!,
@@ -100,7 +99,7 @@ function quakes(ref: EntityRef): Quakes {
 		age: ENTITIES.sunOf(ref).age,
 		stress,
 	})
-	return { residual, tidal: stress - residual, stress, regime: SEISMOLOGY.regime(stress), crust }
+	return { residual, flexing: heat - residual, tides, surge, stress, regime: SEISMOLOGY.regime(stress), crust }
 }
 
 function continents(ref: EntityRef): Continents {
@@ -119,9 +118,10 @@ function _bombarded(ref: EntityRef): boolean {
 
 function setting(ref: EntityRef): Setting {
 	const { worlds, row } = ENTITIES.rowOf(ref)
+	const { stress, surge } = quakes(ref)
 	return {
-		stress: worlds.heat[row]!,
-		surge: surge(ref),
+		stress,
+		surge,
 		size: worlds.size[row]!,
 		air: worlds.air[row]!,
 		thickness: worlds.thickness[row]!,
@@ -136,4 +136,4 @@ function setting(ref: EntityRef): Setting {
 	}
 }
 
-export const SURVEY = { tides, surge, quakes, continents, setting }
+export const SURVEY = { quakes, continents, setting }

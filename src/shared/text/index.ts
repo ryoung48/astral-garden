@@ -1,3 +1,5 @@
+import type { CountParams } from "@/shared/text/types"
+
 const ROMAN_VALUES = Uint8Array.of(50, 40, 10, 9, 5, 4, 1)
 const ROMAN_DIGITS = ["L", "XL", "X", "IX", "V", "IV", "I"]
 
@@ -17,6 +19,10 @@ function figure(value: number): string {
 	return Math.abs(value) >= 1000 ? Math.round(value).toLocaleString("en-US") : String(Number(value.toPrecision(3)))
 }
 
+function count({ count: total, one, many }: CountParams): string {
+	return `${total} ${total === 1 ? one : many}`
+}
+
 function signed(value: number): string {
 	return value < 0 ? `− ${figure(-value)}` : `+ ${figure(value)}`
 }
@@ -30,4 +36,4 @@ function roman(value: number): string {
 	return text
 }
 
-export const TEXT = { capitalize, round, percent, figure, signed, roman }
+export const TEXT = { capitalize, round, percent, figure, count, signed, roman }

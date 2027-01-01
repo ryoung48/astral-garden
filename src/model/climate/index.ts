@@ -121,4 +121,4 @@ function seas({ chemistry, liquid, water, pressure, kelvin }: SeasParams): Seas 
 	return lasting === undefined ? { chemistry, liquid: 0, water: 0 } : { chemistry: lasting, liquid, water }
 }
 
-export const CLIMATE = { BOILING_AWAY, FREEZING, boiling, seas, form, swing, warm }
+export const CLIMATE = { BOILING_AWAY, FREEZING, BOILING, boiling, seas, form, swing, warm }

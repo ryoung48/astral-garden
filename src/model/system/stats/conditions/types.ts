@@ -10,10 +10,4 @@ export type AirParams = {
 	age: number
 }
 
-export type DayParams = { day: number; tilt: number; year: number }
-
-export type SpinParams = ConditionRow & { years: number; moon: boolean; distance: number; diameter: number; eccentricity: number; age: number }
-
-export type LifeParams = ConditionRow & { age: number }
-
-export type TemperatureParams = ConditionRow & { kelvin: number }
+export type TemperatureParams = ConditionRow & { warmth: number; eccentricity: number }

@@ -16,19 +16,6 @@ const STAGES = [
 	"near sapience",
 	"sapience",
 ] as const
-const NOTES = [
-	"Nothing lives here.",
-	"The building blocks of life have formed, but nothing is alive yet.",
-	"Single cells like bacteria live here.",
-	"Larger, more complex cells live here.",
-	"Cells have begun to live together as simple bodies.",
-	"Small plants or animals live here.",
-	"Large plants or animals live here.",
-	"Plants, animals and the rest form rich webs of life.",
-	"Some species live and work together in groups.",
-	"Some species are close to thinking as people do.",
-	"A species here thinks as people do.",
-] as const
 const STERILE = 0
 const PREBIOTIC = 1
 const NEAR_SAPIENCE = 9
@@ -115,4 +102,4 @@ function roll(params: LifeParams): Biosphere {
 	return { ...settled, ecology: life > STERILE ? _ecology({ rng, life, oxygen }) : NONE }
 }
 
-export const BIOSPHERE = { STAGES, STERILE, SAPIENCE, ECOLOGIES, NONE, ENGINEERED, HOMEWORLD, FACTORS, NOTES, isTemperate, modifiers, chance, roll }
+export const BIOSPHERE = { STAGES, STERILE, SAPIENCE, ECOLOGIES, NONE, ENGINEERED, HOMEWORLD, FACTORS, isTemperate, modifiers, chance, roll }

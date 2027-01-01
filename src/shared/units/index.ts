@@ -26,7 +26,6 @@ export const UNITS = {
 	bar: unit("bar"),
 	au: unit("AU"),
 	km: unit("km"),
-	kilometersPerSecond: unit("km/s"),
 	kelvin: unit("K"),
 	celsius,
 	warming: (kelvin: number) => `${TEXT.signed(Math.round(kelvin))} °C`,

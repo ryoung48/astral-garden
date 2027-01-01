@@ -17,3 +17,5 @@ export type AtmosphereParams = {
 export type Profile = Omit<Atmosphere, "pressure" | "hazards"> & { tainted: boolean; caustic: boolean }
 
 export type YouthParams = { rng: Rng; size: number; protostar: boolean }
+
+export type CodeParams = { air: number; thickness: number; tainted: boolean }

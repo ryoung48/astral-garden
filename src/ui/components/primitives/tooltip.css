@@ -10,8 +10,8 @@
 	pointer-events: none;
 }
 
-.tooltip p {
-	padding-bottom: var(--space-2);
+.tooltip .swatch {
+	--size-swatch: var(--space-2);
 }
 
 .tooltip dl > div {
@@ -22,6 +22,9 @@
 }
 
 .tooltip dt {
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-2);
 	color: var(--color-muted);
 }
 

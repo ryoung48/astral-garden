@@ -44,11 +44,11 @@ function _orbitNumber({ rng, stars, parent, role }: AddParams): number {
 }
 
 function _add(params: AddParams): number {
-	const { rng, stars, parent, role } = params
+	const { rng, stars, parent, role, sunlike = false } = params
 	const star = stars.count++
 	stars.parent[star] = parent
 	stars.role[star] = role
-	STAR.roll({ rng, stars, star })
+	STAR.roll({ rng, stars, star, sunlike })
 	if (parent === STAR.NO_PARENT) return star
 	const number = _orbitNumber(params)
 	const nested = stars.parent[parent] === STAR.NO_PARENT ? 0 : 1
@@ -90,10 +90,11 @@ function seedOf({ seed, system }: SystemRef): number {
 }
 
 function roll(ref: SystemRef): Stars {
+	const sunlike = ref.capital === true
 	const rng = RANDOM.create(seedOf(ref))
 	const stars = _empty()
-	const star = _add({ rng, stars, parent: STAR.NO_PARENT, role: STAR.PRIMARY })
-	_addCompanions({ rng, stars, star, target: _companionTarget({ stars, star }) })
+	const star = _add({ rng, stars, parent: STAR.NO_PARENT, role: STAR.PRIMARY, sunlike })
+	if (!sunlike) _addCompanions({ rng, stars, star, target: _companionTarget({ stars, star }) })
 	HIERARCHY.settle(stars)
 	_alignAges(stars)
 	return stars

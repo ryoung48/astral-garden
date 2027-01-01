@@ -14,7 +14,18 @@ export type Sunlight = {
 	irradiated: boolean
 }
 
-export type FormParams = { rng: Rng; sun: Sunlight; axis: number; type: number; kind: number; size: number; material: number; diameter: number; mass: number }
+export type FormParams = {
+	rng: Rng
+	sun: Sunlight
+	axis: number
+	type: number
+	kind: number
+	size: number
+	material: number
+	diameter: number
+	mass: number
+	home?: boolean
+}
 
 export type AlbedoParams = { rng: Rng; crust: Makeup["crust"]; liquid: number; atmosphere: Atmosphere }
 

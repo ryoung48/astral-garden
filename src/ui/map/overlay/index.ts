@@ -118,6 +118,7 @@ function create({ scene, galaxy, onChange }: OverlayParams): Overlay {
 			const borderOpacity = THREE.MathUtils.lerp(STYLE.detail.coarseBorderOpacity, STYLE.territory.borderOpacity, detail)
 			territory.style({ borderHalfWidthPx, borderOpacity, opacity: territoryOpacity })
 		},
+		compile: territory.compile,
 		prepare: territory.prepare,
 		dispose() {
 			territory.dispose()

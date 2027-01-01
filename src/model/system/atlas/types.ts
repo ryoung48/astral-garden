@@ -10,7 +10,7 @@ export type Part = Record<keyof System, Table>
 
 export type Atlas = { partSize: number; parts: Part[] }
 
-export type PartParams = { seed: string; first: number; count: number }
+export type PartParams = { seed: string; first: number; count: number; homes: Int32Array }
 
 export type AppendParams = { table: Table; rows: Rows; at: number }
 

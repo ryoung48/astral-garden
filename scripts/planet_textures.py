@@ -328,7 +328,7 @@ MAPS = {
     "proto-terrestrial": lambda s: lava(s, 54, ("#230e0a", "#471b10", "#743019"), ("#a82b08", "#f0600f", "#ffa834", "#fff0b4"), 2.6, 1.0, lakes=1),
     "proto-helian": lambda s: lava(s, 63, ("#3a170d", "#6b2c15", "#a04b22"), ("#b93a0a", "#f57a1c", "#ffbc50", "#fff4c6"), 1.9, 1.05, lakes=1),
     "tectonic": lambda s: living(s, 11, 0.64, *EARTH),
-    "oceanic": lambda s: living(s, 23, 0.9, *EARTH, ice=0.9, scale=2.1),
+    "oceanic": lambda s: living(s, 23, 0.975, *EARTH, ice=0.93, scale=3.0),
     "arid": lambda s: living(s, 37, 0.03, ("#7a5a38", "#a97a48", "#c99a5f", "#dcb67c", "#b08d68", "#7d5638"), EARTH[1], ice=0.93, deserts=0.55),
     "geo-tidal": lambda s: living(s, 48, 0.5, ("#6b6a4a", "#927a4a", "#b08550", "#c79d66", "#9a9684", "#6f5a48"), ("#7fb0ae", "#4b8896", "#2d5f74", "#17394c"), ice=0.74, scale=1.9),
     "geo-cyclic": lambda s: living(s, 59, 0.16, ("#6d6c3e", "#948050", "#a8623a", "#b98258", "#a39a80", "#6e4634"), ("#8fa58a", "#5b8a83", "#37656b", "#1f444f"), ice=0.9, deserts=0.42),

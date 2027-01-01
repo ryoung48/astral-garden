@@ -3,8 +3,11 @@ import { useLayoutEffect, useMemo, useRef } from "react"
 import { STAR } from "@/model/star"
 import { ENTITIES } from "@/model/system/entities"
 import { SYSTEM_STATS } from "@/model/system/stats"
+import { CLIMATE_STATS } from "@/model/system/stats/climates"
 import type { Stat } from "@/shared/stat/types"
 import { TEXT } from "@/shared/text"
+import { CLIMATE_TOKENS } from "@/ui/components/climate-tokens"
+import { Distribution } from "@/ui/components/composites/Distribution"
 import { StatReadout } from "@/ui/components/composites/StatReadout"
 import { Tabs } from "@/ui/components/composites/Tabs"
 import { Disclosure } from "@/ui/components/primitives/Disclosure"
@@ -58,6 +61,7 @@ const Bodies: React.FC<BodiesProps> = ({ system, selected, onSelect, names, open
 type SystemInspectorProps = Omit<SceneProps, "layout"> & {
 	names: string[]
 	title: string
+	within: string
 	catalog: Stat
 	tab: InspectorTab
 	onTab: (tab: InspectorTab) => void
@@ -74,6 +78,7 @@ export const SystemInspector: React.FC<SystemInspectorProps> = ({
 	onSelect,
 	names,
 	title,
+	within,
 	catalog,
 	tab,
 	onTab,
@@ -85,6 +90,9 @@ export const SystemInspector: React.FC<SystemInspectorProps> = ({
 		() => SYSTEM_PAINT.portrait({ canvas: portrait.current!, system, entity: selected, seed, surfaces, rocks }),
 		[system, selected, seed, surfaces, rocks],
 	)
+
+	const stats = useMemo(() => SYSTEM_STATS.entity({ system, entity: selected, within }), [system, selected, within])
+	const climates = useMemo(() => CLIMATE_STATS.of({ system, entity: selected }), [system, selected])
 
 	return (
 		<>
@@ -110,8 +118,11 @@ export const SystemInspector: React.FC<SystemInspectorProps> = ({
 			</div>
 			{tab === "details" ? (
 				<div className="system-stats">
-					{SYSTEM_STATS.entity({ system, entity: selected }).map((stat) => (
+					{stats.map((stat) => (
 						<StatReadout key={stat.label} stat={stat} side="beside" />
+					))}
+					{climates.map(({ label, shares }) => (
+						<Distribution key={label} label={label} parts={shares.map((share) => ({ ...share, color: CLIMATE_TOKENS[label][share.zone]! }))} />
 					))}
 				</div>
 			) : (

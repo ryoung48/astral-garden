@@ -4,7 +4,7 @@ import { STAR } from "@/model/star"
 import { SPECTRUM } from "@/model/star/spectrum"
 import { BELTS } from "@/model/system/belts"
 import { ENTITIES } from "@/model/system/entities"
-import type { EntityRef } from "@/model/system/entities/types"
+import type { DesignationParams, EntityRef } from "@/model/system/entities/types"
 import { HIERARCHY } from "@/model/system/hierarchy"
 import { CONDITION_STATS } from "@/model/system/stats/conditions"
 import { GROUND_STATS } from "@/model/system/stats/ground"
@@ -63,7 +63,7 @@ function _path({ around, axis, eccentricity, inclination, years, mass, length, s
 	]
 }
 
-function _star(ref: EntityRef): Stat[] {
+function _star(ref: DesignationParams): Stat[] {
 	const { stars } = ref.system
 	const star = ref.entity
 	const spectral = stars.spectral[star]!
@@ -105,7 +105,7 @@ function _star(ref: EntityRef): Stat[] {
 	return [
 		...stats,
 		..._path({
-			around: ENTITIES.name({ system: ref.system, entity: parent }),
+			around: ENTITIES.label({ ...ref, entity: parent }),
 			axis: stars.axis[star]!,
 			eccentricity: stars.eccentricity[star]!,
 			inclination: stars.inclination[star]!,
@@ -174,11 +174,11 @@ function _size(ref: EntityRef): Stat {
 	}
 }
 
-function _world(ref: EntityRef): Stat[] {
+function _world(ref: DesignationParams): Stat[] {
 	return [SPIN_STATS.of(ref), _size(ref), ...CONDITION_STATS.of(ref), ...GROUND_STATS.of(ref), ...LIFE_STATS.of(ref)]
 }
 
-function _body(ref: EntityRef): Stat[] {
+function _body(ref: DesignationParams): Stat[] {
 	const { bodies } = ref.system
 	const body = ENTITIES.bodyOf(ref)
 	const { mass, luminosity } = ENTITIES.sunOf(ref)
@@ -186,7 +186,7 @@ function _body(ref: EntityRef): Stat[] {
 	const belt = ENTITIES.isBelt(ref)
 	return [
 		..._path({
-			around: ENTITIES.centerName(ref),
+			around: ENTITIES.centerLabel(ref),
 			axis,
 			eccentricity: bodies.eccentricity[body]!,
 			inclination: bodies.inclination[body]!,
@@ -199,13 +199,13 @@ function _body(ref: EntityRef): Stat[] {
 	]
 }
 
-function _moon(ref: EntityRef): Stat[] {
+function _moon(ref: DesignationParams): Stat[] {
 	const { moons } = ref.system
 	const moon = ENTITIES.moonOf(ref)
 	const planet = { system: ref.system, entity: ENTITIES.hostOf(ref) }
 	return [
 		..._path({
-			around: `Planet ${ENTITIES.name(planet)}`,
+			around: ENTITIES.label({ ...ref, entity: planet.entity }),
 			axis: moons.distance[moon]!,
 			eccentricity: moons.eccentricity[moon]!,
 			inclination: moons.inclination[moon]!,
@@ -218,7 +218,7 @@ function _moon(ref: EntityRef): Stat[] {
 	]
 }
 
-function entity(ref: EntityRef): Stat[] {
+function entity(ref: DesignationParams): Stat[] {
 	if (ENTITIES.isMoon(ref)) return _moon(ref)
 	return ENTITIES.isStar(ref) ? _star(ref) : _body(ref)
 }

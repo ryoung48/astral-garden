@@ -57,7 +57,7 @@ test(
 		let broken = 0
 		for (const system of systems) {
 			const entities = Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity }))
-			const stats = [...SYSTEM_STATS.overview(system), ...entities.flatMap(SYSTEM_STATS.entity)]
+			const stats = [...SYSTEM_STATS.overview(system), ...entities.flatMap((ref) => SYSTEM_STATS.entity({ ...ref, within: "AG 000-00" }))]
 			for (const stat of stats) {
 				if (new Set(stat.inputs.map(({ label }) => label)).size !== stat.inputs.length) broken++
 				if (stat.inputs.length === 0 || /NaN|undefined|Infinity/.test(JSON.stringify(stat))) broken++
@@ -75,7 +75,7 @@ test("the details tab lists the chosen lines in order and the size tooltip stays
 	for (const system of systems) {
 		for (let entity = system.stars.count; entity < ENTITIES.count(system); entity++) {
 			if (ENTITIES.isBelt({ system, entity })) continue
-			const stats = SYSTEM_STATS.entity({ system, entity })
+			const stats = SYSTEM_STATS.entity({ system, entity, within: "AG 000-00" })
 			const expected = chosen.filter((label) => label !== "Seismology" || ENTITIES.worldOf({ system, entity }).kind !== PLANET.JOVIAN)
 			const shown = stats.find(({ label }) => label === "Size")!.inputs.map(({ label }) => label)
 			if (stats.map(({ label }) => label).join() !== expected.join() || shown.join() !== sizes.join()) broken++

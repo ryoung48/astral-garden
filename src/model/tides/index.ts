@@ -13,7 +13,6 @@ const METERS_PER_KM = 1000
 const LONG_DAY = 40
 const THICK_BAR = 2.5
 
-const LOCKS = ["free", "3:2 resonance", "its star", "its planet", "its moon"] as const
 const FREE = 0
 const RESONANT = 1
 const STAR = 2
@@ -85,7 +84,6 @@ function heat({ planet, moon, distance, days, eccentricity }: HeatParams): numbe
 }
 
 export const TIDES = {
-	LOCKS,
 	FREE,
 	RESONANT,
 	STAR,

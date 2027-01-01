@@ -1,3 +1,5 @@
+import { ATMOSPHERE } from "@/model/atmosphere"
+import { MAKEUP } from "@/model/climate/makeup"
 import { CONTINENTS } from "@/model/continents"
 import type { Continents } from "@/model/continents/types"
 import { GEOLOGY } from "@/model/geology"
@@ -10,6 +12,8 @@ import type { EntityRef } from "@/model/system/entities/types"
 import { SURGES } from "@/model/system/surges"
 import type { Quakes, Tide } from "@/model/system/survey/types"
 import { TIDES } from "@/model/tides"
+import { WEATHER } from "@/model/weather"
+import type { Weather } from "@/model/weather/types"
 import { RANDOM } from "@/shared/random"
 import type { Rng } from "@/shared/random/types"
 
@@ -105,4 +109,32 @@ function setting(ref: EntityRef): Setting {
 	}
 }
 
-export const SURVEY = { quakes, continents, setting }
+function faced(ref: EntityRef): number {
+	const { stars, bodies, moons } = ref.system
+	const own = _moonsOf(ref)
+	const firstMoon = own[0]!
+	return stars.count + bodies.count + SURGES.facing({ bodies, moons, body: ENTITIES.bodyOf(ref), firstMoon, endMoon: firstMoon + own.length })
+}
+
+function weather(ref: EntityRef): Weather {
+	const { worlds, row } = ENTITIES.rowOf(ref)
+	const liquid = worlds.liquid[row]!
+	if (worlds.kind[row] === PLANET.JOVIAN || worlds.air[row]! <= ATMOSPHERE.TRACE || liquid === MAKEUP.MOLTEN || liquid === MAKEUP.CORE)
+		return { land: [], sea: [] }
+	const { luminosity, axis, eccentricity } = ENTITIES.sunOf(ref)
+	return WEATHER.survey({
+		rng: _stream({ stage: "weather", ref }),
+		kelvin: worlds.kelvin[row]!,
+		sunlight: luminosity / axis ** 2,
+		eccentricity,
+		years: ref.system.bodies.years[_planetRow(ref)]!,
+		tilt: worlds.tilt[row]!,
+		day: worlds.day[row]!,
+		facesStar: worlds.lock[row] === TIDES.STAR,
+		pressure: worlds.pressure[row]!,
+		water: worlds.water[row]!,
+		chemistry: worlds.chemistry[row]!,
+	})
+}
+
+export const SURVEY = { quakes, continents, setting, faced, weather }

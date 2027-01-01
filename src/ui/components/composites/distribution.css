@@ -1,0 +1,36 @@
+.distribution {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	height: var(--size-line-compact);
+	margin: 0;
+	padding: 0 var(--space-3);
+	border: 0;
+}
+
+.distribution > small {
+	flex: none;
+	width: var(--size-distribution-label);
+}
+
+.distribution > div {
+	display: flex;
+	flex: 1;
+	overflow: hidden;
+	height: var(--size-distribution);
+	border-radius: var(--radius-round);
+}
+
+.distribution button {
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	flex-basis: 0;
+	cursor: help;
+}
+
+.distribution button:hover,
+.distribution button:focus-visible {
+	box-shadow: inset 0 0 0 var(--stroke-strong) var(--color-ink);
+	outline: none;
+}

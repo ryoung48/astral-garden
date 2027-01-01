@@ -2,7 +2,7 @@ import { MAKEUP } from "@/model/climate/makeup"
 import { PLANET } from "@/model/planet"
 import { SEISMOLOGY } from "@/model/seismology"
 import { ENTITIES } from "@/model/system/entities"
-import type { EntityRef } from "@/model/system/entities/types"
+import type { DesignationParams, EntityRef } from "@/model/system/entities/types"
 import type { RaiserParams, ShapeParams, TidesParams } from "@/model/system/stats/ground/types"
 import { SURVEY } from "@/model/system/survey"
 import type { Stat, StatInput } from "@/shared/stat/types"
@@ -10,7 +10,7 @@ import { TEXT } from "@/shared/text"
 
 const LAND_NAMES = { one: "continent", many: "continents" }
 const SEA_NAMES = { one: "major sea", many: "major seas" }
-const MOST_TIDES = 2
+const MOST_TIDES = 4
 const LEAST_POINTS = 0.01
 const HALF = 0.5
 const LEAST_SEA = 0.01
@@ -34,9 +34,8 @@ function _settled(points: number): number {
 }
 
 function _raiser({ ref, entity }: RaiserParams): string {
-	const { system } = ref
-	if (!ENTITIES.isStar({ system, entity })) return ENTITIES.name({ system, entity })
-	return ENTITIES.centerName(ENTITIES.isMoon(ref) ? { system, entity: ENTITIES.hostOf(ref) } : ref)
+	if (!ENTITIES.isStar({ ...ref, entity })) return ENTITIES.label({ ...ref, entity })
+	return ENTITIES.centerLabel(ENTITIES.isMoon(ref) ? { ...ref, entity: ENTITIES.hostOf(ref) } : ref)
 }
 
 function _tides({ ref, tides, surge }: TidesParams): StatInput[] {
@@ -48,7 +47,7 @@ function _tides({ ref, tides, surge }: TidesParams): StatInput[] {
 	]
 }
 
-function of(ref: EntityRef): Stat[] {
+function of(ref: DesignationParams): Stat[] {
 	if (ENTITIES.worldOf(ref).kind === PLANET.JOVIAN) return []
 	const { residual, flexing, tides, surge, stress, regime, crust } = SURVEY.quakes(ref)
 	return [
@@ -57,7 +56,9 @@ function of(ref: EntityRef): Stat[] {
 			value: `${TEXT.figure(_settled(stress))}, ${SEISMOLOGY.REGIMES[regime]}`,
 			inputs: [
 				{ label: "Heat left from forming", value: TEXT.figure(residual) },
-				...(ENTITIES.isMoon(ref) ? [{ label: "Tidal flexing by its planet", value: TEXT.signed(_settled(flexing)) }] : []),
+				...(ENTITIES.isMoon(ref)
+					? [{ label: `Tidal flexing by ${ENTITIES.label({ ...ref, entity: ENTITIES.hostOf(ref) })}`, value: TEXT.signed(_settled(flexing)) }]
+					: []),
 				..._tides({ ref, tides, surge }),
 				{ label: "Total", value: TEXT.figure(_settled(stress)) },
 				...(crust === SEISMOLOGY.NONE ? [] : [{ label: "Crust", value: TEXT.capitalize(SEISMOLOGY.CRUSTS[crust]!) }]),

@@ -26,7 +26,7 @@ const LAYERED = 2
 const STEAM = 4
 const TIDES = 6
 
-const HAZARDS = ["low oxygen", "high oxygen", "gas mix", "radioactive", "biologic", "particulates", "sulphur compounds", "bursts of corrosion"] as const
+const HAZARDS = ["low oxygen", "high oxygen", "gas mix", "radioactive", "biologic", "particulates", "sulphur compounds", "occasionally corrosive"] as const
 const LOW_OXYGEN = 1
 const HIGH_OXYGEN = 2
 const GAS_MIX = 4

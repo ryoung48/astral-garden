@@ -2,6 +2,7 @@ import type { MAKEUP } from "@/model/climate/makeup"
 import type { PLANET } from "@/model/planet"
 import type { Rings } from "@/model/rings/types"
 import type { World } from "@/model/system/entities/types"
+import type { Rng } from "@/shared/random/types"
 import type { RingArt } from "@/ui/art/rings/types"
 import type { Colors, Kind, SurfaceParams } from "@/ui/workers/surfaces/types"
 
@@ -25,6 +26,12 @@ export type Style = {
 	variants?: Partial<Record<Variant, Partial<Style>>>
 	frozen?: { color: string }
 }
+
+export type Youth = "magma" | "scarred" | "giant"
+
+export type YoungAir = { air: string; cloud: string }
+
+export type SmolderParams = { world: World; youth: Youth; thickness: number; rng: Rng }
 
 export type Liquid = { color: string; air: string; cloud: string; ramp: string[]; water: string[]; snow: string[]; ice: string[] }
 

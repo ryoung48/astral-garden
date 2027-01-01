@@ -148,10 +148,10 @@ function _nearestSpread({ slots, ordinary, number }: { slots: Slots; ordinary: n
 	return ordinary === 0 ? 0 : slots.spread[nearest]!
 }
 
-function _assign({ rng, slots, ordinary, kind, count, skip }: AssignParams): void {
+function _assign({ rng, slots, ordinary, kind, count, skip, home }: AssignParams): void {
 	const open: number[] = []
 	for (let slot = 0; slot < ordinary; slot++) {
-		if (slots.kind[slot] === ROCKY && (kind !== EMPTY || (slot !== skip && slots.trojans[slot] === 0))) open.push(slot)
+		if (slot !== home && slots.kind[slot] === ROCKY && (kind !== EMPTY || (slot !== skip && slots.trojans[slot] === 0))) open.push(slot)
 	}
 	for (let given = 0; given < count && open.length > 0; given++) {
 		const [slot] = open.splice(rng.randint({ min: 0, max: open.length - 1 }), 1)
@@ -173,10 +173,11 @@ function _sorted(slots: Slots): Slots {
 		kind: _reorder({ from: slots.kind, to: new Uint8Array(slots.count), order }),
 		anomaly: _reorder({ from: slots.anomaly, to: new Uint8Array(slots.count), order }),
 		trojans: _reorder({ from: slots.trojans, to: new Uint8Array(slots.count), order }),
+		home: order.indexOf(slots.home),
 	}
 }
 
-function place({ rng: stream, stars, regions, region, worlds, anomalies }: PlaceParams): Slots {
+function place({ rng: stream, stars, regions, region, worlds, anomalies, capital }: PlaceParams): Slots {
 	const giants = worlds.giants[region]!
 	const belts = worlds.belts[region]!
 	const filled = giants + belts + worlds.rocky[region]!
@@ -192,12 +193,14 @@ function place({ rng: stream, stars, regions, region, worlds, anomalies }: Place
 		kind: new Uint8Array(capacity),
 		anomaly: new Uint8Array(capacity),
 		trojans: new Uint8Array(capacity),
+		home: NONE,
 	}
 	const rng = stream("orbit-placement")
 	let skip = NONE
 	if (ordinary > 0) {
 		const base = { stars, regions, region, total: ordinary, range }
-		const index = _baselineIndex({ ...base, rng: stream("baseline-number") })
+		const rolled = _baselineIndex({ ...base, rng: stream("baseline-number") })
+		const index = capital ? Math.max(1, Math.min(ordinary, rolled)) : rolled
 		const orbits = stream("baseline-orbit")
 		const number = _fit({ rng: orbits, range, number: _baselineNumber({ ...base, rng: orbits, index }) })
 		const bands = regions.paired ? { from: new Float64Array(0), to: new Float64Array(0) } : REGIONS.bands({ stars, star: regions.host[region]! })
@@ -205,6 +208,7 @@ function place({ rng: stream, stars, regions, region, worlds, anomalies }: Place
 		const baseline: Baseline = { index, number }
 		_layOut({ rng, slots, zones, range, total: ordinary, baseline })
 		if (index >= 1 && index <= ordinary) skip = index - 1
+		if (capital) slots.home = skip
 	}
 	for (const anomaly of extras) {
 		if (anomaly === TROJAN) continue
@@ -214,9 +218,9 @@ function place({ rng: stream, stars, regions, region, worlds, anomalies }: Place
 		slots.anomaly[slot] = anomaly
 	}
 	for (const anomaly of extras) if (anomaly === TROJAN && ordinary > 0) slots.trojans[rng.randint({ min: 0, max: ordinary - 1 })]!++
-	_assign({ rng, slots, ordinary, kind: EMPTY, count: empty, skip })
-	_assign({ rng, slots, ordinary, kind: GIANT, count: giants, skip })
-	_assign({ rng, slots, ordinary, kind: BELT, count: belts, skip })
+	_assign({ rng, slots, ordinary, kind: EMPTY, count: empty, skip, home: slots.home })
+	_assign({ rng, slots, ordinary, kind: GIANT, count: giants, skip, home: slots.home })
+	_assign({ rng, slots, ordinary, kind: BELT, count: belts, skip, home: slots.home })
 	return _sorted(slots)
 }
 

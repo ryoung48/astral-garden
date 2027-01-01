@@ -188,7 +188,7 @@ function create({ canvas, frame: frameElement, galaxy, seed, onPick, onHover }: 
 	}
 
 	async function addScenery(): Promise<void> {
-		const built = await SCENERY_WORKER.build({ seed, positions: galaxy.positions })
+		const built = await SCENERY_WORKER.build({ seed, positions: galaxy.positions, homes: galaxy.homes })
 		if (disposed) return
 		stars = STARS.create(built)
 		nebulae = NEBULAE.create({ centers: built.nebulae })

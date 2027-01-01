@@ -65,4 +65,8 @@ function label(points: number): string {
 	return LABELS[LABEL_ABOVE.reduce((found, above) => found + Number(points > above), 0)]!
 }
 
-export const HABITABILITY = { BASE, FACTORS, modifiers, score, label }
+function isGarden(points: number): boolean {
+	return points > LABEL_ABOVE.at(-1)!
+}
+
+export const HABITABILITY = { BASE, FACTORS, modifiers, score, label, isGarden }

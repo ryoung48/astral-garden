@@ -36,11 +36,12 @@ const SAPIENCE = 10
 const COMPLEX = 7
 const SIMPLEST_LARGE = 6
 
-const ECOLOGIES = ["none", "remnants", "engineered", "miscible", "hybrid", "immiscible"] as const
+const ECOLOGIES = ["none", "remnants", "engineered", "miscible", "hybrid", "immiscible", "homeworld"] as const
 const NONE = 0
 const REMNANTS = 1
 const ENGINEERED = 2
 const MISCIBLE = 3
+const HOMEWORLD = 6
 
 const FACTORS = ["Air", "Oxygen", "Hydrosphere", "System age", "Average temperature", "Coldest season", "Hottest season", "Buried oceans"] as const
 const AIR = 0
@@ -65,13 +66,17 @@ const STRIPPED_CHANCE = 0.8
 const REMNANT_CHANCE = 0.05
 const ENGINEERED_CHANCE = 0.002
 
+function isTemperate(kelvin: number): boolean {
+	return kelvin >= TEMPERATE.from && kelvin <= TEMPERATE.to
+}
+
 function modifiers({ air, thickness, hazards, liquid, kelvin, hottest, coldest, age }: Habitat): Int8Array {
 	const values = new Int8Array(FACTORS.length)
 	values[AIR] = air === ATMOSPHERE.BREATHABLE ? BREATHABLE_MODIFIER[thickness]! : AIR_MODIFIER[air]!
 	values[OXYGEN] = hazards & ATMOSPHERE.LOW_OXYGEN ? -1 : 0
 	values[HYDROSPHERE] = LIQUID_MODIFIER[liquid]!
 	values[AGE] = AGE_MODIFIER[Math.floor(age)] ?? 0
-	values[AVERAGE] = kelvin < CHILLING || kelvin > SWELTERING ? -4 : kelvin >= TEMPERATE.from && kelvin <= TEMPERATE.to ? 2 : 0
+	values[AVERAGE] = kelvin < CHILLING || kelvin > SWELTERING ? -4 : isTemperate(kelvin) ? 2 : 0
 	values[COLDEST] = coldest < CHILLING ? -2 : 0
 	values[HOTTEST] = hottest > SWELTERING ? -2 : 0
 	values[BURIED] = kelvin <= FROZEN && liquid > 1 && liquid < MAKEUP.FULL ? 2 : 0
@@ -110,4 +115,4 @@ function roll(params: LifeParams): Biosphere {
 	return { ...settled, ecology: life > STERILE ? _ecology({ rng, life, oxygen }) : NONE }
 }
 
-export const BIOSPHERE = { STAGES, STERILE, ECOLOGIES, NONE, ENGINEERED, FACTORS, NOTES, modifiers, chance, roll }
+export const BIOSPHERE = { STAGES, STERILE, SAPIENCE, ECOLOGIES, NONE, ENGINEERED, HOMEWORLD, FACTORS, NOTES, isTemperate, modifiers, chance, roll }

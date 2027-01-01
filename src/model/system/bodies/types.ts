@@ -45,6 +45,15 @@ export type OrbitParams = { rng: Rng; stars: Stars; bodies: Bodies; body: number
 
 export type CrowdedParams = RegionRef & { bands: Bands; axis: number; spread: number }
 
-export type SurroundParams = FillParams & { stream: Rng; climates: Rng; sun: Sunlight; body: number; bands: Bands; spread: number; scorched: boolean }
+export type SurroundParams = FillParams & {
+	stream: Rng
+	climates: Rng
+	sun: Sunlight
+	body: number
+	bands: Bands
+	spread: number
+	scorched: boolean
+	home: boolean
+}
 
 export type TrojanParams = FillParams & { stream: Rng; climates: Rng; sun: Sunlight; body: number }

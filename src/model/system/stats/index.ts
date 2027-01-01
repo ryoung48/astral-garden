@@ -6,7 +6,6 @@ import { SPECTRUM } from "@/model/star/spectrum"
 import { BELTS } from "@/model/system/belts"
 import { ENTITIES } from "@/model/system/entities"
 import type { DesignationParams, EntityRef } from "@/model/system/entities/types"
-import { HIERARCHY } from "@/model/system/hierarchy"
 import { CONDITION_STATS } from "@/model/system/stats/conditions"
 import { GROUND_STATS } from "@/model/system/stats/ground"
 import { LIFE_STATS } from "@/model/system/stats/life"
@@ -39,7 +38,7 @@ function kind(ref: EntityRef): string {
 	return TEXT.capitalize(frozen ? `frozen ${PLANET.TYPES[type]}` : PLANET.TYPES[type]!)
 }
 
-function _path({ around, axis, eccentricity, inclination, years, mass, length, tint, setting, spin }: PathParams): Stat {
+function _path({ around, axis, eccentricity, inclination, years, length, tint, setting, spin }: PathParams): Stat {
 	const period: Tint = { scale: "period", at: years * UNITS.DAYS_PER_YEAR }
 	const direction = inclination > RETROGRADE_DEGREES ? "retrograde" : "prograde"
 	return {
@@ -54,7 +53,6 @@ function _path({ around, axis, eccentricity, inclination, years, mass, length, t
 			{ label: "Inclination", value: `${UNITS.degrees(inclination)}, ${direction}`, tint: { scale: "tilt", at: inclination } },
 			...setting,
 			{ label: "Year", value: UNITS.years(years), tint: period },
-			{ label: "Mass it orbits with", value: mass },
 			...spin,
 		],
 	}
@@ -97,8 +95,6 @@ function _star(ref: DesignationParams): Stat[] {
 	if (!hole) stats.splice(1, 0, { label: "Temperature", value: UNITS.kelvin(temperature), inputs: typed })
 	const parent = stars.parent[star]!
 	if (parent === STAR.NO_PARENT) return stats
-	const close = stars.role[star] === STAR.EPISTELLAR
-	const pairs = close ? mass + stars.mass[parent]! : HIERARCHY.pairMass({ stars, star }) + HIERARCHY.pairMass({ stars, star: parent })
 	return [
 		...stats,
 		_path({
@@ -107,7 +103,6 @@ function _star(ref: DesignationParams): Stat[] {
 			eccentricity: stars.eccentricity[star]!,
 			inclination: stars.inclination[star]!,
 			years: stars.years[star]!,
-			mass: UNITS.suns(pairs),
 			length: UNITS.au,
 			tint: { scale: "period", at: stars.years[star]! * UNITS.DAYS_PER_YEAR },
 			setting: [],
@@ -207,7 +202,7 @@ function _rings(ref: EntityRef): StatInput[] {
 function _body(ref: DesignationParams): Stat[] {
 	const { bodies } = ref.system
 	const body = ENTITIES.bodyOf(ref)
-	const { mass, luminosity } = ENTITIES.sunOf(ref)
+	const { luminosity } = ENTITIES.sunOf(ref)
 	const axis = bodies.axis[body]!
 	const belt = ENTITIES.isBelt(ref)
 	const zone = _zone({ luminosity, axis })
@@ -218,7 +213,6 @@ function _body(ref: DesignationParams): Stat[] {
 			eccentricity: bodies.eccentricity[body]!,
 			inclination: bodies.inclination[body]!,
 			years: bodies.years[body]!,
-			mass: UNITS.suns(mass),
 			length: UNITS.au,
 			tint: zone.tint,
 			setting: [...(belt ? [_width(ref)] : []), zone, ..._rings(ref)],
@@ -239,7 +233,6 @@ function _moon(ref: DesignationParams): Stat[] {
 			eccentricity: moons.eccentricity[moon]!,
 			inclination: moons.inclination[moon]!,
 			years: moons.days[moon]! / UNITS.DAYS_PER_YEAR,
-			mass: UNITS.earths(ENTITIES.worldOf(planet).mass + moons.mass[moon]!),
 			length: UNITS.km,
 			tint: { scale: "period", at: moons.days[moon]! },
 			setting: [_zone(ENTITIES.sunOf(ref))],

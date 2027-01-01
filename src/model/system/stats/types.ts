@@ -6,7 +6,6 @@ export type PathParams = {
 	eccentricity: number
 	inclination: number
 	years: number
-	mass: string
 	length: (value: number) => string
 	tint: Tint
 	setting: StatInput[]

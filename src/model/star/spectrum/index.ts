@@ -159,6 +159,7 @@ export const SPECTRUM = {
 	NEUTRON_STAR,
 	BLACK_HOLE,
 	LUMINOSITY_IDS,
+	II,
 	III,
 	IV,
 	V,

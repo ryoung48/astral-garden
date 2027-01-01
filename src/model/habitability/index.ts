@@ -61,12 +61,16 @@ function score(setting: Setting): number {
 	)
 }
 
+function rank(points: number): number {
+	return LABEL_ABOVE.reduce((found, above) => found + Number(points > above), 0)
+}
+
 function label(points: number): string {
-	return LABELS[LABEL_ABOVE.reduce((found, above) => found + Number(points > above), 0)]!
+	return LABELS[rank(points)]!
 }
 
 function isGarden(points: number): boolean {
 	return points > LABEL_ABOVE.at(-1)!
 }
 
-export const HABITABILITY = { BASE, FACTORS, modifiers, score, label, isGarden }
+export const HABITABILITY = { BASE, FACTORS, LABELS, modifiers, score, rank, label, isGarden }

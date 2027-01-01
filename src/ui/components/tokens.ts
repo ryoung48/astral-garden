@@ -65,6 +65,7 @@ export const TOKENS = {
 		ringMinPx: 5,
 		ringMaxPx: 44,
 		ringStarShare: 2.8,
+		mark: { color: "#ffe45c", fill: 0.16, strokePx: 1.5, minPx: 5, maxPx: 52, starShare: 2.1, dimmed: 0.35 },
 		pickPx: 14,
 		clickSlackPx: 5,
 	},

@@ -16,14 +16,14 @@ type Anchor = {
 type Side = "below" | "beside"
 
 type TooltipProps = {
-	stat: Pick<Stat, "inputs">
+	stat: Pick<Stat, "inputs"> & { note?: string }
 	side: Side
 	children: React.ReactElement<Anchor>
 }
 
 const GAP_PX = 8
 
-const Bubble: React.FC<{ id: string; anchor: Element; side: Side; stat: TooltipProps["stat"] }> = ({ id, anchor, side, stat: { inputs } }) => {
+const Bubble: React.FC<{ id: string; anchor: Element; side: Side; stat: TooltipProps["stat"] }> = ({ id, anchor, side, stat: { inputs, note } }) => {
 	const bubble = useRef<HTMLDivElement>(null)
 	useLayoutEffect(() => {
 		const { style, offsetWidth, offsetHeight } = bubble.current!
@@ -39,6 +39,7 @@ const Bubble: React.FC<{ id: string; anchor: Element; side: Side; stat: TooltipP
 	const tinted = inputs.some(({ tint }) => tint)
 	return createPortal(
 		<div role="tooltip" id={id} ref={bubble} className="tooltip">
+			{note && <p>{note}</p>}
 			<dl>
 				{inputs.map(({ label, value, tint }) => (
 					<div key={label}>

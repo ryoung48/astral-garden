@@ -1,4 +1,4 @@
-import type { WordParams } from "@/model/pasta/types"
+import type { Word, WordParams } from "@/model/pasta/types"
 
 const KELVIN = 273.15
 const CRYOGENIC = -100
@@ -10,7 +10,9 @@ const TORRID_SUMMER = 60
 const BOILING_SUMMER = 90
 const SCORCHING = 100
 
-function word({ kelvin, hottest, coldest }: WordParams): string {
+const WORDS = ["cryogenic", "frozen", "cold", "temperate", "tropical", "superseasonal", "hyperseasonal", "hot", "torrid", "boiling", "scorching"] as const
+
+function word({ kelvin, hottest, coldest }: WordParams): Word {
 	const average = kelvin - KELVIN
 	const summer = hottest - KELVIN
 	const winter = coldest - KELVIN
@@ -22,4 +24,4 @@ function word({ kelvin, hottest, coldest }: WordParams): string {
 	return summer > TORRID_SUMMER || winter < COLD_WINTER ? "hyperseasonal" : "superseasonal"
 }
 
-export const PASTA = { word }
+export const PASTA = { WORDS, word }

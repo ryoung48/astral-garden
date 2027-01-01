@@ -111,6 +111,8 @@ function worldOf(ref: EntityRef): World {
 		mass: source.mass[index]!,
 		kelvin: ORBIT.kelvin(sunOf(ref)),
 		surface: source.kelvin[index]!,
+		hottest: source.hottest[index]!,
+		heat: source.heat[index]!,
 		thaw: source.kelvin[index]! - CLIMATE.FREEZING[chemistry]!,
 		frozen: PLANET.freezes(type) && source.hottest[index]! < CLIMATE.FREEZING[chemistry]!,
 		lock: source.lock[index]!,

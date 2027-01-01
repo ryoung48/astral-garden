@@ -150,6 +150,8 @@ export const TOKENS = {
 				least: -0.4,
 				hazy: 0.02,
 				cold: { from: 170, to: 60 },
+				melt: { from: 1000, to: 1900 },
+				kneaded: { from: 10, to: 800 },
 				ember: { from: 800, to: 1800 },
 				breath: { from: 60, to: 230, least: 0.3 },
 			},

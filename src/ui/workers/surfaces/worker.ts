@@ -11,6 +11,8 @@ const SHORE_PASSES = 2
 const HEIGHT_CHANNEL = 2
 const TEXELS_PER_WAVE = 4
 const SEAFARING = new Set<Kind>(["living", "restless"])
+const GASEOUS = new Set<Kind>(["veil", "banded", "envelope"])
+const UNLIT = Array(4).fill("#000000")
 const programs = new Map<string, Promise<Program>>()
 let gpu: Gpu | null = null
 let last: Promise<unknown> = Promise.resolve()
@@ -113,7 +115,9 @@ async function _draw({ pixels, kind, seed, dials, colors, relief, air, cloud, li
 			uReach: reach,
 			uRelief: relief,
 			uWaterShine: Number(SEAFARING.has(kind)),
-			uLava: Number(["molten", "banded", "veil", "envelope"].includes(kind)),
+			uLava: Number(["molten", "baked", "volcanic"].includes(kind)),
+			uEmber: GASEOUS.has(kind) ? dials.heat! : 0,
+			uGlow: _rgb(colors.glow ?? UNLIT),
 			uAir: _rgb([air?.color ?? "#000000"]),
 			uCloud: _rgb([cloud]),
 			uDepth: air?.depth ?? 0,

@@ -6,6 +6,8 @@ uniform float uReach;
 uniform float uRelief;
 uniform float uWaterShine;
 uniform float uLava;
+uniform float uEmber;
+uniform vec3 uGlow[4];
 uniform vec3 uAir;
 uniform vec3 uCloud;
 uniform float uDepth;
@@ -64,6 +66,8 @@ void main() {
 	float veil = min(1.0, uDepth * (0.07 + 0.85 * pow(1.0 - p.z, 3.0)));
 	vec3 base = linear(ground.rgb);
 	vec3 color = base * (uFill + uPower * direct * shade) * (1.0 - 0.6 * glow) + shine + base * glow * 1.25;
+	float drowned = mix(1.0, 0.12 * uEmber * uEmber, smoothstep(-0.15, 0.3, facing));
+	color += mix(linear(uGlow[0]), linear(uGlow[1]), uEmber * uEmber) * ground.a * (0.45 + 0.6 * uEmber * uEmber) * drowned;
 	float puff = clamp(0.9 + 0.5 * (cover - ahead), 0.6, 1.05);
 	color = mix(color, linear(uCloud) * puff * (uFill + uPower * day), cover);
 	color = mix(color, sky * (uFill + 1.15 * sqrt(day)), veil);

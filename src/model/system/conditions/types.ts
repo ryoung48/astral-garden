@@ -7,6 +7,7 @@ import type { Spin } from "@/model/tides/types"
 import type { Rng } from "@/shared/random/types"
 
 export type Conditions = {
+	material: Uint8Array
 	tilt: Float32Array
 	day: Float32Array
 	lock: Uint8Array
@@ -22,6 +23,7 @@ export type Conditions = {
 	albedo: Float32Array
 	greenhouse: Float32Array
 	heat: Float32Array
+	surge: Float32Array
 	kelvin: Float32Array
 	hottest: Float32Array
 	coldest: Float32Array

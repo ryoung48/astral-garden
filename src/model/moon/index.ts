@@ -66,7 +66,8 @@ function roll(params: MoonParams): Moon {
 	const largest = parent.diameter * rng.uniform({ min: MIN_SHARE, max: MAX_SHARE })
 	const diameter = Math.min(largest, PLANET.rollDiameter({ rng, size: rolled }))
 	const size = PLANET.sizeWithin({ size: rolled, diameter })
-	return { size, diameter, mass: PLANET.massOf({ density: PLANET.rollDensity({ ...params, size }), diameter }) }
+	const { material, density } = PLANET.rollGround({ ...params, size })
+	return { size, diameter, mass: PLANET.massOf({ density, diameter }), material }
 }
 
 function rollType({ rng, parent, kind, size, diameter, zone, close, scorched }: MoonTypeParams): number {

@@ -1,5 +1,6 @@
 export type GasParams = {
 	type: number
+	material: number
 	diameter: number
 	mass: number
 	air: number

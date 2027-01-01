@@ -8,6 +8,7 @@ import { PLANET } from "@/model/planet"
 import { STAR } from "@/model/star"
 import { SPECTRUM } from "@/model/star/spectrum"
 import type { Conditions, PlanetParams, SettleParams, SunlightParams, WriteParams } from "@/model/system/conditions/types"
+import { SURGES } from "@/model/system/surges"
 import { TIDES } from "@/model/tides"
 import type { Spin } from "@/model/tides/types"
 import { UNITS } from "@/shared/units"
@@ -20,13 +21,16 @@ const ARID = PLANET.type("arid")
 const DRIED = new Map([
 	[PLANET.type("oceanic"), ARID],
 	[PLANET.type("tectonic"), ARID],
+	[PLANET.type("snowball"), PLANET.type("rockball")],
 	[PLANET.type("panthalassic"), PLANET.type("helian")],
 ])
+const HOTTEST_TIDE = 1500
 const DAY_STEP = 4
 const JOVIAN_DAY_STEP = 2
 
 function create(capacity: number): Conditions {
 	return {
+		material: new Uint8Array(capacity),
 		tilt: new Float32Array(capacity),
 		day: new Float32Array(capacity),
 		lock: new Uint8Array(capacity),
@@ -42,6 +46,7 @@ function create(capacity: number): Conditions {
 		albedo: new Float32Array(capacity),
 		greenhouse: new Float32Array(capacity),
 		heat: new Float32Array(capacity),
+		surge: new Float32Array(capacity),
 		kelvin: new Float32Array(capacity),
 		hottest: new Float32Array(capacity),
 		coldest: new Float32Array(capacity),
@@ -83,6 +88,7 @@ function write({ worlds, row, climate, spin, heat }: WriteParams): void {
 }
 
 function _settle({ worlds, row, sun, axis, eccentricity, years, rng, scorched }: SettleParams): void {
+	if (GEOLOGY.melts({ kind: worlds.kind[row]!, stress: worlds.heat[row]! + worlds.surge[row]! })) worlds.type[row] = PLANET.MELTBALL
 	const place = {
 		luminosity: sun.luminosity,
 		axis,
@@ -91,7 +97,7 @@ function _settle({ worlds, row, sun, axis, eccentricity, years, rng, scorched }:
 		tilt: worlds.tilt[row]!,
 		day: worlds.day[row]!,
 		facesStar: worlds.lock[row] === TIDES.STAR,
-		heat: worlds.heat[row]!,
+		heat: worlds.heat[row]! + Math.min(HOTTEST_TIDE, worlds.surge[row]!),
 		albedo: worlds.albedo[row]!,
 		greenhouse: worlds.greenhouse[row]!,
 		liquid: worlds.liquid[row]!,
@@ -170,7 +176,9 @@ function planet(params: PlanetParams): void {
 	const heat = GEOLOGY.heat({ size, age: sun.age, density: PLANET.densityOf(bulk), moonSizes, isMoon: false })
 	const zone = ORBIT.zone({ luminosity: sun.luminosity, axis })
 	const type = GEOLOGY.mature({ rng, type: bodies.type[body]!, kind, zone, tidal: 0, heat, size, sun })
-	const form = (formed: number) => CLIMATE.form({ rng, sun, axis, type: formed, kind, size, ...bulk })
+	const material = PLANET.settleMaterial({ ...bulk, material: bodies.material[body]!, spectral: sun.spectral })
+	bodies.material[body] = material
+	const form = (formed: number) => CLIMATE.form({ rng, sun, axis, type: formed, kind, size, material, ...bulk })
 	let climate = form(type)
 	const spin = _spin({ ...params, pressure: climate.pressure })
 	bodies.type[body] = spin.lock === TIDES.STAR ? _lockedType({ type, kind, sun, axis }) : type
@@ -181,6 +189,9 @@ function planet(params: PlanetParams): void {
 	}
 	write({ worlds: bodies, row: body, climate, spin, heat: kind === PLANET.JOVIAN ? 0 : heat })
 	const orbit = { sun, axis, eccentricity: bodies.eccentricity[body]!, years: bodies.years[body]!, rng, scorched: params.scorched }
+	const surging = { bodies, moons, body, firstMoon, endMoon: moons.count, axis, hostMass: sun.mass }
+	if (kind !== PLANET.JOVIAN) bodies.surge[body] = SURGES.total({ ...surging, moon: SURGES.NONE })
+	for (let moon = firstMoon; moon < moons.count; moon++) moons.surge[moon] = SURGES.total({ ...surging, moon })
 	_settle({ ...orbit, worlds: bodies, row: body })
 	for (let moon = firstMoon; moon < moons.count; moon++) _settle({ ...orbit, worlds: moons, row: moon })
 }

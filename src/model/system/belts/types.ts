@@ -9,6 +9,7 @@ export type Belts = {
 	metal: Uint8Array
 	stone: Uint8Array
 	carbon: Uint8Array
+	ice: Uint8Array
 	bulk: Uint8Array
 	richness: Uint8Array
 }
@@ -26,3 +27,5 @@ export type BeltParams = RegionRef & {
 }
 
 export type ShareParams = { rng: Rng; base: Uint8Array; die: Float64Array; row: number }
+
+export type BeltRef = { belts: Belts; belt: number }

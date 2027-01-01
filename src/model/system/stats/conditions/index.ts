@@ -4,6 +4,7 @@ import { CLIMATE } from "@/model/climate"
 import { MAKEUP } from "@/model/climate/makeup"
 import { GASES } from "@/model/gases"
 import { ORBIT } from "@/model/orbit"
+import { PLANET } from "@/model/planet"
 import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
 import type { AirParams, ConditionRow, TemperatureParams } from "@/model/system/stats/conditions/types"
@@ -41,9 +42,10 @@ function _temperature({ worlds, row, warmth, eccentricity }: TemperatureParams):
 			{ label: `Light reflected, ${TEXT.percent(albedo)}`, value: UNITS.warming(absorbed - warmth) },
 			{ label: `Greenhouse, × ${TEXT.figure(1 + greenhouse)}`, value: UNITS.warming(trapped - absorbed) },
 			{
-				label: worlds.liquid[row] === MAKEUP.MOLTEN ? "Molten rock and inner heat" : "Heat from inside",
+				label: worlds.liquid[row] === MAKEUP.MOLTEN ? "Molten rock and seismic heat" : "Seismic heat",
 				value: UNITS.warming(worlds.kelvin[row]! - trapped),
 			},
+			{ label: "Seismic activity", value: TEXT.figure(worlds.heat[row]! + worlds.surge[row]!) },
 			{ label: "Hottest season", value: UNITS.celsius(hottest) },
 			{ label: "Coldest season", value: UNITS.celsius(coldest) },
 			{ label: "Seasons from axial tilt", value: UNITS.degrees(worlds.tilt[row]!) },
@@ -67,6 +69,7 @@ function _air({ worlds, row, warmth, age }: AirParams): Stat[] {
 		age,
 		pressure,
 		type: worlds.type[row]!,
+		material: worlds.material[row]!,
 		air: worlds.air[row]!,
 		thickness: worlds.thickness[row]!,
 		oddity: worlds.oddity[row]!,
@@ -91,6 +94,7 @@ function _air({ worlds, row, warmth, age }: AirParams): Stat[] {
 			inputs: [
 				...gases.map((gas) => ({ label: TEXT.capitalize(GASES.NAMES[gas]!), value: `${TEXT.figure(shares[gas]! * 100)}%` })),
 				{ label: "Type", value: kind },
+				{ label: "Made of", value: TEXT.capitalize(PLANET.MATERIALS[worlds.material[row]!]!) },
 				{ label: "Escape speed", value: UNITS.kilometersPerSecond(GASES.escapeSpeed(bulk)) },
 				{ label: "Bare-rock warmth", value: UNITS.celsius(warmth) },
 				{ label: "Temperature", value: UNITS.celsius(worlds.kelvin[row]!) },

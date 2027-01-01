@@ -2,11 +2,14 @@ import { CLIMATE } from "@/model/climate"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { STAR } from "@/model/star"
+import type { Stars } from "@/model/star/types"
 import type { DesignationParams, EntityRef, Sun, World, WorldRow } from "@/model/system/entities/types"
 import { REGIONS } from "@/model/system/regions"
+import type { Regions } from "@/model/system/regions/types"
 import type { System } from "@/model/system/types"
 import { TEXT } from "@/shared/text"
 
+const regionsByStars = new WeakMap<Stars, Regions>()
 const NONE = -1
 const FIRST_LETTER = 65
 const FIRST_PLANET_LETTER = 98
@@ -70,10 +73,18 @@ function trojansOf({ system, entity }: EntityRef): number[] {
 	return Array.from({ length: count(system) }, (_, other) => other).filter((other) => trojanHost({ system, entity: other }) === entity)
 }
 
+function _regionsOf(stars: Stars): Regions {
+	const known = regionsByStars.get(stars)
+	if (known) return known
+	const regions = REGIONS.of(stars)
+	regionsByStars.set(stars, regions)
+	return regions
+}
+
 function sunOf(ref: EntityRef): Sun {
 	const { stars, bodies, moons } = ref.system
 	const body = isMoon(ref) ? moons.body[moonOf(ref)]! : bodyOf(ref)
-	const regions = REGIONS.of(stars)
+	const regions = _regionsOf(stars)
 	const region = regions.center.indexOf(bodies.center[body]!)
 	return {
 		mass: regions.mass[region]!,
@@ -94,6 +105,7 @@ function worldOf(ref: EntityRef): World {
 	const chemistry = source.chemistry[index]!
 	return {
 		type,
+		material: source.material[index]!,
 		kind: source.kind[index]!,
 		diameter: source.diameter[index]!,
 		mass: source.mass[index]!,

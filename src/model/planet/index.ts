@@ -1,8 +1,10 @@
 import { ORBIT } from "@/model/orbit"
 import { CATALOG } from "@/model/planet/catalog"
 import type {
+	CarbonParams,
 	DensityParams,
 	DiameterParams,
+	Ground,
 	KindParams,
 	MassParams,
 	Mix,
@@ -15,7 +17,9 @@ import type {
 	TypeParams,
 	WithinParams,
 } from "@/model/planet/types"
+import { SPECTRUM } from "@/model/star/spectrum"
 import { DICE } from "@/shared/dice"
+import { RANDOM } from "@/shared/random"
 
 const KINDS = ["asteroid belt", "dwarf", "terrestrial", "helian", "jovian"] as const
 const BELT = 0
@@ -93,6 +97,22 @@ const MAX_KM = Float64Array.of(
 const SMALL_JOVIAN = 16
 const SMALL_JOVIAN_SKEW = 2.4
 
+const MATERIALS = ["exotic ice", "mostly ice", "mostly rock", "rock and metal", "mostly metal", "compressed metal", "hydrogen and helium", "carbon"] as const
+const MATERIAL_NOTES = [
+	"Light ices such as water, ammonia and methane, with hardly any rock.",
+	"Mostly ice around a small heart of rock.",
+	"Rock through and through, with little metal at its core.",
+	"Rock around a metal core, like Earth.",
+	"A large metal core under a thin shell of rock, like Mercury.",
+	"Almost all metal, squeezed tight by its own weight.",
+	"Deep layers of light gas with no solid surface.",
+	"Rich in carbon instead of ordinary rock: graphite, carbide and tar. Oxygen is locked away, so its air is never breathable.",
+] as const
+const MOSTLY_ROCK = 2
+const ROCK_AND_METAL = 3
+const ENVELOPE = 6
+const CARBON = 7
+const CARBON_CHANCE = 0.03
 const MATERIAL_MAX_ROLL = Float64Array.of(-4, 2, 6, 11, 14, Number.POSITIVE_INFINITY)
 const DENSITY_BASE = Float64Array.of(0.03, 0.18, 0.5, 0.82, 1.15, 1.5)
 const DENSITY_STEP = Float64Array.of(0.03, 0.029, 0.03, 0.03, 0.03, 0.05)
@@ -158,7 +178,7 @@ function seedOf({ mass, diameter }: PlanetBulk): number {
 	return Math.floor(diameter * 97 + mass * 1e6)
 }
 
-function _rockyDensity({ rng, size, axis, luminosity, age }: DensityParams): number {
+function _rockyGround({ rng, size, axis, luminosity, age }: DensityParams): Ground {
 	const beyond = ORBIT.numberOf(axis) - ORBIT.numberOf(ORBIT.habitableAxis(luminosity))
 	let roll = DICE.two(rng) + (beyond <= 0 ? 1 : -1 - Math.floor(beyond))
 	if (size <= 4) roll -= 1
@@ -166,19 +186,26 @@ function _rockyDensity({ rng, size, axis, luminosity, age }: DensityParams): num
 	else if (size >= 6) roll += 1
 	if (age > OLD_AGE) roll -= 1
 	const material = MATERIAL_MAX_ROLL.findIndex((highest) => roll <= highest)
-	return DENSITY_BASE[material]! + DENSITY_STEP[material]! * (DICE.two(rng) - 2)
+	return { material, density: DENSITY_BASE[material]! + DENSITY_STEP[material]! * (DICE.two(rng) - 2) }
 }
 
-function rollDensity(params: DensityParams): number {
-	return params.size >= SMALL_JOVIAN ? params.rng.uniform({ min: 0.08, max: 0.35 }) : _rockyDensity(params)
+function rollGround(params: DensityParams): Ground {
+	if (params.size < SMALL_JOVIAN) return _rockyGround(params)
+	return { material: ENVELOPE, density: params.rng.uniform({ min: 0.08, max: 0.35 }) }
+}
+
+function settleMaterial({ material, spectral, ...bulk }: CarbonParams): number {
+	const eligible = (material === MOSTLY_ROCK || material === ROCK_AND_METAL) && spectral >= SPECTRUM.F
+	return eligible && RANDOM.create(RANDOM.seedToNumber(`carbon:${seedOf(bulk)}`)).random() < CARBON_CHANCE ? CARBON : material
 }
 
 function roll(params: PlanetParams): Planet {
 	const { rng, kind, size, axis, luminosity } = params
-	if (kind === BELT) return { type: BELT, diameter: 0, mass: 0 }
+	if (kind === BELT) return { type: BELT, diameter: 0, mass: 0, material: MOSTLY_ROCK }
 	const rolled = params.type === ANY_TYPE ? rollType({ ...params, zone: ORBIT.zone({ luminosity, axis }) }) : params.type
 	const diameter = _diameter({ rng, size })
-	return { type: rolled, diameter, mass: massOf({ density: rollDensity(params), diameter }) }
+	const { material, density } = rollGround(params)
+	return { type: rolled, diameter, mass: massOf({ density, diameter }), material }
 }
 
 export const PLANET = {
@@ -192,6 +219,9 @@ export const PLANET = {
 	ANY_TYPE,
 	MELTBALL,
 	EARTH_KM,
+	MATERIALS,
+	MATERIAL_NOTES,
+	CARBON,
 	type,
 	mix,
 	freezes,
@@ -202,7 +232,8 @@ export const PLANET = {
 	rollSize,
 	rollType,
 	rollDiameter,
-	rollDensity,
+	rollGround,
+	settleMaterial,
 	massOf,
 	densityOf,
 	gravity,

@@ -1,5 +1,6 @@
 import type { CountParams } from "@/shared/text/types"
 
+const WHOLE = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 })
 const ROMAN_VALUES = Uint8Array.of(50, 40, 10, 9, 5, 4, 1)
 const ROMAN_DIGITS = ["L", "XL", "X", "IX", "V", "IV", "I"]
 
@@ -16,7 +17,7 @@ function percent(share: number): string {
 }
 
 function figure(value: number): string {
-	return Math.abs(value) >= 1000 ? Math.round(value).toLocaleString("en-US") : String(Number(value.toPrecision(3)))
+	return Math.abs(value) >= 1000 ? WHOLE.format(value) : String(Number(value.toPrecision(3)))
 }
 
 function count({ count: total, one, many }: CountParams): string {

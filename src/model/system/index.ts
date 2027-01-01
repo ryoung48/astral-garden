@@ -5,6 +5,7 @@ import { CONDITIONS } from "@/model/system/conditions"
 import { HOMEWORLD } from "@/model/system/homeworld"
 import { MOONS } from "@/model/system/moons"
 import { REGIONS } from "@/model/system/regions"
+import { ROGUE } from "@/model/system/rogue"
 import { SLOTS } from "@/model/system/slots"
 import type { Slots } from "@/model/system/slots/types"
 import { SYSTEM_STARS } from "@/model/system/stars"
@@ -52,6 +53,7 @@ function generate(ref: SystemRef): System {
 	const capital = ref.capital === true
 	const stars = SYSTEM_STARS.roll(ref)
 	const seed = SYSTEM_STARS.seedOf(ref)
+	if (stars.count === 0) return ROGUE.generate({ stars, seed: String(seed) })
 	let system = _around({ stars, seed: String(seed), capital })
 	for (let attempt = 1; capital && !HOMEWORLD.thrives(system); attempt++) system = _around({ stars, seed: `${seed}:home:${attempt}`, capital })
 	return system

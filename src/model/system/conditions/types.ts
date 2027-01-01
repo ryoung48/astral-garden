@@ -44,6 +44,7 @@ export type SettleParams = {
 	years: number
 	rng: Rng
 	scorched: boolean
+	glow?: number
 }
 
 export type TwinOfParams = { bodies: Bodies; moons: Moons; body: number; firstMoon: number }

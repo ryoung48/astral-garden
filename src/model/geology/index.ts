@@ -1,4 +1,4 @@
-import type { CrustedParams, HeatParams, MatureParams, MeltParams, MoltenParams, SettleParams } from "@/model/geology/types"
+import type { CrustedParams, GiantParams, HeatParams, MatureParams, MeltParams, MoltenParams, SettleParams } from "@/model/geology/types"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { YOUTH } from "@/model/youth"
@@ -13,6 +13,7 @@ const MELTING_HEAT = 1000
 const KNEADING_HEAT = 5
 const ACTIVE_HEAT = 20
 const DEAD_HEAT = 1
+const JUPITER = { kelvin: 100, mass: 318, age: 4.5 }
 const MILLION_YEARS = 1000
 const SMALLEST_MOLTEN = 2
 const FASTEST_CRUST = 2
@@ -20,6 +21,10 @@ const FASTEST_CRUST = 2
 function heat({ size, age, density, moonSizes, isMoon }: HeatParams): number {
 	const stress = size - age + (isMoon ? 1 : 0) + (density > 1 ? 2 : density < 0.5 ? -1 : 0) + moonSizes
 	return stress < 1 ? 0 : Math.floor(stress) ** 2
+}
+
+function giantKelvin({ mass, age }: GiantParams): number {
+	return JUPITER.kelvin * (mass / JUPITER.mass) ** 0.4 * (age / JUPITER.age) ** -0.32
 }
 
 function melts({ kind, stress }: MeltParams): boolean {
@@ -50,4 +55,4 @@ function mature({ sun, size, ...params }: MatureParams): number {
 	return YOUTH.isYoung(sun) ? _molten({ type, kind: params.kind, size, age: sun.age }) : type
 }
 
-export const GEOLOGY = { heat, melts, crusted, mature }
+export const GEOLOGY = { heat, giantKelvin, melts, crusted, mature }

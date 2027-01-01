@@ -16,6 +16,7 @@ uniform vec3 uPole;
 uniform vec3 uRings;
 uniform float uFill;
 uniform float uPower;
+uniform float uSunlight;
 out vec4 pixel;
 
 vec2 shape(ivec2 at) {
@@ -36,7 +37,7 @@ void main() {
 
 	vec4 halo = vec4(0.0);
 	if (uDepth > 0.0) {
-		float lit = smoothstep(-0.45, 0.65, dot(disc, uStar.xy) / max(away, 1e-4));
+		float lit = uSunlight * smoothstep(-0.45, 0.65, dot(disc, uStar.xy) / max(away, 1e-4));
 		float fade = exp((1.0 - max(away, 1.0)) / (0.008 + 0.016 * uDepth)) * clamp(1.0 - (away - 1.0) / (uReach - 1.0), 0.0, 1.0);
 		halo = vec4(pow(sky, vec3(0.8 / 2.2)), min(1.0, lit * fade * 0.75 * uDepth));
 	}
@@ -59,7 +60,7 @@ void main() {
 	float along = -dot(p, uPole) / (abs(height) < 0.02 ? 0.02 : height);
 	float crossing = length(p + along * uStar);
 	float ringed = uRings.z * step(0.0, along) * smoothstep(uRings.x, uRings.x + 0.05, crossing) * (1.0 - smoothstep(uRings.y - 0.05, uRings.y, crossing));
-	float dusk = smoothstep(-0.06, 0.14, facing) * (1.0 - 1.2 * ringed);
+	float dusk = uSunlight * smoothstep(-0.06, 0.14, facing) * (1.0 - 1.2 * ringed);
 	float direct = max(0.0, dot(normal, uStar)) * dusk;
 	float day = max(0.0, facing) * dusk;
 	float water = ground.a * uWaterShine;

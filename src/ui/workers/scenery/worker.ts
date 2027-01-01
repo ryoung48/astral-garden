@@ -37,8 +37,15 @@ function _stars({ seed, positions, homes }: SceneryParams) {
 	const holes = _cloud(capacity)
 	let litCount = 0
 	let holeCount = 0
+	const rogue = new THREE.Color(STYLE.rogue.color)
 	for (let system = 0; system < systemCount; system++) {
 		const stars = SYSTEM_STARS.roll({ seed, system, capital: capitals.has(system) })
+		if (stars.count === 0) {
+			const at = litCount++
+			lit.positions.set([positions[2 * system]!, positions[2 * system + 1]!, 0], at * 3)
+			lit.colors.set([rogue.r, rogue.g, rogue.b], at * 3)
+			lit.scales[at] = STYLE.rogue.scale
+		}
 		for (let star = 0; star < stars.count; star++) {
 			const look = STAR_LOOK.of({ stars, star })
 			const hole = look === "blackHole"

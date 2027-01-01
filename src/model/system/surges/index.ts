@@ -25,7 +25,7 @@ function each(params: SurgeParams, visit: Visit): void {
 	const lock = worlds.lock[row]!
 	const bulk = { mass: worlds.mass[row]!, diameter: worlds.diameter[row]! }
 	const meters = (raise: RaiseParams) => TIDES.surge({ ...bulk, ...raise })
-	if (lock !== TIDES.STAR) {
+	if (hostMass > 0 && lock !== TIDES.STAR) {
 		const distance = axis * (1 - bodies.eccentricity[body]!) * ORBIT.AU_KM
 		visit({ source: STAR, row: bodies.center[body]!, meters: meters({ raiserMass: hostMass * ORBIT.EARTHS_PER_SUN, distance }) })
 	}

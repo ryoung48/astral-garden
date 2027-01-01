@@ -12,6 +12,7 @@ const MAX_STARS = 8
 const COMPANION_TARGET = 11
 const ECCENTRIC_COMPANION = 2
 const OLD_AGE = 1
+const ADRIFT_CHANCE = 0.01
 
 function _empty(): Stars {
 	return {
@@ -89,7 +90,12 @@ function seedOf({ seed, system }: SystemRef): number {
 	return RANDOM.seedToNumber(`galaxy:${RANDOM.seedToNumber(seed)}:${system}`)
 }
 
+function _isAdrift(ref: SystemRef): boolean {
+	return ref.capital !== true && RANDOM.create(RANDOM.seedToNumber(`adrift:${seedOf(ref)}`)).random() < ADRIFT_CHANCE
+}
+
 function roll(ref: SystemRef): Stars {
+	if (_isAdrift(ref)) return _empty()
 	const sunlike = ref.capital === true
 	const rng = RANDOM.create(seedOf(ref))
 	const stars = _empty()

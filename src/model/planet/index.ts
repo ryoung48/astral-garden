@@ -175,7 +175,8 @@ function seedOf({ mass, diameter }: PlanetBulk): number {
 }
 
 function _rockyGround({ rng, size, axis, luminosity, age }: DensityParams): Ground {
-	const beyond = ORBIT.numberOf(axis) - ORBIT.numberOf(ORBIT.habitableAxis(luminosity))
+	const adrift = luminosity === 0
+	const beyond = adrift ? DICE.one(rng) - 2 : ORBIT.numberOf(axis) - ORBIT.numberOf(ORBIT.habitableAxis(luminosity))
 	let roll = DICE.two(rng) + (beyond <= 0 ? 1 : -1 - Math.floor(beyond))
 	if (size <= 4) roll -= 1
 	else if (size >= 10) roll += 3

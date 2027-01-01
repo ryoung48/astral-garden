@@ -90,7 +90,7 @@ function write({ worlds, row, climate, spin, heat }: WriteParams): void {
 	worlds.heat[row] = heat
 }
 
-function _settle({ worlds, row, sun, axis, eccentricity, years, rng, scorched }: SettleParams): void {
+function _settle({ worlds, row, sun, axis, eccentricity, years, rng, scorched, glow = 0 }: SettleParams): void {
 	if (GEOLOGY.melts({ kind: worlds.kind[row]!, stress: worlds.heat[row]! + worlds.surge[row]! })) worlds.type[row] = PLANET.MELTBALL
 	const place = {
 		luminosity: sun.luminosity,
@@ -100,7 +100,7 @@ function _settle({ worlds, row, sun, axis, eccentricity, years, rng, scorched }:
 		tilt: worlds.tilt[row]!,
 		day: worlds.day[row]!,
 		facesStar: worlds.lock[row] === TIDES.STAR,
-		heat: worlds.heat[row]! + Math.min(HOTTEST_TIDE, worlds.surge[row]!),
+		heat: worlds.heat[row]! + Math.min(HOTTEST_TIDE, worlds.surge[row]!) + glow,
 		albedo: worlds.albedo[row]!,
 		greenhouse: worlds.greenhouse[row]!,
 		liquid: worlds.liquid[row]!,
@@ -207,7 +207,8 @@ function planet(params: PlanetParams): void {
 	const surging = { bodies, moons, body, firstMoon, endMoon: moons.count, axis, hostMass: sun.mass }
 	if (kind !== PLANET.JOVIAN) bodies.surge[body] = SURGES.total({ ...surging, moon: SURGES.NONE })
 	for (let moon = firstMoon; moon < moons.count; moon++) moons.surge[moon] = SURGES.total({ ...surging, moon })
-	_settle({ ...orbit, worlds: bodies, row: body })
+	const glow = kind === PLANET.JOVIAN && sun.luminosity === 0 ? GEOLOGY.giantKelvin({ mass: bulk.mass, age: sun.age }) : 0
+	_settle({ ...orbit, worlds: bodies, row: body, glow })
 	for (let moon = firstMoon; moon < moons.count; moon++) _settle({ ...orbit, worlds: moons, row: moon })
 }
 

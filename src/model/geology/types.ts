@@ -12,3 +12,5 @@ export type MoltenParams = { type: number; kind: number; size: number; age: numb
 export type MatureParams = SettleParams & { size: number; sun: Pick<Sunlight, "age" | "protostar" | "primordial"> }
 
 export type MeltParams = { kind: number; stress: number }
+
+export type GiantParams = { mass: number; age: number }

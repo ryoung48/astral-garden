@@ -67,7 +67,7 @@ test("every body has its own name and a place in the list", () => {
 		const entities = Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity }))
 		const names = entities.map(ENTITIES.name)
 		if (new Set(names).size !== entities.length) broken++
-		if (!names.every((name) => /^(Star( [A-Z])?|([A-Z]{0,2}[b-z]( [IVXL]+| L[45](-\d)?|-\d+)?)|([A-Z]{1,2} )?Belt \d+)$/.test(name))) broken++
+		if (!names.every((name) => /^(Star( [A-Z])?|Planet|[IVXL]+|([A-Z]{0,2}[b-z]( [IVXL]+| L[45](-\d)?|-\d+)?)|([A-Z]{1,2} )?Belt \d+)$/.test(name))) broken++
 		if (ENTITIES.listed({ system, entity: 0 }).length !== entities.length) broken++
 	}
 	expect(broken).toBe(0)
@@ -137,7 +137,7 @@ test("arid, oceanic and tectonic worlds freeze only where even the hottest seaso
 			const moon = ENTITIES.isMoon(ref)
 			const hottest = moon ? system.moons.hottest[ENTITIES.moonOf(ref)]! : system.bodies.hottest[ENTITIES.bodyOf(ref)]!
 			const expected = ["arid", "oceanic", "tectonic"].includes(PLANET.TYPES[world.type]!) && hottest < CLIMATE.FREEZING[world.chemistry]!
-			if (world.frozen !== expected || SYSTEM_STATS.kind(ref).startsWith("Frozen ") !== expected) wrong++
+			if (world.frozen !== expected || /^(Rogue f|F)rozen /.test(SYSTEM_STATS.kind(ref)) !== expected) wrong++
 			if (world.frozen) frozen++
 		}
 	}

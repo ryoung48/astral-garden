@@ -35,7 +35,7 @@ function kind(ref: EntityRef): string {
 	if (ENTITIES.isStar(ref)) return spectralType(ref)
 	if (ENTITIES.isBelt(ref) && BELTS.isIcy({ belts: ref.system.belts, belt: ENTITIES.beltOf(ref) })) return "Ice asteroid belt"
 	const { type, frozen } = ENTITIES.worldOf(ref)
-	return TEXT.capitalize(frozen ? `frozen ${PLANET.TYPES[type]}` : PLANET.TYPES[type]!)
+	return TEXT.capitalize(`${ENTITIES.isRogue(ref) ? "rogue " : ""}${frozen ? "frozen " : ""}${PLANET.TYPES[type]}`)
 }
 
 function _path({ around, axis, eccentricity, inclination, years, length, tint, zone, setting, spin }: PathParams): Stat {
@@ -201,6 +201,19 @@ function _rings(ref: EntityRef): StatInput[] {
 	return [{ label: "Rings", value: `${TEXT.capitalize(RINGS.TIERS[rings.tier]!)}, ${TEXT.figure(rings.inner)} to ${TEXT.figure(rings.reach)} radii` }]
 }
 
+function _rogue(ref: DesignationParams): Stat[] {
+	const { day, tilt, lock } = SPIN_STATS.of(ref)
+	return [
+		{
+			label: "Orbit",
+			value: "None, adrift",
+			tint: { scale: "zone", at: ORBIT.OUTER },
+			inputs: [{ label: "Around", value: "No star" }, { label: "Age", value: UNITS.age(ENTITIES.sunOf(ref).age) }, ...day, ...tilt, ...lock, ..._rings(ref)],
+		},
+		..._world(ref),
+	]
+}
+
 function _body(ref: DesignationParams): Stat[] {
 	const { bodies } = ref.system
 	const body = ENTITIES.bodyOf(ref)
@@ -238,7 +251,7 @@ function _moon(ref: DesignationParams): Stat[] {
 			years: moons.days[moon]! / UNITS.DAYS_PER_YEAR,
 			length: UNITS.km,
 			tint: { scale: "period", at: moons.days[moon]! },
-			zone: [_zone(ENTITIES.sunOf(ref))],
+			zone: ENTITIES.isAdrift(ref.system) ? [] : [_zone(ENTITIES.sunOf(ref))],
 			setting: [],
 			spin: SPIN_STATS.of(ref),
 		}),
@@ -248,6 +261,7 @@ function _moon(ref: DesignationParams): Stat[] {
 
 function entity(ref: DesignationParams): Stat[] {
 	if (ENTITIES.isMoon(ref)) return _moon(ref)
+	if (ENTITIES.isRogue(ref)) return _rogue(ref)
 	return ENTITIES.isStar(ref) ? _star(ref) : _body(ref)
 }
 
@@ -261,10 +275,12 @@ function overview(system: System): Stat[] {
 		{
 			label: "Stars",
 			value: String(stars.count),
-			inputs: Array.from({ length: stars.count }, (_, star) => ({
-				label: ENTITIES.name({ system, entity: star }),
-				value: spectralType({ system, entity: star }),
-			})),
+			inputs: ENTITIES.isAdrift(system)
+				? [{ label: "Center", value: kind({ system, entity: STAR.PRIMARY }) }]
+				: Array.from({ length: stars.count }, (_, star) => ({
+						label: ENTITIES.name({ system, entity: star }),
+						value: spectralType({ system, entity: star }),
+					})),
 		},
 		{
 			label: "Planets",

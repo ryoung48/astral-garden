@@ -4,6 +4,7 @@ import { MAKEUP } from "@/model/climate/makeup"
 import { GASES } from "@/model/gases"
 import { ORBIT } from "@/model/orbit"
 import { PASTA } from "@/model/pasta"
+import { PLANET } from "@/model/planet"
 import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
 import type { AirParams, TemperatureParams } from "@/model/system/stats/conditions/types"
@@ -24,28 +25,32 @@ function _change(kelvin: number): Pick<Required<StatInput>, "value" | "tint"> {
 	return { value: UNITS.warming(kelvin), tint: { scale: "warming", at: Math.round(kelvin) } }
 }
 
-function _temperature({ worlds, row, warmth }: TemperatureParams): Stat {
+function _temperature({ worlds, row, warmth, adrift }: TemperatureParams): Stat {
 	const albedo = worlds.albedo[row]!
 	const molten = worlds.liquid[row] === MAKEUP.MOLTEN
 	const greenhouse = worlds.greenhouse[row]!
 	const absorbed = warmth * (1 - albedo) ** 0.25
 	const trapped = absorbed * (1 + greenhouse) ** 0.25
+	const average = { label: "Average", ..._heat(worlds.kelvin[row]!) }
+	const inside = worlds.kind[row] === PLANET.JOVIAN ? "Heat left from forming" : molten ? "Molten rock and seismic heat" : "Seismic heat"
 	return {
 		label: "Temperature",
 		value: TEXT.capitalize(molten ? "molten" : PASTA.word({ kelvin: worlds.kelvin[row]!, hottest: worlds.hottest[row]!, coldest: worlds.coldest[row]! })),
 		tint: { scale: "temperature", at: worlds.kelvin[row]! },
-		inputs: [
-			{ label: "Bare rock in this starlight", ..._heat(warmth) },
-			{ label: `Light reflected, ${TEXT.percent(albedo)}`, ..._change(absorbed - warmth) },
-			{ label: `Greenhouse, × ${TEXT.figure(1 + greenhouse)}`, ..._change(trapped - absorbed) },
-			{
-				label: molten ? "Molten rock and seismic heat" : "Seismic heat",
-				..._change(worlds.kelvin[row]! - trapped),
-			},
-			{ label: "Average", ..._heat(worlds.kelvin[row]!) },
-			{ label: "Hottest season", ..._heat(worlds.hottest[row]!) },
-			{ label: "Coldest season", ..._heat(worlds.coldest[row]!) },
-		],
+		inputs: adrift
+			? [{ label: "Empty space", ..._heat(warmth) }, { label: inside, ..._change(worlds.kelvin[row]! - warmth) }, average]
+			: [
+					{ label: "Bare rock in this starlight", ..._heat(warmth) },
+					{ label: `Light reflected, ${TEXT.percent(albedo)}`, ..._change(absorbed - warmth) },
+					{ label: `Greenhouse, × ${TEXT.figure(1 + greenhouse)}`, ..._change(trapped - absorbed) },
+					{
+						label: molten ? "Molten rock and seismic heat" : "Seismic heat",
+						..._change(worlds.kelvin[row]! - trapped),
+					},
+					average,
+					{ label: "Hottest season", ..._heat(worlds.hottest[row]!) },
+					{ label: "Coldest season", ..._heat(worlds.coldest[row]!) },
+				],
 	}
 }
 
@@ -136,7 +141,7 @@ function of(ref: EntityRef): Stat[] {
 	const at = ENTITIES.rowOf(ref)
 	const sun = ENTITIES.sunOf(ref)
 	const warmth = ORBIT.kelvin(sun)
-	return [_air({ ...at, warmth, age: sun.age }), _temperature({ ...at, warmth }), _water(ref)]
+	return [_air({ ...at, warmth, age: sun.age }), _temperature({ ...at, warmth, adrift: ENTITIES.isAdrift(ref.system) }), _water(ref)]
 }
 
 export const CONDITION_STATS = { of }

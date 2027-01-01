@@ -1,9 +1,10 @@
 import { TOKENS } from "@/ui/components/tokens"
 import { WORKER } from "@/ui/workers/client"
+import { GLOBE } from "@/ui/workers/surfaces/globe"
 import { GPU } from "@/ui/workers/surfaces/gpu"
 import type { Gpu, Program, Uniform } from "@/ui/workers/surfaces/gpu/types"
 import { SHADERS } from "@/ui/workers/surfaces/shaders"
-import type { GlobeParams, Kind, ShaderParams, SurfaceParams, Vector } from "@/ui/workers/surfaces/types"
+import type { Kind, ShaderParams, SurfaceParams } from "@/ui/workers/surfaces/types"
 
 const { reach, star: starLight } = TOKENS.system.surface
 const SAMPLES = { width: 128, height: 64 }
@@ -46,29 +47,6 @@ async function _prepare(): Promise<void> {
 	await Promise.all([_light(), ...MOST_COMMON_FIRST.map(_surface)])
 }
 
-function _unit([x, y, z]: Vector): Vector {
-	const length = Math.hypot(x, y, z)
-	return [x / length, y / length, z / length]
-}
-
-const _dot = (a: Vector, b: Vector) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-const _cross = (a: Vector, b: Vector): Vector => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-
-function _globe({ locked, star, spin, lean, nod }: GlobeParams): Float32Array {
-	let pole = _unit([Math.sin(lean), -Math.cos(lean), nod])
-	let prime = star
-	if (locked) {
-		const along = _dot(pole, star)
-		pole = _unit([pole[0] - star[0] * along, pole[1] - star[1] * along, pole[2] - star[2] * along])
-	} else {
-		const side = _unit(_cross(pole, [0, 0, 1]))
-		const front = _cross(side, pole)
-		prime = side.map((part, axis) => part * Math.cos(spin) + front[axis]! * Math.sin(spin)) as Vector
-	}
-	const east = _cross(pole, prime)
-	return Float32Array.from([0, 1, 2].flatMap((axis) => [prime[axis]!, pole[axis]!, east[axis]!]))
-}
-
 function _rgb(colors: string[]): Float32Array {
 	return Float32Array.from(colors.flatMap((color) => [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16) / 255)))
 }
@@ -100,8 +78,8 @@ async function _shore(program: Program, uniforms: Record<string, Uniform>): Prom
 	return shore
 }
 
-async function _draw({ pixels, kind, seed, dials, colors, relief, air, cloud, light, ...turn }: SurfaceParams): Promise<ImageBitmap> {
-	const star = _unit([Math.cos(light) * starLight.across, Math.sin(light) * starLight.across, starLight.toward])
+async function _draw({ pixels, kind, seed, dials, colors, relief, air, cloud, light, rings, ...turn }: SurfaceParams): Promise<ImageBitmap> {
+	const star = GLOBE.star({ light })
 	const cloudy = dials.cover! > 0
 	const [program, lighting] = await Promise.all([_surface({ kind, cloudy }), _light()])
 	const uniforms: Record<string, Uniform> = {
@@ -113,7 +91,7 @@ async function _draw({ pixels, kind, seed, dials, colors, relief, air, cloud, li
 		uFinest: pixels / TEXELS_PER_WAVE,
 		uUnrolled: false,
 		uLocked: Number(turn.locked),
-		uGlobe: _globe({ ...turn, star }),
+		uGlobe: GLOBE.axes({ ...turn, star }),
 	}
 	if (SEAFARING.has(kind)) uniforms.uShore = await _shore(program, uniforms)
 	const target = gpu!.target(pixels, pixels)
@@ -139,6 +117,8 @@ async function _draw({ pixels, kind, seed, dials, colors, relief, air, cloud, li
 			uCloud: _rgb([cloud]),
 			uDepth: air?.depth ?? 0,
 			uStar: Float32Array.from(star),
+			uPole: Float32Array.from(GLOBE.pole({ ...turn, star })),
+			uRings: Float32Array.of(rings?.inner ?? 0, rings?.outer ?? 0, rings?.opacity ?? 0),
 			uFill: starLight.fill,
 			uPower: starLight.power,
 		},

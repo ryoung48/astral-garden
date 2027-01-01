@@ -133,6 +133,17 @@ export const TOKENS = {
 			{ at: 0.5, color: "#00000014" },
 			{ at: 1, color: "#000000d9" },
 		],
+		rings: {
+			pixels: 768,
+			nod: { min: 0.2, max: 0.5 },
+			lanes: { minor: 14, complex: 46 },
+			gap: { at: { min: 0.6, max: 0.78 }, half: 0.03 },
+			grain: { min: 0.55, max: 1.15 },
+			faintest: 0.35,
+			strength: 1.9,
+			unlit: "#05081450",
+			shadow: { color: "#03050c8c", widths: [0.94, 0.98, 1.02], least: 0.05 },
+		},
 		surface: {
 			reach: 1.08,
 			cloud: "#eeeeee",

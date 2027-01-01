@@ -5,6 +5,7 @@ export type Layout = {
 	x: Float64Array
 	y: Float64Array
 	radius: Float64Array
+	span: Float64Array
 	orbit: Float64Array
 	bounds: { left: number; right: number; top: number; bottom: number }
 }

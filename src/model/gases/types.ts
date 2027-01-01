@@ -31,3 +31,7 @@ export type DangerParams = Pick<GasParams, "air" | "pressure"> & { shares: Float
 export type Dangers = { toxic: number[]; flammable: number[] }
 
 export type HazardParams = Dangers & Pick<GasParams, "hazards">
+
+export type Recipe = { weights: Float64Array; oxygen: number }
+
+export type UnfrozenParams = { bars: Float64Array; kelvin: number }

@@ -39,33 +39,25 @@ function kind(ref: EntityRef): string {
 	return TEXT.capitalize(frozen ? `frozen ${PLANET.TYPES[type]}` : PLANET.TYPES[type]!)
 }
 
-function _path({ around, axis, eccentricity, inclination, years, mass, length, tint, setting }: PathParams): Stat[] {
+function _path({ around, axis, eccentricity, inclination, years, mass, length, tint, setting, spin }: PathParams): Stat {
 	const period: Tint = { scale: "period", at: years * UNITS.DAYS_PER_YEAR }
 	const direction = inclination > RETROGRADE_DEGREES ? "retrograde" : "prograde"
-	return [
-		{
-			label: "Orbit",
-			value: length(axis),
-			tint,
-			inputs: [
-				{ label: "Around", value: around },
-				{ label: "Nearest", value: length(axis * (1 - eccentricity)) },
-				{ label: "Farthest", value: length(axis * (1 + eccentricity)) },
-				{ label: "Eccentricity", value: TEXT.figure(eccentricity), tint: { scale: "eccentricity", at: eccentricity } },
-				{ label: "Inclination", value: `${UNITS.degrees(inclination)}, ${direction}`, tint: { scale: "tilt", at: inclination } },
-				...setting,
-			],
-		},
-		{
-			label: "Year",
-			value: UNITS.years(years),
-			tint: period,
-			inputs: [
-				{ label: "Orbit", value: length(axis), tint },
-				{ label: "Mass it orbits with", value: mass },
-			],
-		},
-	]
+	return {
+		label: "Orbit",
+		value: length(axis),
+		tint,
+		inputs: [
+			{ label: "Around", value: around },
+			{ label: "Nearest", value: length(axis * (1 - eccentricity)) },
+			{ label: "Farthest", value: length(axis * (1 + eccentricity)) },
+			{ label: "Eccentricity", value: TEXT.figure(eccentricity), tint: { scale: "eccentricity", at: eccentricity } },
+			{ label: "Inclination", value: `${UNITS.degrees(inclination)}, ${direction}`, tint: { scale: "tilt", at: inclination } },
+			...setting,
+			{ label: "Year", value: UNITS.years(years), tint: period },
+			{ label: "Mass it orbits with", value: mass },
+			...spin,
+		],
+	}
 }
 
 function _star(ref: DesignationParams): Stat[] {
@@ -98,7 +90,7 @@ function _star(ref: DesignationParams): Stat[] {
 		},
 		{
 			label: "Age",
-			value: UNITS.billionYears(stars.age[star]!),
+			value: UNITS.age(stars.age[star]!),
 			inputs: [{ label: "Mass", value: UNITS.suns(mass) }, ...typed],
 		},
 	]
@@ -109,7 +101,7 @@ function _star(ref: DesignationParams): Stat[] {
 	const pairs = close ? mass + stars.mass[parent]! : HIERARCHY.pairMass({ stars, star }) + HIERARCHY.pairMass({ stars, star: parent })
 	return [
 		...stats,
-		..._path({
+		_path({
 			around: ENTITIES.label({ ...ref, entity: parent }),
 			axis: stars.axis[star]!,
 			eccentricity: stars.eccentricity[star]!,
@@ -119,11 +111,12 @@ function _star(ref: DesignationParams): Stat[] {
 			length: UNITS.au,
 			tint: { scale: "period", at: stars.years[star]! * UNITS.DAYS_PER_YEAR },
 			setting: [],
+			spin: [],
 		}),
 	]
 }
 
-function _zone({ luminosity, axis }: { luminosity: number; axis: number }): Required<StatInput> {
+function _zone({ luminosity, axis }: { luminosity: number; axis: number }): Required<Omit<StatInput, "note">> {
 	const zone = ORBIT.zone({ luminosity, axis })
 	return { label: "Zone", value: TEXT.capitalize(ORBIT.ZONES[zone]!), tint: { scale: "zone", at: zone } }
 }
@@ -157,8 +150,8 @@ function _belt(ref: EntityRef): Stat[] {
 						label: "Largest bodies",
 						value: "Hundreds of planet seeds",
 						inputs: [
-							{ label: "System age", value: UNITS.billionYears(sun.age) },
-							{ label: "Planets form after", value: UNITS.billionYears(YOUTH.FORMING_AGE) },
+							{ label: "System age", value: UNITS.age(sun.age) },
+							{ label: "Planets form after", value: UNITS.age(YOUTH.FORMING_AGE) },
 							{ label: "Largest about", value: UNITS.km(PLANET.LARGEST_SEED_KM) },
 						],
 					},
@@ -188,10 +181,10 @@ function _size(ref: EntityRef): Stat {
 	const makeup: Tint = { scale: "material", at: material }
 	return {
 		label: "Size",
-		value: UNITS.km(diameter),
+		value: UNITS.earths(size),
 		tint: bulk,
 		inputs: [
-			{ label: "Diameter", value: UNITS.earths(size), tint: bulk },
+			{ label: "Diameter", value: UNITS.km(diameter), tint: bulk },
 			{ label: "Mass", value: UNITS.earths(mass), tint: heft },
 			{ label: "Volume", value: UNITS.earths(size ** 3), tint: bulk },
 			{ label: "Density", value: UNITS.earths(mass / size ** 3), tint: makeup },
@@ -202,7 +195,7 @@ function _size(ref: EntityRef): Stat {
 }
 
 function _world(ref: DesignationParams): Stat[] {
-	return [SPIN_STATS.of(ref), _size(ref), ...CONDITION_STATS.of(ref), ...GROUND_STATS.of(ref), ...LIFE_STATS.of(ref)]
+	return [_size(ref), ...CONDITION_STATS.of(ref), ...GROUND_STATS.of(ref), ...LIFE_STATS.of(ref)]
 }
 
 function _rings(ref: EntityRef): StatInput[] {
@@ -219,7 +212,7 @@ function _body(ref: DesignationParams): Stat[] {
 	const belt = ENTITIES.isBelt(ref)
 	const zone = _zone({ luminosity, axis })
 	return [
-		..._path({
+		_path({
 			around: ENTITIES.centerLabel(ref),
 			axis,
 			eccentricity: bodies.eccentricity[body]!,
@@ -229,6 +222,7 @@ function _body(ref: DesignationParams): Stat[] {
 			length: UNITS.au,
 			tint: zone.tint,
 			setting: [...(belt ? [_width(ref)] : []), zone, ..._rings(ref)],
+			spin: belt ? [] : SPIN_STATS.of(ref),
 		}),
 		...(belt ? _belt(ref) : _world(ref)),
 	]
@@ -239,7 +233,7 @@ function _moon(ref: DesignationParams): Stat[] {
 	const moon = ENTITIES.moonOf(ref)
 	const planet = { system: ref.system, entity: ENTITIES.hostOf(ref) }
 	return [
-		..._path({
+		_path({
 			around: ENTITIES.label({ ...ref, entity: planet.entity }),
 			axis: moons.distance[moon]!,
 			eccentricity: moons.eccentricity[moon]!,
@@ -249,6 +243,7 @@ function _moon(ref: DesignationParams): Stat[] {
 			length: UNITS.km,
 			tint: { scale: "period", at: moons.days[moon]! },
 			setting: [_zone(ENTITIES.sunOf(ref))],
+			spin: SPIN_STATS.of(ref),
 		}),
 		..._world(ref),
 	]

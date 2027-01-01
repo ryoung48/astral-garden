@@ -4,6 +4,7 @@ const DAYS_PER_YEAR = 365.25
 const HOURS_PER_DAY = 24
 const FREEZING_KELVIN = 273.15
 const LONGEST_IN_HOURS = 72
+const MILLION_PER_BILLION = 1000
 
 const unit = (suffix: string) => (value: number) => `${TEXT.figure(value)} ${suffix}`
 
@@ -13,6 +14,10 @@ function celsius(kelvin: number): string {
 
 function years(value: number): string {
 	return value < 1 ? `${TEXT.figure(value * DAYS_PER_YEAR)} days` : `${TEXT.figure(value)} years`
+}
+
+function age(billionYears: number): string {
+	return billionYears < 1 ? `${TEXT.figure(billionYears * MILLION_PER_BILLION)} million years` : `${TEXT.figure(billionYears)} billion years`
 }
 
 function hours(value: number): string {
@@ -32,7 +37,7 @@ export const UNITS = {
 	meters: unit("m"),
 	earths: unit("Earths"),
 	suns: unit("Suns"),
-	billionYears: unit("billion years"),
+	age,
 	degrees: (value: number) => `${TEXT.figure(value)}°`,
 	years,
 }

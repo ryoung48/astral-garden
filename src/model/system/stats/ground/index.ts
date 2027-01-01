@@ -49,6 +49,12 @@ function _tides({ ref, tides, surge }: TidesParams): StatInput[] {
 	]
 }
 
+function _crust(crust: number): StatInput[] {
+	if (crust === SEISMOLOGY.NONE) return []
+	const { name, note } = SEISMOLOGY.CRUSTS[crust]!
+	return [{ label: "Crust", value: TEXT.capitalize(name), note }]
+}
+
 function of(ref: DesignationParams): Stat[] {
 	if (ENTITIES.worldOf(ref).kind === PLANET.JOVIAN) return []
 	const { residual, flexing, tides, surge, stress, regime, crust } = SURVEY.quakes(ref)
@@ -71,7 +77,7 @@ function of(ref: DesignationParams): Stat[] {
 					: []),
 				..._tides({ ref, tides, surge }),
 				{ label: "Total", value: TEXT.figure(_settled(stress)), tint },
-				...(crust === SEISMOLOGY.NONE ? [] : [{ label: "Crust", value: TEXT.capitalize(SEISMOLOGY.CRUSTS[crust]!) }]),
+				..._crust(crust),
 			],
 		},
 	]

@@ -3,7 +3,7 @@ import type { DesignationParams } from "@/model/system/entities/types"
 import type { DayParams } from "@/model/system/stats/spin/types"
 import { SURVEY } from "@/model/system/survey"
 import { TIDES } from "@/model/tides"
-import type { Stat, Tint } from "@/shared/stat/types"
+import type { StatInput, Tint } from "@/shared/stat/types"
 import { TEXT } from "@/shared/text"
 import { UNITS } from "@/shared/units"
 
@@ -26,7 +26,7 @@ function _lock(ref: DesignationParams): string {
 	return "3:2 resonance"
 }
 
-function of(ref: DesignationParams): Stat {
+function of(ref: DesignationParams): StatInput[] {
 	const { worlds, row } = ENTITIES.rowOf(ref)
 	const { bodies, moons } = ref.system
 	const years = bodies.years[ENTITIES.isMoon(ref) ? moons.body[row]! : row]!
@@ -38,18 +38,16 @@ function of(ref: DesignationParams): Stat {
 	const locked = worlds.lock[row] !== TIDES.FREE
 	const lock: Tint = { scale: "lock", at: worlds.lock[row]! }
 	const turn: Tint = { scale: "rotation", at: day }
-	return {
-		label: "Day",
-		value: sunrise === Number.POSITIVE_INFINITY ? "Never ends" : UNITS.hours(sunrise),
-		tint: locked ? lock : turn,
-		inputs: [
-			{ label: "One full turn", value: UNITS.hours(day), tint: turn },
-			{ label: ENTITIES.isMoon(ref) ? "Planet's year" : "Year", value: UNITS.years(years), tint: { scale: "period", at: years * UNITS.DAYS_PER_YEAR } },
-			{ label: "Axial tilt", value: `${UNITS.degrees(tilt)}, ${direction}`, tint: { scale: "tilt", at: tilt } },
-			{ label: "Tidal lock", value: _lock(ref), ...(locked ? { tint: lock } : {}) },
-			{ label: "Chance of locking", value: TEXT.percent(TIDES.chance(worlds.pull[row]!)) },
-		],
-	}
+	return [
+		{ label: "Day", value: sunrise === Number.POSITIVE_INFINITY ? "Never ends" : UNITS.hours(sunrise), tint: locked ? lock : turn },
+		{ label: "One full turn", value: UNITS.hours(day), tint: turn },
+		...(ENTITIES.isMoon(ref)
+			? [{ label: "Planet's year", value: UNITS.years(years), tint: { scale: "period" as const, at: years * UNITS.DAYS_PER_YEAR } }]
+			: []),
+		{ label: "Axial tilt", value: `${UNITS.degrees(tilt)}, ${direction}`, tint: { scale: "tilt", at: tilt } },
+		{ label: "Tidal lock", value: _lock(ref), ...(locked ? { tint: lock } : {}) },
+		{ label: "Chance of locking", value: TEXT.percent(TIDES.chance(worlds.pull[row]!)) },
+	]
 }
 
 export const SPIN_STATS = { of }

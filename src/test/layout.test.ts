@@ -91,7 +91,7 @@ test(
 )
 
 test("the details tab lists the chosen lines in order and the size tooltip stays short", () => {
-	const chosen = ["Orbit", "Year", "Day", "Size", "Atmosphere", "Temperature", "Hydrosphere", "Seismology", "Life", "Habitability"]
+	const chosen = ["Orbit", "Size", "Atmosphere", "Temperature", "Hydrosphere", "Seismology", "Life", "Habitability"]
 	const sizes = ["Diameter", "Mass", "Volume", "Density", "Gravity", "Composition"]
 	let broken = 0
 	for (const system of systems) {

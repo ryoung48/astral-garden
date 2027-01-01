@@ -6,7 +6,6 @@ import { BELTS } from "@/model/system/belts"
 import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
 import { HIERARCHY } from "@/model/system/hierarchy"
-import { HOMEWORLD } from "@/model/system/homeworld"
 import { CONDITION_STATS } from "@/model/system/stats/conditions"
 import { GROUND_STATS } from "@/model/system/stats/ground"
 import { LIFE_STATS } from "@/model/system/stats/life"
@@ -36,8 +35,7 @@ function kind(ref: EntityRef): string {
 	if (ENTITIES.isStar(ref)) return spectralType(ref)
 	if (ENTITIES.isBelt(ref) && BELTS.isIcy({ belts: ref.system.belts, belt: ENTITIES.beltOf(ref) })) return "Ice asteroid belt"
 	const { type, frozen } = ENTITIES.worldOf(ref)
-	const home = ENTITIES.bodyOf(ref) === HOMEWORLD.bodyOf(ref.system)
-	return TEXT.capitalize(`${frozen ? "frozen " : ""}${PLANET.TYPES[type]}${home ? " homeworld" : ""}`)
+	return TEXT.capitalize(frozen ? `frozen ${PLANET.TYPES[type]}` : PLANET.TYPES[type]!)
 }
 
 function _path({ around, axis, eccentricity, inclination, years, mass, length }: PathParams): Stat[] {

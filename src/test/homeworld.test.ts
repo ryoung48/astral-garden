@@ -40,7 +40,7 @@ test("every capital has exactly one homeworld, a mild garden world with clean ai
 		expect(setting.liquid).toBeGreaterThanOrEqual(3)
 		expect(system.bodies.chemistry[body]).toBe(MAKEUP.WATER)
 		expect(BIOSPHERE.isTemperate(setting.kelvin)).toBe(true)
-		expect(SYSTEM_STATS.kind(ref)).toBe("Tectonic homeworld")
+		expect(SYSTEM_STATS.kind(ref)).toBe("Tectonic")
 	}
 })
 

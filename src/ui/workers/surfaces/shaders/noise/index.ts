@@ -1,3 +1,7 @@
+import type { Layer } from "@/ui/workers/surfaces/types"
+
+const MODES = { plain: 0, ridged: 1, eroded: 2 }
+
 const glsl = `
 uniform uint uSeed;
 uniform float uFinest;
@@ -29,42 +33,6 @@ float noise(vec3 p) {
 }
 
 const mat3 TURN = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64);
-
-float fbm(vec3 p, float scale, int octaves, float rough, float salt) {
-	vec3 q = p * scale + salt * vec3(17.3, -11.7, 29.1);
-	float sum = 0.0;
-	float gain = 0.5;
-	for (int i = 0; i < octaves; i++) {
-		if (scale > uFinest) break;
-		sum += gain * noise(q);
-		q = TURN * q * 2.03;
-		scale *= 2.03;
-		gain *= rough;
-	}
-	return sum;
-}
-
-float unit(vec3 p, float scale, int octaves, float rough, float salt) {
-	return clamp(0.5 + 0.95 * fbm(p, scale, octaves, rough, salt), 0.0, 1.0);
-}
-
-float ridged(vec3 p, float scale, int octaves, float salt) {
-	vec3 q = p * scale + salt * vec3(17.3, -11.7, 29.1);
-	float sum = 0.0;
-	float gain = 0.5;
-	float previous = 1.0;
-	for (int i = 0; i < octaves; i++) {
-		if (scale > uFinest) break;
-		float n = 1.0 - abs(noise(q));
-		n *= n;
-		sum += n * gain * previous;
-		previous = n;
-		q = TURN * q * 2.07;
-		scale *= 2.07;
-		gain *= 0.5;
-	}
-	return sum;
-}
 
 vec3 drift(vec3 p) {
 	vec3 i = floor(p);
@@ -108,6 +76,53 @@ vec3 turnAround(vec3 p, vec3 axis, float angle) {
 	return p * cos(angle) + cross(axis, p) * sin(angle) + axis * dot(axis, p) * (1.0 - cos(angle));
 }
 `
+
+const survey = (layers: Record<string, Layer>) => {
+	const rows = Object.entries(layers)
+	return `
+const int LAYERS = ${rows.length};
+${rows.map(([name], index) => `const int ${name} = ${index};`).join("\n")}
+const vec4 LAYER[LAYERS] = vec4[](${rows.map(([, { scale, octaves, rough, salt }]) => `vec4(${scale}, ${octaves}, ${rough}, ${salt})`).join(", ")});
+const int MODE[LAYERS] = int[](${rows.map(([, { mode }]) => MODES[mode ?? "plain"]).join(", ")});
+vec3 spot[LAYERS];
+float field[LAYERS];
+
+void survey() {
+	for (int layer = 0; layer < LAYERS; layer++) {
+		vec4 row = LAYER[layer];
+		int mode = MODE[layer];
+		int octaves = int(row.y);
+		float scale = row.x;
+		vec3 q = spot[layer] * scale + row.w * vec3(17.3, -11.7, 29.1);
+		float sum = 0.0;
+		float gain = 0.5;
+		float past = mode == ${MODES.ridged} ? 1.0 : 0.0;
+		for (int i = 0; i < octaves; i++) {
+			if (scale > uFinest) break;
+			float n = noise(q);
+			if (mode == ${MODES.ridged}) {
+				n = (1.0 - abs(n)) * (1.0 - abs(n));
+				sum += n * gain * past;
+				past = n;
+			} else if (mode == ${MODES.eroded}) {
+				past += abs(n) * 1.4;
+				sum += gain * n / (1.0 + past * 0.5);
+			} else {
+				sum += gain * n;
+			}
+			q = TURN * q * 2.03;
+			scale *= 2.03;
+			gain *= row.z;
+		}
+		field[layer] = sum;
+	}
+}
+
+float share(int layer) {
+	return clamp(0.5 + 0.95 * field[layer], 0.0, 1.0);
+}
+`
+}
 
 const craters = `
 uniform float uPits;
@@ -159,4 +174,4 @@ Craters craters(vec3 p, float flood) {
 }
 `
 
-export const NOISE = { glsl, craters }
+export const NOISE = { glsl, survey, craters }

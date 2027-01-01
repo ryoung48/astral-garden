@@ -1,5 +1,12 @@
 import { NOISE } from "@/ui/workers/surfaces/shaders/noise"
 
+const layers = {
+	WARM: { scale: 1.4, octaves: 10, rough: 0.58, salt: 4 },
+	FLOW: { scale: 3.5, octaves: 12, rough: 0.66, salt: 5 },
+	BASE: { scale: 2.4, octaves: 12, rough: 0.62, salt: 6 },
+	FINE: { scale: 10, octaves: 10, rough: 0.68, salt: 7 },
+} as const
+
 const glsl = `
 ${NOISE.craters}
 uniform float uScale;
@@ -7,13 +14,21 @@ uniform float uHeat;
 uniform float uLakes;
 uniform vec3 uGlow[4];
 
-Surface surface(vec3 p) {
+void place(vec3 p) {
 	vec3 bent = p + 0.4 * warp(p, 1.8, 8, 1.0);
 	vec3 fold = bent + 0.1 * warp(bent, 5.0, 7, 11.0);
-	float warm = unit(bent, 1.4, 10, 0.58, 4.0);
-	float flow = unit(fold, 3.5, 12, 0.66, 5.0);
-	float base = unit(bent, 2.4, 12, 0.62, 6.0);
-	float fine = unit(fold, 10.0, 10, 0.68, 7.0);
+	spot[WARM] = bent;
+	spot[FLOW] = fold;
+	spot[BASE] = bent;
+	spot[FINE] = fold;
+}
+
+Surface surface(vec3 p) {
+	vec3 fold = spot[FINE];
+	float warm = share(WARM);
+	float flow = share(FLOW);
+	float base = share(BASE);
+	float fine = share(FINE);
 	float heat = mix(uHeat, uHeat * smoothstep(-0.1, 0.55, p.x + 0.35 * (base - 0.5)) * 1.25, uLocked);
 	float open = smoothstep(0.92 - heat, 1.22 - heat, warm);
 	float texel = 1.0 / uFinest;
@@ -29,4 +44,4 @@ Surface surface(vec3 p) {
 }
 `
 
-export const MOLTEN = { glsl }
+export const MOLTEN = { layers, glsl }

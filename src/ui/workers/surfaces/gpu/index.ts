@@ -1,6 +1,5 @@
 import type { Gpu, Parallel, Program, RunParams, Target } from "@/ui/workers/surfaces/gpu/types"
 
-const TEXTURES = 2
 const SLICE_PIXELS = 48_000
 const POLL_MS = 4
 
@@ -43,17 +42,13 @@ async function _program(gl: WebGL2RenderingContext, vertex: string, fragment: st
 function _target(gl: WebGL2RenderingContext, width: number, height: number): Target {
 	const frame = gl.createFramebuffer()
 	gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
-	const textures = Array.from({ length: TEXTURES }, (_, index) => {
-		const texture = gl.createTexture()
-		gl.bindTexture(gl.TEXTURE_2D, texture)
-		gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, width, height)
-		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
-		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
-		gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + index, gl.TEXTURE_2D, texture, 0)
-		return texture
-	})
-	gl.drawBuffers(textures.map((_, index) => gl.COLOR_ATTACHMENT0 + index))
-	return { frame, textures, width, height }
+	const texture = gl.createTexture()
+	gl.bindTexture(gl.TEXTURE_2D, texture)
+	gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, width, height)
+	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+	gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0)
+	return { frame, texture, width, height }
 }
 
 function _prepare(gl: WebGL2RenderingContext, { program, uniforms, target, width, height }: RunParams): void {
@@ -97,7 +92,7 @@ async function _read(gl: WebGL2RenderingContext, { frame, width, height }: Targe
 	gl.readBuffer(gl.COLOR_ATTACHMENT0)
 	gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer)
 	gl.bufferData(gl.PIXEL_PACK_BUFFER, values.byteLength, gl.STREAM_READ)
-	gl.readPixels(0, 0, width, height, gl.RGBA, gl.FLOAT, 0)
+	gl.readPixels(0, 0, width, height, gl.RGBA_INTEGER, gl.UNSIGNED_INT, 0)
 	await _finish(gl)
 	gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, values)
 	gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null)
@@ -108,24 +103,19 @@ async function _read(gl: WebGL2RenderingContext, { frame, width, height }: Targe
 function create(): Gpu {
 	const canvas = new OffscreenCanvas(1, 1)
 	const gl = canvas.getContext("webgl2", { antialias: false, depth: false })
-	if (!gl?.getExtension("EXT_color_buffer_float")) throw new Error("planets need WebGL 2 with float targets")
+	if (!gl) throw new Error("planets need WebGL 2")
 	gl.disable(gl.DITHER)
 	return {
 		canvas,
 		compile: (vertex, fragment) => _program(gl, vertex, fragment),
 		target: (width, height) => _target(gl, width, height),
-		release: ({ frame, textures }) => {
+		release: ({ frame, texture }) => {
 			gl.deleteFramebuffer(frame)
-			for (const texture of textures) gl.deleteTexture(texture)
+			gl.deleteTexture(texture)
 		},
 		run: (params) => _run(gl, params),
 		runInSlices: (params) => _runInSlices(gl, params),
-		bind: ({ textures }) => {
-			for (const [unit, texture] of textures.entries()) {
-				gl.activeTexture(gl.TEXTURE0 + unit)
-				gl.bindTexture(gl.TEXTURE_2D, texture)
-			}
-		},
+		bind: ({ texture }) => gl.bindTexture(gl.TEXTURE_2D, texture),
 		read: (target) => _read(gl, target),
 	}
 }

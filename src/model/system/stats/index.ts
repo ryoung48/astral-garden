@@ -2,6 +2,7 @@ import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { STAR } from "@/model/star"
 import { SPECTRUM } from "@/model/star/spectrum"
+import { BELTS } from "@/model/system/belts"
 import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
 import { HIERARCHY } from "@/model/system/hierarchy"
@@ -32,6 +33,7 @@ function spectralType({ system: { stars }, entity: star }: EntityRef): string {
 
 function kind(ref: EntityRef): string {
 	if (ENTITIES.isStar(ref)) return spectralType(ref)
+	if (ENTITIES.isBelt(ref) && BELTS.isIcy({ belts: ref.system.belts, belt: ENTITIES.beltOf(ref) })) return "Ice asteroid belt"
 	const { type, frozen } = ENTITIES.worldOf(ref)
 	return TEXT.capitalize(frozen ? `frozen ${PLANET.TYPES[type]}` : PLANET.TYPES[type]!)
 }
@@ -158,6 +160,12 @@ function _belt(ref: EntityRef): Stat[] {
 		{ label: "Metal", value: `${belts.metal[belt]}%` },
 		{ label: "Stone", value: `${belts.stone[belt]}%` },
 		{ label: "Carbon", value: `${belts.carbon[belt]}%` },
+		{ label: "Ice", value: `${belts.ice[belt]}%` },
+	]
+	const sun = ENTITIES.sunOf(ref)
+	const frost = [
+		{ label: "Bare-rock warmth", value: UNITS.celsius(ORBIT.kelvin(sun)) },
+		{ label: "Ice lasts below", value: UNITS.celsius(BELTS.SNOW_KELVIN) },
 	]
 	return [
 		{
@@ -167,7 +175,7 @@ function _belt(ref: EntityRef): Stat[] {
 		},
 		...shares.map((share, index) => ({
 			...share,
-			inputs: [...shares.filter((_, other) => other !== index), { label: "Other ices and dust", value: `${_rest(ref)}%` }],
+			inputs: [...shares.filter((_, other) => other !== index), { label: "Dust and the rest", value: `${_rest(ref)}%` }, ...frost],
 		})),
 		{
 			label: "Width",
@@ -181,9 +189,9 @@ function _belt(ref: EntityRef): Stat[] {
 }
 
 function _rest(ref: EntityRef): number {
-	const { metal, stone, carbon } = ref.system.belts
+	const { metal, stone, carbon, ice } = ref.system.belts
 	const belt = ENTITIES.beltOf(ref)
-	return 100 - metal[belt]! - stone[belt]! - carbon[belt]!
+	return 100 - metal[belt]! - stone[belt]! - carbon[belt]! - ice[belt]!
 }
 
 function _world(ref: EntityRef): Stat[] {

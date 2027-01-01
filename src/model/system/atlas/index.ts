@@ -29,10 +29,10 @@ function _append({ table: { offset, columns }, rows, at }: AppendParams): void {
 	}
 }
 
-function part({ seed, first, count }: PartParams): Part {
+function part({ seed, first, count, homes }: PartParams): Part {
 	const tables: Part = { stars: _empty(count), bodies: _empty(count), belts: _empty(count), moons: _empty(count) }
 	for (let at = 0; at < count; at++) {
-		const system = SYSTEM.generate({ seed, system: first + at })
+		const system = SYSTEM.generate({ seed, system: first + at, capital: homes.includes(first + at) })
 		for (const group of GROUPS) _append({ table: tables[group], rows: system[group], at })
 	}
 	for (const group of GROUPS) {

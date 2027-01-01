@@ -21,6 +21,6 @@ export type Stars = {
 
 export type StarRef = { stars: Stars; star: number }
 
-export type RollParams = StarRef & { rng: Rng }
+export type RollParams = StarRef & { rng: Rng; sunlike: boolean }
 
 export type PairRef = { stars: Stars; a: number; b: number }

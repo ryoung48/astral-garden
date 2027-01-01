@@ -20,6 +20,8 @@ const EXOTIC_TYPES = Uint8Array.of(SPECTRUM.L, SPECTRUM.T, SPECTRUM.Y, SPECTRUM.
 const EXOTIC_ODDS = Float64Array.of(0.1 / 3, 0.1 / 3, 0.1 / 3, 0.5, 0.1, 0.1)
 const COOLEST_SUBTYPE = 5
 const OLDEST = 14
+const SETTLED_AGE = 3
+const SETTLED_MAX_AGE = 8
 const YOUNG_CHANCE = 0.01
 const PROTOSTAR_SHARE = 0.25
 const PROTOSTAR_AGE = 0.01
@@ -38,7 +40,8 @@ function _sinceDeath({ rng, mass }: { rng: Rng; mass: number }): number {
 	return DICE.one(rng) * 2 + DICE.roll({ rng, count: 2, sides: 3 }) * mass - 2 + _share(rng)
 }
 
-function _primaryType(rng: Rng): CompanionType {
+function _primaryType({ rng, sunlike }: RollParams): CompanionType {
+	if (sunlike) return { ...SPECTRUM.rollSunlike(rng), fixedMass: 0, massShare: 1 }
 	let type = SPECTRUM.roll(rng)
 	if (rng.random() > 1 - EXOTIC_CHANCE) {
 		const spectral = EXOTIC_TYPES[rng.weighted(EXOTIC_ODDS)]!
@@ -47,12 +50,13 @@ function _primaryType(rng: Rng): CompanionType {
 	return { ...type, fixedMass: 0, massShare: 1 }
 }
 
-function _primaryAge({ rng, stars, star }: RollParams): number {
+function _primaryAge({ rng, stars, star, sunlike }: RollParams): number {
 	const type = { spectral: stars.spectral[star]!, luminosityClass: stars.luminosityClass[star]!, subtype: stars.subtype[star]! }
 	const mass = stars.mass[star]!
 	const remnant = SPECTRUM.isRemnant(type.spectral)
 	let age = DICE.one(rng) * 2 + DICE.roll({ rng, count: 1, sides: 3 }) - 2 + _share(rng)
 	const lifespan = 10 / SPECTRUM.mass({ ...type, luminosityClass: SPECTRUM.V }) ** 2.5
+	if (sunlike) return rng.uniform({ min: SETTLED_AGE, max: Math.min(SETTLED_MAX_AGE, lifespan) })
 	if (mass > 0.9 && !remnant) age = lifespan * _share(rng)
 	const subgiantSpan = lifespan / (4 + SPECTRUM.mass({ ...type, luminosityClass: SPECTRUM.IV }))
 	if (type.luminosityClass === SPECTRUM.IV) age = lifespan + subgiantSpan * _share(rng)
@@ -81,7 +85,7 @@ function roll(params: RollParams): void {
 	const parent = stars.parent[star]!
 	const alone = parent === NO_PARENT
 	const type = alone
-		? _primaryType(rng)
+		? _primaryType(params)
 		: COMPANION.roll({
 				rng,
 				close: stars.role[star] === EPISTELLAR,

@@ -37,7 +37,7 @@ function _life(ref: EntityRef): Stat {
 		tint,
 		inputs: [
 			...(ecology === BIOSPHERE.NONE ? [] : [{ label: "Kind", value: TEXT.capitalize(BIOSPHERE.ECOLOGIES[ecology]!) }]),
-			...(ecology === BIOSPHERE.ENGINEERED
+			...(ecology === BIOSPHERE.ENGINEERED || ecology === BIOSPHERE.HOMEWORLD
 				? []
 				: [
 						{ label: "Luck", value: `+ 0 to ${MOST_ROLLED}`, tint: { scale: "benefit" as const, at: MOST_ROLLED } },

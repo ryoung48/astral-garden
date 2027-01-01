@@ -27,8 +27,9 @@ function _trim({ positions, colors, offsets, scales }: StarCloud, count: number)
 	return { positions: positions.slice(0, count * 3), colors: colors.slice(0, count * 3), offsets: offsets.slice(0, count * 2), scales: scales.slice(0, count) }
 }
 
-function _stars({ seed, positions }: SceneryParams) {
+function _stars({ seed, positions, homes }: SceneryParams) {
 	const systemCount = positions.length / 2
+	const capitals = new Set(homes)
 	const capacity = systemCount * SYSTEM_STARS.MAX_STARS
 	const colorOf = Object.fromEntries(Object.entries(STYLE.colors).map(([look, hex]) => [look, new THREE.Color(hex)]))
 	const rim = new THREE.Color(STYLE.blackHoleRim)
@@ -37,7 +38,7 @@ function _stars({ seed, positions }: SceneryParams) {
 	let litCount = 0
 	let holeCount = 0
 	for (let system = 0; system < systemCount; system++) {
-		const stars = SYSTEM_STARS.roll({ seed, system })
+		const stars = SYSTEM_STARS.roll({ seed, system, capital: capitals.has(system) })
 		for (let star = 0; star < stars.count; star++) {
 			const look = STAR_LOOK.of({ stars, star })
 			const hole = look === "blackHole"

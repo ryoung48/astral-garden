@@ -1,0 +1,11 @@
+.row-nation {
+	grid-template-columns: 1.5rem var(--size-swatch) minmax(0, 1fr) auto 3.5rem 2.5rem;
+}
+
+.row-nation > :first-child {
+	text-align: right;
+}
+
+.row-claim {
+	grid-template-columns: var(--size-swatch) minmax(0, 1fr) auto;
+}

@@ -80,6 +80,12 @@ function listed({ system, entity }: EntityRef): number[] {
 	return [entity, ...below.flatMap((other) => listed({ system, entity: other }))]
 }
 
+function depth(ref: EntityRef): number {
+	if (ref.entity === STAR.PRIMARY) return 0
+	const host = trojanHost(ref)
+	return 1 + depth({ system: ref.system, entity: host === NONE ? hostOf(ref) : host })
+}
+
 function _letter(star: number): string {
 	return String.fromCharCode(FIRST_LETTER + star)
 }
@@ -129,6 +135,7 @@ export const ENTITIES = {
 	hostOf,
 	childrenOf,
 	listed,
+	depth,
 	centerName,
 	name,
 }

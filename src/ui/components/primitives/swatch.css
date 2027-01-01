@@ -1,0 +1,10 @@
+.swatch {
+	display: inline-block;
+	flex: none;
+	width: var(--size-swatch);
+	height: var(--size-swatch);
+}
+
+.swatch-body {
+	border-radius: 50%;
+}

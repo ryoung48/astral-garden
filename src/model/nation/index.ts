@@ -1,4 +1,4 @@
-import type { RankedParams } from "@/model/nation/types"
+import { CLAIM } from "@/model/claim"
 
 const POWER_PER_SYSTEM = 1
 
@@ -10,10 +10,12 @@ function name(nation: number): string {
 	return `Nation ${nation + 1}`
 }
 
-function ranked({ held, limit }: RankedParams): number[] {
-	return Array.from(held.keys())
-		.sort((a, b) => held[b]! - held[a]! || a - b)
-		.slice(0, limit)
+function owner(nation: number): string {
+	return nation === CLAIM.NONE ? "Unclaimed" : name(nation)
 }
 
-export const NATION = { POWER_PER_SYSTEM, power, name, ranked }
+function ranked(held: Uint32Array): Uint32Array {
+	return Uint32Array.from(held.keys()).sort((a, b) => held[b]! - held[a]! || a - b)
+}
+
+export const NATION = { POWER_PER_SYSTEM, power, name, owner, ranked }

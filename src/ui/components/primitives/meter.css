@@ -1,0 +1,10 @@
+.meter {
+	display: block;
+	height: var(--size-meter);
+	background: var(--color-track);
+}
+
+.meter > i {
+	display: block;
+	height: 100%;
+}

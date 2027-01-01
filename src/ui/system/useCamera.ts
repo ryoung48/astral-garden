@@ -45,7 +45,7 @@ export function useCamera(layout: Layout): CameraHandle {
 		return () => element.removeEventListener("wheel", zoomAt)
 	}, [fit])
 
-	const zoomBy = useCallback((factor: number) => setCamera((old) => ({ ...old, zoom: _clamp(old.zoom * factor) })), [])
+	const zoomBy = useCallback((direction: 1 | -1) => setCamera((old) => ({ ...old, zoom: _clamp(old.zoom * STYLE.zoomStep ** direction) })), [])
 	const pan = useCallback(
 		({ x, y }: { x: number; y: number }) => setCamera((old) => ({ ...old, x: old.x - (x * fit) / old.zoom, y: old.y - (y * fit) / old.zoom })),
 		[fit],

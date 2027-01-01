@@ -14,7 +14,7 @@ function date({ day }: Snapshot): Stat {
 		value: CALENDAR.label(day),
 		inputs: [
 			{ label: "Start year", value: String(CALENDAR.START_YEAR) },
-			{ label: "Days elapsed", value: String(day) },
+			{ label: "Days elapsed", value: TEXT.figure(day) },
 			{ label: "Days per year", value: String(CALENDAR.DAYS_PER_YEAR) },
 		],
 	}
@@ -24,13 +24,13 @@ function claimed({ owner, held, target }: Snapshot): Stat {
 	const owned = held.reduce((sum, count) => sum + count, 0)
 	return {
 		label: "Owned",
-		value: `${owned} / ${owner.length}`,
+		value: `${TEXT.figure(owned)} / ${TEXT.figure(owner.length)}`,
 		inputs: [
-			{ label: "Nations", value: String(held.length) },
-			{ label: "Capitals", value: String(held.length) },
-			{ label: "Claimed since start", value: `+${owned - held.length}` },
+			{ label: "Nations", value: TEXT.figure(held.length) },
+			{ label: "Capitals", value: TEXT.figure(held.length) },
+			{ label: "Claimed since start", value: `+${TEXT.figure(owned - held.length)}` },
 			{ label: "Being claimed", value: String(target.filter((system) => system !== CLAIM.NONE).length) },
-			{ label: "Unowned", value: String(owner.length - owned) },
+			{ label: "Unowned", value: TEXT.figure(owner.length - owned) },
 		],
 	}
 }
@@ -39,7 +39,7 @@ function nation({ snapshot, nation: index }: NationStatParams): Stat {
 	const held = snapshot.held[index]!
 	const target = snapshot.target[index]!
 	const inputs = [
-		{ label: "Systems owned", value: String(held) },
+		{ label: "Systems owned", value: TEXT.figure(held) },
 		{ label: "Power per system", value: `× ${NATION.POWER_PER_SYSTEM}` },
 	]
 	if (target === CLAIM.NONE) inputs.push({ label: "Claim", value: "No unowned neighbor" })
@@ -56,7 +56,7 @@ function nation({ snapshot, nation: index }: NationStatParams): Stat {
 			{ label: "Elapsed", value: `${elapsed} / ${CLAIM.totalDays(bodies)}` },
 		)
 	}
-	return { label: NATION.name(index), value: String(NATION.power(held)), inputs }
+	return { label: NATION.name(index), value: TEXT.figure(NATION.power(held)), inputs }
 }
 
 export const WORLD_STATS = { date, claimed, nation }

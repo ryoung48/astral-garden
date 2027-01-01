@@ -1,3 +1,4 @@
+@import "@fontsource-variable/geist";
 @import "./tokens.css";
 
 * {
@@ -6,26 +7,41 @@
 
 body {
 	margin: 0;
-	background: var(--color-paper);
+	background: var(--color-panel);
 	color: var(--color-ink);
-	font: var(--text-body) / 1.4 var(--font-sans);
+	font: var(--weight-regular) var(--text-body) / var(--leading-tight) var(--font-sans);
+	font-variant-numeric: tabular-nums;
 }
 
 #root {
-	height: 100vh;
+	height: 100dvh;
 }
 
 h1,
 h2,
 p,
 dl,
-dd {
+dd,
+ul {
 	margin: 0;
+	padding: 0;
+	font-size: inherit;
+	font-weight: inherit;
 }
 
-.micro {
-	font: var(--text-micro) / 1.4 var(--font-mono);
-	letter-spacing: var(--tracking-label);
-	text-transform: uppercase;
+button,
+input {
+	color: inherit;
+	font: inherit;
+	letter-spacing: inherit;
+}
+
+small {
 	color: var(--color-muted);
+	font-size: var(--text-micro);
+}
+
+:focus-visible {
+	outline: var(--stroke-strong) solid var(--color-signal);
+	outline-offset: calc(-1 * var(--stroke-strong));
 }

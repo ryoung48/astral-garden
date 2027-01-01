@@ -21,11 +21,11 @@ function systems(id: SizeId): Stat {
 	const size = SIZES.indexOf(id)
 	return {
 		label: "Systems",
-		value: String(SIZES.SYSTEMS[size]),
+		value: TEXT.figure(SIZES.SYSTEMS[size]!),
 		inputs: [
 			{ label: "Size preset", value: TEXT.capitalize(id) },
 			{ label: "Preset radius", value: TEXT.round(SIZES.RADIUS[size]!) },
-			{ label: "Empires", value: String(SIZES.START_COUNT[size]) },
+			{ label: "Empires", value: TEXT.figure(SIZES.START_COUNT[size]!) },
 			{ label: "Longest hyperlane", value: String(SIZES.MAX_LANE_LENGTH) },
 		],
 	}
@@ -46,8 +46,8 @@ function galaxy({ galaxy: built, shape: shapeId, size: sizeId }: GalaxyStatsPara
 		systems(sizeId),
 		{
 			label: "Hyperlanes",
-			value: String(built.laneCount),
-			inputs: LANE_STEPS.map((label, step) => ({ label, value: `${LANE_SIGNS[step]}${built.laneTally[step]}` })),
+			value: TEXT.figure(built.laneCount),
+			inputs: LANE_STEPS.map((label, step) => ({ label, value: `${LANE_SIGNS[step]}${TEXT.figure(built.laneTally[step]!)}` })),
 		},
 		{ label: "Radius", value: TEXT.round(built.radius), inputs: radiusInputs },
 	]

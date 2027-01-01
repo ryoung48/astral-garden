@@ -1,71 +1,57 @@
 :root {
-	--color-paper: #0b0d10;
-	--color-panel: #0b0d10e6;
-	--color-field: #050a18;
-	--color-ink: #eef0ea;
-	--color-muted: #8d949e;
-	--color-rule: #eef0ea33;
-	--color-signal: #7dd3fc;
-	--color-alert: #ffb454;
-	--color-signal-ink: #0b0d10;
+	color-scheme: light;
 
-	--font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
-	--font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+	--color-panel: #eef1f2;
+	--color-cell: #fafbfb;
+	--color-hover: #dfe5e7;
+	--color-ink: #0f1416;
+	--color-ink-inverse: #fafbfb;
+	--color-muted: #566167;
+	--color-muted-inverse: #a9b4b9;
+	--color-rule: #c3cccf;
+	--color-track: #cdd5d8;
+	--color-signal: #d4231a;
+	--color-signal-hover: #b31a12;
+	--color-signal-ink: #ffffff;
+
+	--color-field: #050a18;
+	--color-field-ink: #eef2f4;
+	--color-field-star: #dae7ff;
+
+	--font-sans: "Geist Variable", "Helvetica Neue", Helvetica, Arial, sans-serif;
 
 	--text-micro: 0.6875rem;
-	--text-body: 0.875rem;
-	--text-stat: 1.5rem;
-	--text-display: clamp(2.5rem, 5vw, 4.5rem);
+	--text-body: 0.8125rem;
+	--text-title: 1rem;
+	--leading-tight: 1.25;
+	--weight-regular: 400;
+	--weight-strong: 600;
+	--tracking-title: -0.01em;
 
 	--space-1: 0.25rem;
 	--space-2: 0.5rem;
 	--space-3: 0.75rem;
-	--space-4: 1rem;
-	--space-5: 1.5rem;
-	--space-6: 2rem;
 
-	--rule: 1px solid var(--color-rule);
-	--rule-strong: 1px solid var(--color-ink);
-	--tracking-label: 0.14em;
-	--tracking-display: -0.03em;
-	--size-form: 34rem;
-	--size-tooltip: 17rem;
-	--size-thumbnail: 3.5rem;
-	--size-readout: 7rem;
+	--stroke-hair: 1px;
 	--stroke-strong: 2px;
-	--stroke-marker: 3px;
-	--opacity-disabled: 0.5;
-	--leading-tooltip: 1.8;
-	--size-preview: 100vh;
-	--size-panel: 17rem;
-	--size-count: 3ch;
-	--size-inspector: 20rem;
-	--size-portrait: 4.5rem;
-	--size-swatch: 0.625rem;
-}
+	--rule: var(--stroke-hair) solid var(--color-rule);
 
-:root {
-	color-scheme: dark;
-	--font-observer: "Jura Variable", system-ui, sans-serif;
-	--font-observer-display: "Orbitron Variable", "Jura Variable", system-ui, sans-serif;
-	--color-ice: #91ecff;
-	--color-ice-hover: #bef5ff;
-	--color-ice-ink: #041522;
-	--color-ice-line: #b4d4ff30;
-	--color-ice-muted: #aab8d1;
-	--color-ice-text: #f3f7ff;
-	--color-ice-soft: #c2cfe3;
-	--color-ice-glass: #101d32cf;
-	--color-ice-popover: #0c1528;
-	--color-ice-hover-fill: #1c2c48;
-	--color-ice-selected: #103046;
-	--color-ice-inner-glow: #56dfff12;
-	--color-ice-shadow: #45ccff22;
-	--color-ice-danger: #ff9db1;
-	--color-sky-star: #dae7ff;
-	--color-sky-halo: #19214a;
-	--color-sky-top: #091121;
-	--color-sky-middle: #030712;
-	--color-sky-bottom: #080b1b;
-	--radius-observer: 10px;
+	--size-rail: 20rem;
+	--size-bar: 2.75rem;
+	--size-control: 1.75rem;
+	--size-line: 1.5rem;
+	--size-icon: 1rem;
+	--size-swatch: 0.5rem;
+	--size-meter: 0.25rem;
+	--size-portrait: 3.5rem;
+	--size-thumbnail: 5rem;
+	--size-reading: 5.5rem;
+	--size-tooltip: 17rem;
+	--size-feed: 10rem;
+	--size-stacked-view: 48vh;
+	--size-stacked-list: 40vh;
+
+	--opacity-disabled: 0.45;
+	--duration-reveal: 0.4s;
+	--layer-tooltip: 10;
 }

@@ -37,7 +37,7 @@ function _lanes({ positions, lanes, laneCount }: Galaxy) {
 	return new LineSegments2(geometry, material)
 }
 
-function create({ canvas, galaxy, seed, onPick }: SceneParams): SceneHandle {
+function create({ canvas, galaxy, seed, onPick, onHover }: SceneParams): SceneHandle {
 	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
 	renderer.setPixelRatio(window.devicePixelRatio)
 	const scene = new THREE.Scene()
@@ -55,6 +55,7 @@ function create({ canvas, galaxy, seed, onPick }: SceneParams): SceneHandle {
 	let frame = 0
 	let disposed = false
 	let dragged = 0
+	let hovered = NO_SYSTEM
 	let dust: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null = null
 
 	const overlay = OVERLAY.create({ scene, galaxy, onChange: () => requestDraw() })
@@ -110,22 +111,33 @@ function create({ canvas, galaxy, seed, onPick }: SceneParams): SceneHandle {
 		requestDraw()
 	}
 
+	const clampZoom = (wanted: number) => THREE.MathUtils.clamp(wanted, farthest, STYLE.zoomMax)
+
 	function zoomAt(event: WheelEvent): void {
 		event.preventDefault()
 		const rect = canvas.getBoundingClientRect()
 		const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2
 		const ny = (0.5 - (event.clientY - rect.top) / rect.height) * 2
 		const before = halfHeight()
-		zoom = THREE.MathUtils.clamp(zoom * STYLE.zoomStep ** -event.deltaY, farthest, STYLE.zoomMax)
+		zoom = clampZoom(zoom * STYLE.zoomStep ** -event.deltaY)
 		const change = before - halfHeight()
 		center.x += nx * (rect.width / Math.max(rect.height, 1)) * change
 		center.y += ny * change
 		requestDraw()
 	}
 
+	function hover(system: number): void {
+		if (system === hovered) return
+		hovered = system
+		canvas.style.cursor = system === NO_SYSTEM ? "" : "pointer"
+		onHover(system === NO_SYSTEM ? null : system)
+	}
+
+	const leave = () => hover(NO_SYSTEM)
+
 	function pan(event: PointerEvent): void {
 		if (!canvas.hasPointerCapture(event.pointerId)) {
-			canvas.style.cursor = pick(event) === NO_SYSTEM ? "" : "pointer"
+			hover(pick(event))
 			return
 		}
 		dragged += Math.abs(event.movementX) + Math.abs(event.movementY)
@@ -189,6 +201,7 @@ function create({ canvas, galaxy, seed, onPick }: SceneParams): SceneHandle {
 	observer.observe(canvas)
 	canvas.addEventListener("pointerdown", grab)
 	canvas.addEventListener("pointermove", pan)
+	canvas.addEventListener("pointerleave", leave)
 	canvas.addEventListener("click", open)
 	canvas.addEventListener("wheel", zoomAt, { passive: false })
 	resize()
@@ -197,9 +210,18 @@ function create({ canvas, galaxy, seed, onPick }: SceneParams): SceneHandle {
 
 	return {
 		update: overlay.update,
-		resetCamera() {
+		fit() {
 			center.set(0, 0)
 			zoom = farthest
+			requestDraw()
+		},
+		zoomBy(direction) {
+			zoom = clampZoom(zoom * STYLE.zoomButtonStep ** direction)
+			requestDraw()
+		},
+		focus(system) {
+			center.fromArray(galaxy.positions, 2 * system)
+			zoom = Math.max(zoom, STYLE.zoomFocus)
 			requestDraw()
 		},
 		dispose() {
@@ -209,6 +231,7 @@ function create({ canvas, galaxy, seed, onPick }: SceneParams): SceneHandle {
 			observer.disconnect()
 			canvas.removeEventListener("pointerdown", grab)
 			canvas.removeEventListener("pointermove", pan)
+			canvas.removeEventListener("pointerleave", leave)
 			canvas.removeEventListener("click", open)
 			canvas.removeEventListener("wheel", zoomAt)
 			lanes.geometry.dispose()

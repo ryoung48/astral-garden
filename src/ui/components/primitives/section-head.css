@@ -1,0 +1,13 @@
+.section-head {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: space-between;
+	height: var(--size-line);
+	padding: 0 var(--space-2);
+	border-bottom: var(--rule);
+}
+
+.section-head > h2 {
+	font-weight: var(--weight-strong);
+}

@@ -1,0 +1,134 @@
+.shell {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	grid-template:
+		"title readings" var(--size-bar)
+		"rail view" minmax(0, 1fr)
+		"rail status" var(--size-control)
+		/ var(--size-rail) minmax(0, 1fr);
+	gap: var(--stroke-hair);
+	background: var(--color-rule);
+}
+
+.shell[data-covered] {
+	visibility: hidden;
+}
+
+.shell-title {
+	grid-area: title;
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	min-width: 0;
+	background: var(--color-cell);
+}
+
+.shell-title > svg {
+	width: var(--size-bar);
+	height: 100%;
+	padding: var(--space-2);
+	background: var(--color-signal);
+	color: var(--color-signal-ink);
+}
+
+.shell-title > .button {
+	width: var(--size-bar);
+	border-right: var(--rule);
+}
+
+.shell-title > div {
+	min-width: 0;
+}
+
+.shell-title h1,
+.shell-title small {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.shell-title h1 {
+	font-size: var(--text-title);
+	font-weight: var(--weight-strong);
+	letter-spacing: var(--tracking-title);
+}
+
+.shell-readings {
+	grid-area: readings;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--stroke-hair);
+}
+
+.shell-readings > .reading {
+	flex: 1 0 var(--size-reading);
+}
+
+.shell-rail {
+	grid-area: rail;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	background: var(--color-panel);
+}
+
+.shell-view {
+	grid-area: view;
+	position: relative;
+	isolation: isolate;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+	background: var(--color-field);
+	color: var(--color-field-ink);
+}
+
+.shell-status {
+	grid-area: status;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-2);
+	background: var(--color-cell);
+}
+
+.shell-status > small {
+	overflow: hidden;
+	padding-left: var(--space-2);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.shell-status > div {
+	display: flex;
+	flex: none;
+	gap: var(--stroke-hair);
+	height: 100%;
+	padding-left: var(--stroke-hair);
+	background: var(--color-rule);
+}
+
+@media (max-width: 780px) {
+	.shell {
+		grid-template:
+			"title" var(--size-bar)
+			"readings" auto
+			"view" var(--size-stacked-view)
+			"status" var(--size-control)
+			"rail" auto
+			/ minmax(0, 1fr);
+		align-content: start;
+		overflow-y: auto;
+		background: var(--color-panel);
+	}
+
+	.shell-rail {
+		min-height: auto;
+	}
+
+	.shell-readings {
+		background: var(--color-rule);
+	}
+}

@@ -2,7 +2,7 @@ import { ENTITIES } from "@/model/system/entities"
 import { TOKENS } from "@/ui/components/tokens"
 import type { Box, Tag, TagParams } from "@/ui/system/tags/types"
 
-const STYLE = TOKENS.system.label
+const { label: STYLE, hitMargin, hitPx } = TOKENS.system
 
 function _overlaps(a: Box, b: Box): boolean {
 	return 2 * Math.abs(a.x - b.x) < a.width + b.width && 2 * Math.abs(a.y - b.y) < a.height + b.height
@@ -20,7 +20,9 @@ function place({ system, layout, names, selected, unit }: TagParams): Tag[] {
 	const tags: Tag[] = []
 	for (const entity of discs.sort((a, b) => Number(b === selected) - Number(a === selected))) {
 		const width = names[entity]!.length * STYLE.charPx * unit
-		const offset = layout.radius[entity]! + gap + height / 2
+		const radius = layout.radius[entity]!
+		const edge = entity === selected ? Math.max(radius + hitMargin, hitPx * unit) : radius
+		const offset = edge + gap + height / 2
 		for (const side of [-1, 1]) {
 			const tag = { entity, name: names[entity]!, x: layout.x[entity]!, y: layout.y[entity]! + side * offset, width, height }
 			if (occupied.some((box) => _overlaps(tag, box))) continue

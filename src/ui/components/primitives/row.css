@@ -1,0 +1,31 @@
+.row {
+	display: grid;
+	align-items: center;
+	gap: var(--space-2);
+	width: 100%;
+	height: var(--size-line);
+	padding: 0 var(--space-2);
+	border: 0;
+	border-bottom: var(--rule);
+	background: var(--color-cell);
+	text-align: left;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.row:hover:not(:disabled) {
+	background: var(--color-hover);
+}
+
+.row[aria-pressed="true"] {
+	background: var(--color-ink);
+	color: var(--color-ink-inverse);
+}
+
+.row[aria-pressed="true"] small {
+	color: var(--color-muted-inverse);
+}
+
+.row > :last-child {
+	text-align: right;
+}

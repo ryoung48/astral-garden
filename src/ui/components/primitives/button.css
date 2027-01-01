@@ -1,53 +1,41 @@
 .button {
 	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: var(--space-1);
-	width: 100%;
-	padding: var(--space-2) var(--space-3);
-	border: var(--rule);
-	border-radius: 0;
-	background: transparent;
-	color: var(--color-ink);
-	font: inherit;
-	text-align: left;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-2);
+	min-width: var(--size-control);
+	height: 100%;
+	padding: 0 var(--space-2);
+	border: 0;
+	background: var(--color-cell);
+	white-space: nowrap;
 	cursor: pointer;
 }
 
 .button:hover:not(:disabled) {
-	border-color: var(--color-ink);
-}
-
-.button:focus-visible {
-	outline: var(--stroke-strong) solid var(--color-signal);
-	outline-offset: var(--stroke-strong);
+	background: var(--color-hover);
 }
 
 .button:disabled {
-	cursor: wait;
+	cursor: default;
 	opacity: var(--opacity-disabled);
 }
 
 .button[aria-pressed="true"] {
-	border-color: var(--color-signal);
-	box-shadow: inset 0 var(--stroke-marker) 0 var(--color-signal);
+	background: var(--color-ink);
+	color: var(--color-ink-inverse);
 }
 
 .button-primary {
-	flex-direction: row;
 	justify-content: space-between;
-	padding: var(--space-4);
-	border-color: var(--color-signal);
+	width: 100%;
+	padding: 0 var(--space-3);
 	background: var(--color-signal);
 	color: var(--color-signal-ink);
-	font-weight: 700;
-	text-transform: uppercase;
-	letter-spacing: var(--tracking-label);
+	font-size: var(--text-title);
+	font-weight: var(--weight-strong);
 }
 
-.button-plain {
-	width: auto;
-	text-transform: uppercase;
-	font: var(--text-micro) / 1.4 var(--font-mono);
-	letter-spacing: var(--tracking-label);
+.button-primary:hover:not(:disabled) {
+	background: var(--color-signal-hover);
 }

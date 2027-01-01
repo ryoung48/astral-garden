@@ -1,15 +1,6 @@
-.system {
+.system-plot {
 	position: absolute;
 	inset: 0;
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) var(--size-inspector);
-}
-
-.system-plot {
-	position: relative;
-	min-width: 0;
-	min-height: 0;
-	overflow: hidden;
 }
 
 .system-plot > canvas,
@@ -45,7 +36,7 @@
 
 .system-plot .system-hit:hover,
 .system-plot .system-target {
-	stroke: var(--color-signal);
+	stroke: var(--color-field-ink);
 	stroke-width: var(--stroke-strong);
 }
 
@@ -54,93 +45,68 @@
 }
 
 .system-plot text {
-	fill: var(--color-ink);
+	fill: var(--color-field-ink);
 	stroke: var(--color-field);
 	paint-order: stroke;
 	text-anchor: middle;
 	dominant-baseline: central;
-	font-family: var(--font-mono);
+	font-family: var(--font-sans);
 	pointer-events: none;
-}
-
-.system-zoom {
-	position: absolute;
-	right: var(--space-4);
-	top: var(--space-4);
-	display: flex;
-	gap: var(--space-2);
-	background: var(--color-panel);
-}
-
-.system-inspector {
-	display: flex;
-	flex-direction: column;
-	min-height: 0;
-	background: var(--color-panel);
-	border-left: var(--rule);
-	border-top: var(--stroke-strong) solid var(--color-signal);
 }
 
 .system-identity {
 	display: flex;
+	flex: none;
 	align-items: center;
-	gap: var(--space-3);
-	padding: var(--space-3);
+	gap: var(--space-2);
+	border-bottom: var(--rule);
+	background: var(--color-cell);
 }
 
 .system-identity > canvas {
 	width: var(--size-portrait);
 	height: var(--size-portrait);
+	background: var(--color-field);
 }
 
 .system-identity h2 {
-	font-size: var(--text-stat);
+	font-size: var(--text-title);
+	font-weight: var(--weight-strong);
+	letter-spacing: var(--tracking-title);
 }
 
-.system-inspector > h3 {
-	margin: 0;
-	padding: var(--space-4) var(--space-3) var(--space-2);
-	border-top: var(--rule);
+.system-stats {
+	display: grid;
+	flex: none;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--stroke-hair);
+	border-bottom: var(--rule);
+	background: var(--color-rule);
 }
 
-.system-inspector > ul {
+.system-stats > :last-child:nth-child(odd) {
+	grid-column: span 2;
+}
+
+.system-bodies {
 	flex: 1;
 	min-height: 0;
-	overflow: auto;
+	overflow-y: auto;
 	list-style: none;
-	margin: 0;
-	padding: 0;
+	scrollbar-width: thin;
 }
 
-.system-inspector li > button {
-	display: grid;
-	grid-template-columns: var(--size-swatch) auto 1fr;
+.row-body {
+	grid-template-columns: auto minmax(0, 1fr);
+}
+
+.row-body > span {
+	display: flex;
 	align-items: center;
 	gap: var(--space-2);
-	width: 100%;
-	padding: var(--space-2) var(--space-3);
-	border: 0;
-	border-top: var(--rule);
-	background: transparent;
-	color: var(--color-ink);
-	font: var(--text-body) var(--font-mono);
-	text-align: left;
-	cursor: pointer;
 }
 
-.system-inspector li > button:hover,
-.system-inspector li > button[aria-pressed="true"] {
-	background: var(--color-ice-hover-fill);
-}
-
-.system-inspector i {
-	width: var(--size-swatch);
-	height: var(--size-swatch);
-	border-radius: 50%;
-}
-
-.system-inspector small {
-	color: var(--color-muted);
-	font-size: var(--text-micro);
-	text-align: right;
+.row-body > small {
+	overflow: hidden;
+	text-overflow: ellipsis;
 }

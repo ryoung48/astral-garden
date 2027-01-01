@@ -1,0 +1,24 @@
+.reading {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	min-width: 0;
+	height: var(--size-bar);
+	padding: 0 var(--space-2);
+	border: 0;
+	background: var(--color-cell);
+	text-align: left;
+	white-space: nowrap;
+}
+
+.reading > strong {
+	font-weight: var(--weight-strong);
+}
+
+button.reading {
+	cursor: help;
+}
+
+button.reading:hover {
+	background: var(--color-hover);
+}

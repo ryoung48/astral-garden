@@ -1,7 +1,6 @@
 import type React from "react"
 import { useEffect, useMemo, useRef } from "react"
 import { ENTITIES } from "@/model/system/entities"
-import { Button } from "@/ui/components/primitives/Button"
 import { TOKENS } from "@/ui/components/tokens"
 import { SYSTEM_PAINT } from "@/ui/system/paint"
 import { TAGS } from "@/ui/system/tags"
@@ -19,7 +18,7 @@ export const SystemPlot: React.FC<SceneProps & { view: CameraHandle; names: stri
 	view,
 	names,
 }) => {
-	const { plot, size, camera, unit, zoomBy, pan, focus, reset } = view
+	const { plot, size, camera, unit, pan, focus } = view
 	const canvas = useRef<HTMLCanvasElement>(null)
 	const belts = useMemo(() => SYSTEM_PAINT.belts({ system, layout, seed }), [system, layout, seed])
 	const tags = useMemo(() => TAGS.place({ system, layout, names, selected, unit }), [system, layout, names, selected, unit])
@@ -87,17 +86,6 @@ export const SystemPlot: React.FC<SceneProps & { view: CameraHandle; names: stri
 					</text>
 				))}
 			</svg>
-			<div className="system-zoom">
-				<Button variant="plain" aria-label="Zoom out" disabled={camera.zoom <= 1} onClick={() => zoomBy(1 / STYLE.zoomStep)}>
-					−
-				</Button>
-				<Button variant="plain" onClick={reset}>
-					Fit system
-				</Button>
-				<Button variant="plain" aria-label="Zoom in" disabled={camera.zoom >= STYLE.zoomMax} onClick={() => zoomBy(STYLE.zoomStep)}>
-					+
-				</Button>
-			</div>
 		</div>
 	)
 }

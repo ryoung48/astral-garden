@@ -3,7 +3,7 @@ import type { Snapshot } from "@/model/world/types"
 import type { Giants } from "@/ui/art/giants/types"
 import type { Layout } from "@/ui/system/layout/types"
 
-export type SystemScreenProps = SystemRef & { snapshot: Snapshot | null }
+export type SystemScreenProps = SystemRef & { snapshot: Snapshot | null; transport: React.ReactNode; onBack: () => void }
 
 export type SceneProps = { system: System; layout: Layout; seed: string; giants: Giants; selected: number; onSelect: (entity: number) => void }
 
@@ -16,7 +16,7 @@ export type CameraHandle = {
 	size: Size
 	camera: Camera
 	unit: number
-	zoomBy: (factor: number) => void
+	zoomBy: (direction: 1 | -1) => void
 	pan: (movement: { x: number; y: number }) => void
 	focus: (entity: number) => void
 	reset: () => void

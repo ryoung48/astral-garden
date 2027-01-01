@@ -1,7 +1,21 @@
 import { ORBIT } from "@/model/orbit"
-import type { DensityParams, KindParams, Mix, Planet, PlanetParams, SizeParams, TypeParams } from "@/model/planet/types"
+import { CATALOG } from "@/model/planet/catalog"
+import type {
+	DensityParams,
+	DiameterParams,
+	KindParams,
+	MassParams,
+	Mix,
+	PickParams,
+	Planet,
+	PlanetBulk,
+	PlanetParams,
+	PlanetType,
+	SizeParams,
+	TypeParams,
+	WithinParams,
+} from "@/model/planet/types"
 import { DICE } from "@/shared/dice"
-import type { Rng } from "@/shared/random/types"
 
 const KINDS = ["asteroid belt", "dwarf", "terrestrial", "helian", "jovian"] as const
 const BELT = 0
@@ -10,31 +24,12 @@ const TERRESTRIAL = 2
 const HELIAN = 3
 const JOVIAN = 4
 
-const TYPES = [
-	"asteroid belt",
-	"rockball",
-	"snowball",
-	"meltball",
-	"hebean",
-	"geo-tidal",
-	"stygian",
-	"arid",
-	"oceanic",
-	"tectonic",
-	"telluric",
-	"acheronian",
-	"helian",
-	"panthalassic",
-	"asphodelian",
-	"jovian",
-	"chthonian",
-] as const
-const type = (id: (typeof TYPES)[number]) => TYPES.indexOf(id)
+const type = (id: PlanetType) => CATALOG.TYPES.indexOf(id)
 const ANY_TYPE = -1
 const MELTBALL = type("meltball")
 const CHTHONIAN = type("chthonian")
 
-const mix = (...rows: [(typeof TYPES)[number], number][]): Mix => ({
+const mix = (...rows: [PlanetType, number][]): Mix => ({
 	types: Uint8Array.from(rows, ([id]) => type(id)),
 	weights: Float64Array.from(rows, ([, weight]) => weight),
 })
@@ -110,15 +105,39 @@ function rollSize({ rng, kind }: SizeParams): number {
 	return kind === JOVIAN ? SMALL_JOVIAN + rng.weighted(JOVIAN_ODDS) : rng.randint({ min: SMALLEST[kind]!, max: LARGEST[kind]! })
 }
 
-function _rollType({ rng, zone, kind, scorched }: TypeParams): number {
-	if (scorched) return SCORCHED[kind]!
-	const { types, weights } = MIXES[kind]![zone]!
+function pick({ rng, mix: { types, weights } }: PickParams): number {
 	return types[rng.weighted(weights)]!
 }
 
-function _diameter({ rng, size }: { rng: Rng; size: number }): number {
+function rollType({ rng, zone, kind, scorched }: TypeParams): number {
+	return scorched ? SCORCHED[kind]! : pick({ rng, mix: MIXES[kind]![zone]! })
+}
+
+function kindOf(size: number): number {
+	return LARGEST.findIndex((largest) => size <= largest)
+}
+
+function rollDiameter({ rng, size }: DiameterParams): number {
+	return rng.uniform({ min: MIN_KM[size]!, max: MAX_KM[size]! })
+}
+
+function sizeWithin({ size, diameter }: WithinParams): number {
+	let largest = size
+	while (largest > 0 && MIN_KM[largest]! > diameter) largest--
+	return largest
+}
+
+function _diameter({ rng, size }: DiameterParams): number {
 	const share = rng.random() ** (size === SMALL_JOVIAN ? SMALL_JOVIAN_SKEW : 1)
 	return MIN_KM[size]! + (MAX_KM[size]! - MIN_KM[size]!) * share
+}
+
+function massOf({ density, diameter }: MassParams): number {
+	return density * (diameter / EARTH_KM) ** 3
+}
+
+function densityOf({ mass, diameter }: PlanetBulk): number {
+	return mass / (diameter / EARTH_KM) ** 3
 }
 
 function _rockyDensity({ rng, size, axis, luminosity, age }: DensityParams): number {
@@ -132,13 +151,40 @@ function _rockyDensity({ rng, size, axis, luminosity, age }: DensityParams): num
 	return DENSITY_BASE[material]! + DENSITY_STEP[material]! * (DICE.two(rng) - 2)
 }
 
+function rollDensity(params: DensityParams): number {
+	return params.size >= SMALL_JOVIAN ? params.rng.uniform({ min: 0.08, max: 0.35 }) : _rockyDensity(params)
+}
+
 function roll(params: PlanetParams): Planet {
 	const { rng, kind, size, axis, luminosity } = params
 	if (kind === BELT) return { type: BELT, diameter: 0, mass: 0 }
-	const rolled = params.type === ANY_TYPE ? _rollType({ ...params, zone: ORBIT.zone({ luminosity, axis }) }) : params.type
+	const rolled = params.type === ANY_TYPE ? rollType({ ...params, zone: ORBIT.zone({ luminosity, axis }) }) : params.type
 	const diameter = _diameter({ rng, size })
-	const density = kind === JOVIAN ? rng.uniform({ min: 0.08, max: 0.35 }) : _rockyDensity(params)
-	return { type: rolled, diameter, mass: density * (diameter / EARTH_KM) ** 3 }
+	return { type: rolled, diameter, mass: massOf({ density: rollDensity(params), diameter }) }
 }
 
-export const PLANET = { KINDS, BELT, DWARF, TERRESTRIAL, HELIAN, JOVIAN, TYPES, ANY_TYPE, MELTBALL, rollRockyKind, rollSize, roll }
+export const PLANET = {
+	KINDS,
+	BELT,
+	DWARF,
+	TERRESTRIAL,
+	HELIAN,
+	JOVIAN,
+	TYPES: CATALOG.TYPES,
+	ANY_TYPE,
+	MELTBALL,
+	EARTH_KM,
+	type,
+	mix,
+	pick,
+	kindOf,
+	sizeWithin,
+	rollRockyKind,
+	rollSize,
+	rollType,
+	rollDiameter,
+	rollDensity,
+	massOf,
+	densityOf,
+	roll,
+}

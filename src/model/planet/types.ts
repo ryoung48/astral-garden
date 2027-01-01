@@ -1,10 +1,23 @@
+import type { CATALOG } from "@/model/planet/catalog"
 import type { Rng } from "@/shared/random/types"
+
+export type PlanetType = (typeof CATALOG.TYPES)[number]
 
 export type Mix = { types: Uint8Array; weights: Float64Array }
 
 export type KindParams = { rng: Rng; zone: number }
 
 export type SizeParams = { rng: Rng; kind: number }
+
+export type PickParams = { rng: Rng; mix: Mix }
+
+export type DiameterParams = { rng: Rng; size: number }
+
+export type WithinParams = { size: number; diameter: number }
+
+export type MassParams = { density: number; diameter: number }
+
+export type PlanetBulk = { mass: number; diameter: number }
 
 export type TypeParams = KindParams & { kind: number; scorched: boolean }
 

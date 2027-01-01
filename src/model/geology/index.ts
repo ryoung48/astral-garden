@@ -1,0 +1,38 @@
+import type { HeatParams, MoltenParams, SettleParams } from "@/model/geology/types"
+import { ORBIT } from "@/model/orbit"
+import { PLANET } from "@/model/planet"
+
+const ROCKBALL = PLANET.type("rockball")
+const SNOWBALL = PLANET.type("snowball")
+const HEBEAN = PLANET.type("hebean")
+const GEO_TIDAL = PLANET.type("geo-tidal")
+const GEO_CYCLIC = PLANET.type("geo-cyclic")
+const MOLTEN = Int8Array.of(-1, PLANET.type("proto-dwarf"), PLANET.type("proto-terrestrial"), PLANET.type("proto-helian"))
+const MELTING_HEAT = 1000
+const KNEADING_HEAT = 5
+const ACTIVE_HEAT = 20
+const DEAD_HEAT = 1
+const MILLION_YEARS = 1000
+
+function heat({ size, age, density, moonSizes, isMoon }: HeatParams): number {
+	const stress = size - age + (isMoon ? 1 : 0) + (density > 1 ? 2 : density < 0.5 ? -1 : 0) + moonSizes
+	return stress < 1 ? 0 : Math.floor(stress) ** 2
+}
+
+function settle({ rng, type, kind, zone, tidal, heat: internal }: SettleParams): number {
+	const total = internal + tidal
+	if (kind === PLANET.DWARF && total > MELTING_HEAT) return PLANET.MELTBALL
+	const quiet = type === ROCKBALL || type === GEO_CYCLIC
+	const restless = type === HEBEAN || type === GEO_TIDAL
+	if (quiet && tidal > KNEADING_HEAT) return rng.random() < 1 / 3 ? GEO_TIDAL : HEBEAN
+	if (type === ROCKBALL && total > ACTIVE_HEAT) return GEO_CYCLIC
+	if ((restless || type === GEO_CYCLIC) && total < DEAD_HEAT) return zone === ORBIT.OUTER && rng.random() >= 0.5 ? SNOWBALL : ROCKBALL
+	return restless && tidal < DEAD_HEAT ? GEO_CYCLIC : type
+}
+
+function molten({ type, kind, size, age }: MoltenParams): number {
+	const cooled = size < 2 || age * MILLION_YEARS >= (size - 2) ** 2 + 2
+	return cooled || type === PLANET.MELTBALL || kind === PLANET.JOVIAN ? type : MOLTEN[kind]!
+}
+
+export const GEOLOGY = { heat, settle, molten }

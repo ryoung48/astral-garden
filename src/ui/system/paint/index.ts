@@ -84,10 +84,9 @@ function _disks({ system, layout, seed }: BeltsParams): Map<number, Disk> {
 	const disks = new Map<number, Disk>()
 	for (let star = 0; star < system.stars.count; star++) {
 		if (!STAR.isProtostar({ stars: system.stars, star })) continue
-		const planets = ENTITIES.childrenOf({ system, entity: star }).filter(
-			(entity) => !ENTITIES.isStar({ system, entity }) && !ENTITIES.isBelt({ system, entity }),
-		)
-		const radius = DISK.margin * Math.max(DISK.least, ...planets.map((entity) => layout.orbit[entity]! + layout.radius[entity]! * layout.span[entity]!))
+		const around = ENTITIES.childrenOf({ system, entity: star }).filter((entity) => !ENTITIES.isStar({ system, entity }))
+		const planets = around.filter((entity) => !ENTITIES.isBelt({ system, entity }))
+		const radius = DISK.margin * Math.max(DISK.least, ...around.map((entity) => layout.orbit[entity]! + layout.radius[entity]! * layout.span[entity]!))
 		const lanes = planets.map((entity) => ({ at: layout.orbit[entity]! / radius, half: (1.5 * layout.radius[entity]!) / radius }))
 		disks.set(star, { radius, sprite: DUST_DISKS.sprite({ lanes, random: _random({ seed: `${seed}:disk`, entity: star }) }) })
 	}

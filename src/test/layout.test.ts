@@ -7,6 +7,7 @@ import { SYSTEM_STATS } from "@/model/system/stats"
 import { LAYOUT } from "@/ui/system/layout"
 import { TAGS } from "@/ui/system/tags"
 
+const SLOW_MS = 15_000
 const seed = "starreach"
 const systems = Array.from({ length: 1000 }, (_, system) => SYSTEM.generate({ seed, system }))
 
@@ -38,7 +39,7 @@ test("no planet or moon sits on a belt", () => {
 	expect(crossing).toBe(0)
 })
 
-test("every body has its own name and readable stats", () => {
+test("every body has its own name and a place in the list", () => {
 	let broken = 0
 	for (const system of systems) {
 		const entities = Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity }))
@@ -46,14 +47,26 @@ test("every body has its own name and readable stats", () => {
 		if (new Set(names).size !== entities.length) broken++
 		if (!names.every((name) => /^(Star( [A-Z])?|([A-Z]{0,2}[b-z]( [IVXL]+| L[45](-\d)?)?)|([A-Z]{1,2} )?Belt \d+)$/.test(name))) broken++
 		if (ENTITIES.listed({ system, entity: 0 }).length !== entities.length) broken++
-		const stats = [...SYSTEM_STATS.overview(system), ...entities.flatMap(SYSTEM_STATS.entity)]
-		for (const stat of stats) {
-			if (new Set(stat.inputs.map(({ label }) => label)).size !== stat.inputs.length) broken++
-			if (stat.inputs.length === 0 || /NaN|undefined|Infinity/.test(JSON.stringify(stat))) broken++
-		}
 	}
 	expect(broken).toBe(0)
 })
+
+test(
+	"every stat is readable and has distinct inputs",
+	() => {
+		let broken = 0
+		for (const system of systems) {
+			const entities = Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity }))
+			const stats = [...SYSTEM_STATS.overview(system), ...entities.flatMap(SYSTEM_STATS.entity)]
+			for (const stat of stats) {
+				if (new Set(stat.inputs.map(({ label }) => label)).size !== stat.inputs.length) broken++
+				if (stat.inputs.length === 0 || /NaN|undefined|Infinity/.test(JSON.stringify(stat))) broken++
+			}
+		}
+		expect(broken).toBe(0)
+	},
+	SLOW_MS,
+)
 
 test("arid, oceanic and tectonic worlds freeze only where even the hottest season is below freezing", () => {
 	let frozen = 0

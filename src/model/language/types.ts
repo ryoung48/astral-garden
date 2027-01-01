@@ -30,6 +30,8 @@ export type ReadableParams = { word: string; longest: number }
 
 export type RealmParams = { language: Language; taken: Set<string> }
 
+export type LocalParams = { language: Language; seed: string; count: number; avoid: string }
+
 export type WordParams = { language: Language; index: number }
 
 export type LeadParams = { language: Language; endings: string[]; body: string }

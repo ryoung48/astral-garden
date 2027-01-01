@@ -5,6 +5,7 @@ import type {
 	HarmonyParams,
 	Language,
 	LeadParams,
+	LocalParams,
 	OwnParams,
 	PickParams,
 	ReadableParams,
@@ -145,4 +146,15 @@ function word({ language, index }: WordParams): string {
 	return language.words[index]!
 }
 
-export const LANGUAGE = { create, realm, word }
+function local({ language, seed, count, avoid }: LocalParams): string[] {
+	const own = { ...language, rng: RANDOM.create(RANDOM.seedToNumber(seed)) }
+	const taken = new Set<string>()
+	const words: string[] = []
+	while (words.length < count) {
+		const coined = _coin({ language: own, endings: own.endings, taken, lead: true })
+		if (coined !== avoid) words.push(coined)
+	}
+	return words
+}
+
+export const LANGUAGE = { create, realm, word, local }

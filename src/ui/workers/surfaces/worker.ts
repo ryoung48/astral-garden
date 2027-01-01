@@ -76,7 +76,7 @@ async function _shore(program: Program, uniforms: Record<string, Uniform>): Prom
 	return shore
 }
 
-async function _draw({ pixels, kind, seed, dials, colors, relief, air, light, ...turn }: SurfaceParams): Promise<ImageBitmap> {
+async function _draw({ pixels, kind, seed, dials, colors, relief, air, cloud, light, ...turn }: SurfaceParams): Promise<ImageBitmap> {
 	gpu ??= GPU.create()
 	const star = _unit([Math.cos(light) * starLight.across, Math.sin(light) * starLight.across, starLight.toward])
 	const cloudy = dials.cover! > 0
@@ -114,6 +114,7 @@ async function _draw({ pixels, kind, seed, dials, colors, relief, air, light, ..
 			uWaterShine: Number(kind === "living"),
 			uLava: Number(kind === "molten" || kind === "banded" || kind === "veil"),
 			uAir: _rgb([air?.color ?? "#000000"]),
+			uCloud: _rgb([cloud]),
 			uDepth: air?.depth ?? 0,
 			uStar: Float32Array.from(star),
 			uFill: starLight.fill,

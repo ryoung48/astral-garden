@@ -2,8 +2,47 @@ const GLOW = ["#5a1206", "#d63a0a", "#ff8a1e", "#fff0b0"]
 const SEAS = { water: ["#3f8fa0", "#1f5f86", "#103a63", "#081f3f"], teal: ["#7fb0ae", "#4b8896", "#2d5f74", "#17394c"] }
 const FROZEN = { snow: ["#a9bccb", "#dbe6ec", "#f6fafb"], ice: ["#3f6f8e", "#8fb4c9", "#dcebf2"], tholin: ["#c9a58c"] }
 const EARTH = ["#2f4d22", "#5d6b33", "#a88a55", "#c9a871", "#6f6a50", "#8d8272"]
-const BARE = { clouds: 0, air: null, locked: false }
+const BARE = { clouds: 0, air: null }
 const AIRLESS = { cover: [0, 0] }
+
+export const LIQUID_TOKENS = {
+	ammonia: {
+		color: "#7d8fb0",
+		air: "#d9d2bd",
+		cloud: "#e6ddc8",
+		ramp: ["#5c5648", "#7f735c", "#a08f72", "#bfae90", "#8c8678", "#6e655c"],
+		water: ["#a9b4cc", "#7888b0", "#50608e", "#303c66"],
+		snow: ["#b4b0b8", "#dcd8da", "#f7f4f0"],
+		ice: ["#6a7498", "#aab2c8", "#e6e6ec"],
+	},
+	methane: {
+		color: "#6b4426",
+		air: "#dc9a4e",
+		cloud: "#e2b37c",
+		ramp: ["#4a3524", "#6e4e30", "#946a40", "#b88a58", "#8a7460", "#5e4a3c"],
+		water: ["#8a5c32", "#5c3a20", "#3a2415", "#20140c"],
+		snow: ["#b89c86", "#dcc4ae", "#f4e6d6"],
+		ice: ["#7c5a44", "#b8937a", "#e8d2be"],
+	},
+	sulfur: {
+		color: "#a8903a",
+		air: "#dcc872",
+		cloud: "#e8dca4",
+		ramp: ["#5a4a24", "#84702e", "#aa9444", "#ccb868", "#8c8464", "#665a40"],
+		water: ["#c2aa4c", "#98802e", "#6a561c", "#443610"],
+		snow: ["#bcb48c", "#e0d8ae", "#f8f4da"],
+		ice: ["#8c8450", "#c0b684", "#ece6c4"],
+	},
+	chlorine: {
+		color: "#84a04a",
+		air: "#bcd07a",
+		cloud: "#dce4b4",
+		ramp: ["#4c5230", "#70763e", "#949a58", "#b6ba7c", "#848868", "#5e6044"],
+		water: ["#a4bc62", "#74943e", "#4c6a26", "#2e4416"],
+		snow: ["#aebc98", "#d4deba", "#f2f6e0"],
+		ice: ["#748c54", "#aabe8a", "#e0eac8"],
+	},
+}
 
 export const PLANET_TOKENS = {
 	"asteroid belt": { kind: "rocky", relief: 0, ...BARE, dials: {}, colors: {}, looks: [{ color: "#8a7d70", ramp: [] }] },
@@ -39,7 +78,6 @@ export const PLANET_TOKENS = {
 		relief: 0.08,
 		clouds: 0,
 		air: { color: "#ff6a2a", depth: 0.5 },
-		locked: false,
 		dials: { ...AIRLESS, pits: [0, 0], wear: [1, 1], scale: [2.6, 3.8], heat: [0.6, 0.85], lakes: [0.8, 1] },
 		colors: { glow: GLOW },
 		looks: [
@@ -52,7 +90,6 @@ export const PLANET_TOKENS = {
 		relief: 0.1,
 		clouds: 0,
 		air: { color: "#c9a070", depth: 0.35 },
-		locked: false,
 		dials: { ...AIRLESS, pits: [0.1, 0.25], wear: [0.7, 0.9], scale: [2, 3], heat: [0.3, 0.45], lakes: [0.9, 1] },
 		colors: { glow: GLOW },
 		looks: [
@@ -66,16 +103,12 @@ export const PLANET_TOKENS = {
 		relief: 0.1,
 		clouds: 0.75,
 		air: { color: "#a9c4d6", depth: 0.6 },
-		locked: false,
 		dials: {
 			cover: [0.35, 0.5],
 			scale: [1.2, 1.8],
-			sea: [0.4, 0.65],
 			bare: [0.42, 0.55],
 			gather: [0, 0.3],
 			dry: [0.45, 0.7],
-			frost: [0.72, 0.85],
-			cold: [0, 0],
 		},
 		colors: { ...FROZEN, stain: ["#000000"] },
 		looks: [
@@ -99,8 +132,7 @@ export const PLANET_TOKENS = {
 		relief: 0.12,
 		clouds: 0.5,
 		air: { color: "#e0b98a", depth: 0.6 },
-		locked: false,
-		dials: { cover: [0.16, 0.34], scale: [1, 1.6], sea: [0.005, 0.07], bare: [0.18, 0.34], gather: [0, 0.5], dry: [0.75, 1] },
+		dials: { cover: [0.16, 0.34], scale: [1, 1.6], bare: [0.18, 0.34], gather: [0, 0.5], dry: [0.75, 1] },
 		colors: { ...FROZEN, water: SEAS.water, stain: ["#000000"] },
 		looks: [
 			{ color: "#c0935c", ramp: ["#7a5a38", "#a97a48", "#c99a5f", "#dcb67c", "#b08d68", "#7d5638"] },
@@ -114,8 +146,7 @@ export const PLANET_TOKENS = {
 		relief: 0.11,
 		clouds: 0.95,
 		air: { color: "#7db4ff", depth: 0.9 },
-		locked: false,
-		dials: { cover: [0.42, 0.6], scale: [1.8, 2.6], sea: [0.955, 0.985], bare: [0.42, 0.55], gather: [0, 0.1], dry: [0.3, 0.55] },
+		dials: { cover: [0.42, 0.6], scale: [1.8, 2.6], bare: [0.42, 0.55], gather: [0, 0.1], dry: [0.3, 0.55] },
 		colors: { ...FROZEN, ramp: EARTH, stain: ["#000000"] },
 		looks: [
 			{ color: "#1f5f86", water: SEAS.water },
@@ -129,8 +160,7 @@ export const PLANET_TOKENS = {
 		relief: 0.11,
 		clouds: 0.92,
 		air: { color: "#7db4ff", depth: 0.9 },
-		locked: false,
-		dials: { cover: [0.38, 0.55], scale: [0.9, 1.5], sea: [0.45, 0.78], bare: [0.42, 0.55], gather: [0, 0.6], dry: [0.3, 0.6] },
+		dials: { cover: [0.38, 0.55], scale: [0.9, 1.5], bare: [0.42, 0.55], gather: [0, 0.6], dry: [0.3, 0.6] },
 		colors: { ...FROZEN, water: SEAS.water, stain: ["#000000"] },
 		looks: [
 			{ color: "#3d6e78", ramp: EARTH },
@@ -144,7 +174,6 @@ export const PLANET_TOKENS = {
 		relief: 0.015,
 		clouds: 0,
 		air: { color: "#f2dca8", depth: 1 },
-		locked: false,
 		dials: { ...AIRLESS, scale: [1.3, 2], stretch: [2, 3.2], fold: [0.6, 1] },
 		colors: { stain: ["#000000"], glow: GLOW },
 		looks: [
@@ -185,7 +214,6 @@ export const PLANET_TOKENS = {
 		relief: 0.012,
 		clouds: 0,
 		air: { color: "#a8e0ea", depth: 1.1 },
-		locked: false,
 		dials: { ...AIRLESS, scale: [1, 1.7], stretch: [3.5, 6], fold: [0.35, 0.8] },
 		colors: { stain: ["#000000"], glow: GLOW },
 		looks: [
@@ -200,8 +228,7 @@ export const PLANET_TOKENS = {
 		relief: 0.03,
 		clouds: 1,
 		air: { color: "#8cc0ff", depth: 1.2 },
-		locked: false,
-		dials: { cover: [0.45, 0.7], scale: [0.8, 1.2], sea: [1, 1], bare: [0.42, 0.55], gather: [0, 0], dry: [0.5, 0.5], frost: [0.9, 1.3], cold: [0, 0] },
+		dials: { cover: [0.45, 0.7], scale: [0.8, 1.2], bare: [0.42, 0.55], gather: [0, 0], dry: [0.5, 0.5] },
 		colors: { ...FROZEN, ramp: EARTH, stain: ["#000000"] },
 		looks: [
 			{ color: "#17567f", water: ["#1d6a93", "#17567f", "#0f3f69", "#092a4d"] },
@@ -214,7 +241,6 @@ export const PLANET_TOKENS = {
 		relief: 0.04,
 		clouds: 0,
 		air: { color: "#c9a8b8", depth: 0.8 },
-		locked: false,
 		dials: { ...AIRLESS, scale: [1.5, 2.2], stretch: [1.4, 2.4], fold: [0.8, 1.3] },
 		colors: { stain: ["#000000"], glow: GLOW },
 		looks: [
@@ -227,7 +253,6 @@ export const PLANET_TOKENS = {
 		relief: 0.03,
 		clouds: 0,
 		air: { color: "#e8dcc8", depth: 0.35 },
-		locked: false,
 		dials: { ...AIRLESS, bands: [4, 9], churn: [0.5, 1.4], storms: [0, 0.9] },
 		colors: { glow: GLOW },
 		looks: [],
@@ -316,16 +341,12 @@ export const PLANET_TOKENS = {
 		relief: 0.12,
 		clouds: 0.7,
 		air: { color: "#d8c9a0", depth: 0.7 },
-		locked: false,
 		dials: {
 			cover: [0.3, 0.48],
 			scale: [1.1, 1.8],
-			sea: [0.1, 0.3],
 			bare: [0.42, 0.55],
 			gather: [0, 0.3],
 			dry: [0.5, 0.75],
-			frost: [0.84, 0.95],
-			cold: [0, 0],
 		},
 		colors: { ...FROZEN, water: ["#8fa58a", "#5b8a83", "#37656b", "#1f444f"], stain: ["#000000"] },
 		looks: [
@@ -338,16 +359,12 @@ export const PLANET_TOKENS = {
 		relief: 0.11,
 		clouds: 0.8,
 		air: { color: "#a8d0f0", depth: 0.8 },
-		locked: true,
 		dials: {
 			cover: [0.36, 0.5],
 			scale: [1, 1.5],
-			sea: [0.4, 0.65],
 			bare: [0.42, 0.55],
 			gather: [0, 0.3],
 			dry: [0.25, 0.45],
-			frost: [0.52, 0.66],
-			cold: [0, 0],
 		},
 		colors: { ...FROZEN, water: ["#4fa0a8", "#2b7494", "#174d76", "#0c2f54"], stain: ["#000000"] },
 		looks: [
@@ -360,7 +377,6 @@ export const PLANET_TOKENS = {
 		relief: 0.1,
 		clouds: 0,
 		air: { color: "#ff8a4a", depth: 0.3 },
-		locked: true,
 		dials: { ...AIRLESS, pits: [0.15, 0.28], wear: [0.55, 0.8], scale: [2.2, 3.2], heat: [0.75, 0.95], lakes: [0.6, 1] },
 		colors: { glow: GLOW },
 		looks: [
@@ -373,7 +389,6 @@ export const PLANET_TOKENS = {
 		relief: 0.08,
 		clouds: 0,
 		air: { color: "#ff7a30", depth: 0.5 },
-		locked: false,
 		dials: { ...AIRLESS, pits: [0, 0.08], wear: [0.9, 1], scale: [3.4, 4.6], heat: [0.75, 0.95], lakes: [0.9, 1] },
 		colors: { glow: GLOW },
 		looks: [{ color: "#c4581c", ramp: ["#2a120a", "#4e2210", "#743418"] }],
@@ -383,7 +398,6 @@ export const PLANET_TOKENS = {
 		relief: 0.08,
 		clouds: 0,
 		air: { color: "#ff8a3a", depth: 0.8 },
-		locked: false,
 		dials: { ...AIRLESS, pits: [0, 0], wear: [1, 1], scale: [2.6, 3.6], heat: [0.75, 0.95], lakes: [0.9, 1] },
 		colors: { glow: GLOW },
 		looks: [{ color: "#cc6420", ramp: ["#2c140a", "#522610", "#7a3a1a"] }],
@@ -393,7 +407,6 @@ export const PLANET_TOKENS = {
 		relief: 0.05,
 		clouds: 0.35,
 		air: { color: "#ffb070", depth: 1.2 },
-		locked: false,
 		dials: { cover: [0.3, 0.45], pits: [0, 0], wear: [1, 1], scale: [1.8, 2.6], heat: [0.8, 1], lakes: [0.9, 1] },
 		colors: { glow: GLOW },
 		looks: [{ color: "#d98440", ramp: ["#3a1a0c", "#663014", "#944a20"] }],

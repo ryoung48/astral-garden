@@ -11,7 +11,6 @@ export type Style = {
 	relief: number
 	clouds: number
 	air: SurfaceParams["air"]
-	locked: boolean
 	dials: Record<string, number[]>
 	colors: Colors
 	looks: Look[]
@@ -19,7 +18,7 @@ export type Style = {
 	frozen?: { color: string }
 }
 
-export type Climate = { frost: number; cold: number; breath: number }
+export type Liquid = { color: string; air: string; cloud: string; ramp: string[]; water: string[]; snow: string[]; ice: string[] }
 
 export type Surfaces = ReadonlyMap<number, ImageBitmap>
 

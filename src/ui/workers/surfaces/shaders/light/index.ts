@@ -7,6 +7,7 @@ uniform float uRelief;
 uniform float uWaterShine;
 uniform float uLava;
 uniform vec3 uAir;
+uniform vec3 uCloud;
 uniform float uDepth;
 uniform vec3 uStar;
 uniform float uFill;
@@ -64,7 +65,7 @@ void main() {
 	vec3 base = linear(ground.rgb);
 	vec3 color = base * (uFill + uPower * direct * shade) * (1.0 - 0.6 * glow) + shine + base * glow * 1.25;
 	float puff = clamp(0.9 + 0.5 * (cover - ahead), 0.6, 1.05);
-	color = mix(color, vec3(0.86 * puff * (uFill + uPower * day)), cover);
+	color = mix(color, linear(uCloud) * puff * (uFill + uPower * day), cover);
 	color = mix(color, sky * (uFill + 1.15 * sqrt(day)), veil);
 	color = pow(clamp(color, 0.0, 1.0), vec3(1.0 / 2.2));
 	float alpha = edge + halo.a * (1.0 - edge);

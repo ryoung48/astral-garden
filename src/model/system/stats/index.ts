@@ -90,7 +90,7 @@ function _star(ref: DesignationParams): Stat[] {
 		},
 		{
 			label: "Age",
-			value: UNITS.billionYears(stars.age[star]!),
+			value: UNITS.age(stars.age[star]!),
 			inputs: [{ label: "Mass", value: UNITS.suns(mass) }, ...typed],
 		},
 	]
@@ -150,8 +150,8 @@ function _belt(ref: EntityRef): Stat[] {
 						label: "Largest bodies",
 						value: "Hundreds of planet seeds",
 						inputs: [
-							{ label: "System age", value: UNITS.billionYears(sun.age) },
-							{ label: "Planets form after", value: UNITS.billionYears(YOUTH.FORMING_AGE) },
+							{ label: "System age", value: UNITS.age(sun.age) },
+							{ label: "Planets form after", value: UNITS.age(YOUTH.FORMING_AGE) },
 							{ label: "Largest about", value: UNITS.km(PLANET.LARGEST_SEED_KM) },
 						],
 					},

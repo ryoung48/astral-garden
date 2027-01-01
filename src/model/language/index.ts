@@ -3,14 +3,18 @@ import type { CoinParams, CreateParams, Language, OwnParams, PickParams, Readabl
 import { RANDOM } from "@/shared/random"
 import { TEXT } from "@/shared/text"
 
-const ONSETS = 6
+const ONSETS = Uint8Array.of(12, 6, 6)
 const VOWELS = 3
 const MIDDLES = 5
-const ENDINGS = 3
-const LONG_SHARE = 0.25
+const ENDINGS = Uint8Array.of(5, 3, 3)
+const SYLLABLES = Uint8Array.of(0, 1, 1)
+const EXTRA_SYLLABLE = Float64Array.of(0.3, 0.25, 0.6)
+const STOPPED = 0.5
+const HYPHEN = "-"
+const HYPHENATED_FROM = 3
 const PATIENCE = 200
-const SHORTEST = 4
-const LONGEST = 10
+const SHORTEST = 3
+const LONGEST = Uint8Array.of(7, 10, 13)
 const MUDDLED = /(.)\1\1|[aeiouäöüø]{4}/
 const RUDE = /fuck|shit|cunt|nig+[aeiu]|fag|rape|slut|cock|dick|piss|anus|anal|nazi|cum|sex|kike|coon|porn|puta|wank|twat|homo|gook|whore|bitch|phall/
 
@@ -18,12 +22,15 @@ function _pick({ rng, from, most }: PickParams): Int32Array {
 	return rng.shuffle(Int32Array.from(from.keys())).slice(0, most)
 }
 
-function _stem({ rng, family, onsets, vowels, middles }: Language): string {
+function _stem({ rng, family, onsets, vowels, middles, stop }: Language): string {
 	const sounds = LANGUAGE_FAMILIES.FAMILIES[family]!
 	const syllable = () => sounds.vowels[rng.choice(vowels)]! + sounds.middles[rng.choice(middles)]!
-	let stem = sounds.onsets[rng.choice(onsets)]! + syllable()
-	while (rng.random() < LONG_SHARE) stem += syllable()
-	return stem
+	let stem = sounds.onsets[rng.choice(onsets)]!
+	for (let count = 0; count < SYLLABLES[sounds.length]!; count++) stem += syllable()
+	while (rng.random() < EXTRA_SYLLABLE[sounds.length]!) stem += syllable()
+	const mark = sounds.stops[stop]!
+	if (rng.random() >= STOPPED || (mark === HYPHEN && stem.length < HYPHENATED_FROM)) return stem
+	return stem + mark
 }
 
 function _isReadable({ word, longest }: ReadableParams): boolean {
@@ -35,9 +42,10 @@ function _isOwn({ language: { peers, share }, word }: OwnParams): boolean {
 }
 
 function _coin({ language, endings, taken }: CoinParams): string {
+	const { length } = LANGUAGE_FAMILIES.FAMILIES[language.family]!
 	for (let attempt = 0; ; attempt++) {
 		const word = _stem(language) + endings[language.rng.choice(language.endings) % endings.length]!
-		if (taken.has(word) || !_isReadable({ word, longest: LONGEST + Math.floor(attempt / PATIENCE) }) || !_isOwn({ language, word })) continue
+		if (taken.has(word) || !_isReadable({ word, longest: LONGEST[length]! + Math.floor(attempt / PATIENCE) }) || !_isOwn({ language, word })) continue
 		taken.add(word)
 		return TEXT.capitalize(word)
 	}
@@ -51,10 +59,11 @@ function create({ seed, nation, family, peers, share }: CreateParams): Language 
 		family,
 		peers,
 		share,
-		onsets: _pick({ rng, from: sounds.onsets, most: ONSETS }),
+		onsets: _pick({ rng, from: sounds.onsets, most: ONSETS[sounds.length]! }),
 		vowels: _pick({ rng, from: sounds.vowels, most: VOWELS }),
 		middles: _pick({ rng, from: sounds.middles, most: MIDDLES }),
-		endings: _pick({ rng, from: sounds.endings, most: ENDINGS }),
+		endings: _pick({ rng, from: sounds.endings, most: ENDINGS[sounds.length]! }),
+		stop: rng.randint({ min: 0, max: sounds.stops.length - 1 }),
 		words: [],
 		taken: new Set(),
 	}

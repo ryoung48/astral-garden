@@ -9,6 +9,7 @@ export type Language = {
 	vowels: Int32Array
 	middles: Int32Array
 	endings: Int32Array
+	stop: number
 	words: string[]
 	taken: Set<string>
 }

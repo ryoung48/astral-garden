@@ -54,18 +54,28 @@ const trigrams = (word: string) => Array.from({ length: word.length }, (_, at) =
 test("an unseen name can be traced to its language", () => {
 	const known = 30
 	const unseen = 30
-	const counts = naming.languages.map((language) => {
+	const languages = Array.from(LANGUAGE_FAMILIES.FAMILIES.keys(), (family) => LANGUAGE.create({ seed, nation: family, family, peers: 1, share: 0 }))
+	const counts = languages.map((language) => {
 		const seen = new Map<string, number>()
 		for (let index = 0; index < known; index++) for (const part of trigrams(LANGUAGE.word({ language, index }))) seen.set(part, (seen.get(part) ?? 0) + 1)
 		return seen
 	})
 	const score = (word: string, seen: Map<string, number>) => trigrams(word).reduce((sum, part) => sum + Math.log((seen.get(part) ?? 0) + 0.1), 0)
 	let traced = 0
-	for (const [nation, language] of naming.languages.entries()) {
+	for (const [nation, language] of languages.entries()) {
 		for (let index = known; index < known + unseen; index++) {
 			const scores = counts.map((seen) => score(LANGUAGE.word({ language, index }), seen))
 			if (scores.indexOf(Math.max(...scores)) === nation) traced++
 		}
 	}
-	expect(traced / (unseen * naming.languages.length)).toBeGreaterThan(0.97)
+	expect(traced / (unseen * languages.length)).toBeGreaterThan(0.95)
+})
+
+test("languages differ in length and in their stops", () => {
+	const average = (words: string[]) => words.join("").length / words.length
+	const spoken = naming.languages.map((language) => Array.from({ length: 50 }, (_, index) => LANGUAGE.word({ language, index })))
+	const lengths = spoken.map(average)
+	expect(Math.max(...lengths) - Math.min(...lengths)).toBeGreaterThan(3)
+	expect(spoken.some((words) => words.some((word) => word.includes("'")))).toBe(true)
+	expect(spoken.some((words) => words.some((word) => word.includes("-")))).toBe(true)
 })

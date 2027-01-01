@@ -1,5 +1,9 @@
-export type Family = { onsets: string[]; vowels: string[]; middles: string[]; endings: string[]; realms: string[] }
+export type LengthId = "short" | "medium" | "long"
 
-export type FamilySource = Record<keyof Family, string>
+type Sounds<Listed> = { onsets: Listed; vowels: Listed; middles: Listed; endings: Listed; realms: Listed; stops: Listed }
+
+export type Family = Sounds<string[]> & { length: number }
+
+export type FamilySource = Sounds<string> & { length: LengthId }
 
 export type AssignParams = { positions: Float32Array; homes: Int32Array; seed: string }

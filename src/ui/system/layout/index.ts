@@ -2,21 +2,27 @@ import { PLANET } from "@/model/planet"
 import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
 import { TOKENS } from "@/ui/components/tokens"
-import type { ArrangeParams, FinishParams, Layout, LayoutParams, LightParams } from "@/ui/system/layout/types"
+import type { ArrangeParams, FinishParams, Layout, LayoutParams, LightParams, ShownParams } from "@/ui/system/layout/types"
 
 const STYLE = TOKENS.system
+const EARTHS_PER_SUN = 109.2
 const GOLDEN_DEGREES = 137.508
 const CLEAR_DEGREES = 30
 const RADIANS = Math.PI / 180
 
 function _radius(ref: EntityRef): number {
-	const { stars } = ref.system
 	if (ENTITIES.isBelt(ref)) return STYLE.beltWidth / 2
-	if (!ENTITIES.isStar(ref)) {
-		return Math.max(STYLE.planetMinRadius, STYLE.planetRadius * (ENTITIES.worldOf(ref).diameter / PLANET.EARTH_KM) ** STYLE.planetGrowth)
-	}
-	const { min, max } = STYLE.starScale
-	return STYLE.starRadius * Math.min(max, Math.max(min, stars.diameter[ref.entity]! ** STYLE.starGrowth))
+	const { earthRadius, sizeGrowth, giantGrowth, leastRadius, mostRadius } = STYLE
+	if (!ENTITIES.isStar(ref)) return Math.max(leastRadius.body, earthRadius * (ENTITIES.worldOf(ref).diameter / PLANET.EARTH_KM) ** sizeGrowth)
+	const suns = ref.system.stars.diameter[ref.entity]!
+	const sun = earthRadius * EARTHS_PER_SUN ** sizeGrowth
+	return Math.min(mostRadius, Math.max(leastRadius.star, sun * suns ** (suns > 1 ? giantGrowth : sizeGrowth)))
+}
+
+function shownRadius({ system, layout, entity, unit }: ShownParams): number {
+	const ref = { system, entity }
+	const least = ENTITIES.isStar(ref) ? STYLE.leastPx.star : ENTITIES.isMoon(ref) ? STYLE.leastPx.moon : STYLE.leastPx.planet
+	return Math.max(layout.radius[entity]!, least * unit)
 }
 
 function _bearing({ preferred, taken }: { preferred: number; taken: number[] }): number {
@@ -151,4 +157,4 @@ function lightAngle({ system, layout, entity }: LightParams): number {
 	return Math.atan2(layout.y[star]! - layout.y[entity]!, layout.x[star]! - layout.x[entity]!)
 }
 
-export const LAYOUT = { build, lightAngle }
+export const LAYOUT = { build, lightAngle, shownRadius }

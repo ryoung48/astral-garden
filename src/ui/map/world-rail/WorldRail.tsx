@@ -32,7 +32,7 @@ const NationRow: React.FC<{ naming: Naming; snapshot: Snapshot; nation: number; 
 	return (
 		<Tooltip stat={stat} side="beside">
 			<Row layout="nation" onClick={() => onLocate(nation)}>
-				<Swatch color={color} shape="area" />
+				<Swatch color={color} shape="square" />
 				<span>{stat.label}</span>
 				{progress === null ? <small>Hemmed in</small> : <Meter share={progress.share} color={color} />}
 				<strong>{stat.value}</strong>
@@ -67,7 +67,7 @@ export const WorldRail: React.FC<WorldRailProps> = ({ naming, snapshot, onLocate
 						const name = NAMING.system({ naming, snapshot, system })
 						return (
 							<Row layout="claim" title={`Open ${name}`} onClick={() => onOpen(system)}>
-								<Swatch color={NATION_COLOR.css(nation)} shape="area" />
+								<Swatch color={NATION_COLOR.css(nation)} shape="square" />
 								<span>{NAMING.nation({ naming, nation })}</span>
 								<small>{name}</small>
 							</Row>

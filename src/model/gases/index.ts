@@ -82,12 +82,12 @@ const SEA_GAS = new Map<number, number>([
 	[MAKEUP.METHANE, METHANE],
 ])
 
-function escapeSpeed({ mass, diameter }: Pick<GasParams, "mass" | "diameter">): number {
+function _escapeSpeed({ mass, diameter }: Pick<GasParams, "mass" | "diameter">): number {
 	return EARTH_ESCAPE * Math.sqrt(mass / (diameter / PLANET.EARTH_KM))
 }
 
 function _held({ gas, warmth, ...world }: HoldParams): number {
-	const ratio = escapeSpeed(world) / (THERMAL_SPEED * Math.sqrt((UPPER_AIR * warmth) / MOLAR[gas]!))
+	const ratio = _escapeSpeed(world) / (THERMAL_SPEED * Math.sqrt((UPPER_AIR * warmth) / MOLAR[gas]!))
 	return 1 / (1 + Math.exp((HOLDING_RATIO - ratio) * HOLDING_SHARPNESS))
 }
 
@@ -250,4 +250,4 @@ function ranked(shares: Float64Array): number[] {
 		.sort((a, b) => shares[b]! - shares[a]!)
 }
 
-export const GASES = { NAMES, FORMULAS, OXYGEN, escapeSpeed, mix, ranked, dangers, hazardsIn }
+export const GASES = { NAMES, FORMULAS, OXYGEN, mix, ranked, dangers, hazardsIn }

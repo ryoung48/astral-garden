@@ -123,7 +123,7 @@ function _star(ref: DesignationParams): Stat[] {
 	]
 }
 
-function _zone({ luminosity, axis }: { luminosity: number; axis: number }): Required<StatInput> {
+function _zone({ luminosity, axis }: { luminosity: number; axis: number }): Required<Omit<StatInput, "note">> {
 	const zone = ORBIT.zone({ luminosity, axis })
 	return { label: "Zone", value: TEXT.capitalize(ORBIT.ZONES[zone]!), tint: { scale: "zone", at: zone } }
 }

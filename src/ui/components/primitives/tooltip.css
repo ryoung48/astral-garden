@@ -39,5 +39,6 @@
 
 .tooltip dd.tooltip-note {
 	flex-basis: 100%;
+	padding-top: var(--space-2);
 	text-align: left;
 }

@@ -1,25 +1,27 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ENTITIES } from "@/model/system/entities"
 import { SURFACES } from "@/ui/art/surfaces"
 import type { Surfaces } from "@/ui/art/surfaces/types"
 import { LAYOUT } from "@/ui/system/layout"
-import type { FinishParams } from "@/ui/system/layout/types"
+import type { SurfacesParams } from "@/ui/system/types"
 import { SURFACES_WORKER } from "@/ui/workers/surfaces"
 
 const NONE: Surfaces = new Map()
 
-export function useSurfaces({ system, layout }: FinishParams): Surfaces {
+export function useSurfaces({ system, layout, selected }: SurfacesParams): Surfaces {
+	const wanted = useRef(selected)
+	wanted.current = selected
 	const [surfaces, setSurfaces] = useState(NONE)
 
 	useEffect(() => {
 		const drawn = new Map<number, ImageBitmap>()
 		let open = true
-		const worlds = Array.from({ length: layout.count }, (_, entity) => entity)
+		const waiting = Array.from({ length: layout.count }, (_, entity) => entity)
 			.filter((entity) => !ENTITIES.isStar({ system, entity }) && !ENTITIES.isBelt({ system, entity }))
 			.sort((a, b) => layout.radius[b]! - layout.radius[a]!)
 		const draw = async () => {
-			for (const entity of worlds) {
-				if (!open) return
+			while (open && waiting.length > 0) {
+				const [entity] = waiting.splice(Math.max(0, waiting.indexOf(wanted.current)), 1) as [number]
 				const world = ENTITIES.worldOf({ system, entity })
 				const light = LAYOUT.lightAngle({ system, layout, entity })
 				const surface = await SURFACES_WORKER.draw(SURFACES.request({ world, light, radius: layout.radius[entity]! }))

@@ -1,0 +1,32 @@
+import { NOISE } from "@/ui/workers/surfaces/shaders/noise"
+
+const glsl = `
+${NOISE.craters}
+uniform float uScale;
+uniform float uHeat;
+uniform float uLakes;
+uniform vec3 uGlow[4];
+
+Surface surface(vec3 p) {
+	vec3 bent = p + 0.4 * warp(p, 1.8, 8, 1.0);
+	vec3 fold = bent + 0.1 * warp(bent, 5.0, 7, 11.0);
+	float warm = unit(bent, 1.4, 10, 0.58, 4.0);
+	float flow = unit(fold, 3.5, 12, 0.66, 5.0);
+	float base = unit(bent, 2.4, 12, 0.62, 6.0);
+	float fine = unit(fold, 10.0, 10, 0.68, 7.0);
+	float heat = mix(uHeat, uHeat * smoothstep(-0.1, 0.55, p.x + 0.35 * (base - 0.5)) * 1.25, uLocked);
+	float open = smoothstep(0.92 - heat, 1.22 - heat, warm);
+	float texel = 1.0 / uFinest;
+	float seams = exp(-cellEdge(fold, uScale, 2.0) / max(0.02, texel * uScale * 0.3)) * (0.25 * min(1.0, heat * 6.0) + 0.75 * open)
+		+ 0.75 * exp(-cellEdge(fold, uScale * 3.1, 3.0) / max(0.04, texel * uScale * 0.9)) * open;
+	float pools = smoothstep(0.62, 0.7, warm * 0.55 + flow * 0.45) * uLakes * min(1.0, heat * 4.0);
+	float molten = clamp(max(seams, pools * (0.55 + 0.45 * smoothstep(0.3, 0.7, fine))) * (0.6 + 0.6 * flow), 0.0, 1.0);
+	Craters pits = craters(p, 0.0);
+	vec3 color = ramp(clamp(0.55 * base + 0.45 * fine, 0.0, 1.0)) * (1.0 + clamp(pits.bright, -0.3, 0.3));
+	vec3 hot = molten < 0.45 ? mix(uGlow[0], uGlow[1], molten / 0.45) : molten < 0.8 ? mix(uGlow[1], uGlow[2], (molten - 0.45) / 0.35) : mix(uGlow[2], uGlow[3], (molten - 0.8) / 0.2);
+	float height = 0.1 * (base - 0.5) + 0.07 * (fine - 0.5) - 0.07 * molten + pits.height * (1.0 - smoothstep(0.05, 0.3, molten));
+	return Surface(mix(color, hot, smoothstep(0.06, 0.4, molten)), height, smoothstep(0.05, 0.75, molten));
+}
+`
+
+export const MOLTEN = { glsl }

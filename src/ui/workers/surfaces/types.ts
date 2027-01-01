@@ -1,3 +1,5 @@
+import type { Rings } from "@/model/rings/types"
+
 export type Kind = "rocky" | "icy" | "molten" | "baked" | "volcanic" | "living" | "restless" | "veil" | "banded" | "envelope"
 
 export type ShaderParams = { kind: Kind; cloudy: boolean }
@@ -19,6 +21,7 @@ export type SurfaceParams = {
 	relief: number
 	air: { color: string; depth: number } | null
 	cloud: string
+	rings: Pick<Rings, "inner" | "outer" | "opacity"> | null
 	locked: boolean
 	light: number
 	spin: number

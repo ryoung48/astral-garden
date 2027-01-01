@@ -71,7 +71,7 @@ function _star({ ctx, system, entity, seed }: DiscParams): void {
 function _disc(params: DiscParams): void {
 	const { ctx, entity, light, surfaces } = params
 	if (ENTITIES.isStar(params)) _star(params)
-	else SURFACES.draw({ ctx, color: color(params), light, surface: surfaces.get(entity) })
+	else SURFACES.draw({ ctx, color: color(params), light, globe: surfaces.get(entity) })
 }
 
 function _shares(ref: EntityRef) {
@@ -130,7 +130,7 @@ function scene({ canvas, system, layout, seed, belts: fields, surfaces, rocks, s
 		const ref = { system, entity }
 		if (ENTITIES.isBelt(ref)) continue
 		const radius = LAYOUT.shownRadius({ system, layout, entity, unit })
-		const reach = radius * (ENTITIES.isStar(ref) ? STAR_REACH : 1)
+		const reach = radius * (ENTITIES.isStar(ref) ? STAR_REACH : layout.span[entity]!)
 		if (Math.abs(layout.x[entity]! - camera.x) > halfWidth + reach || Math.abs(layout.y[entity]! - camera.y) > halfHeight + reach) continue
 		ctx.save()
 		ctx.translate(layout.x[entity]!, layout.y[entity]!)
@@ -144,7 +144,7 @@ function portrait({ canvas, system, entity, seed, surfaces, rocks }: PortraitPar
 	const ctx = canvas.getContext("2d")!
 	const ref = { system, entity }
 	const half = canvas.width / 2
-	const scale = half / (ENTITIES.isStar(ref) ? PORTRAIT_REACH.star : PORTRAIT_REACH.body)
+	const scale = half / (ENTITIES.isStar(ref) ? PORTRAIT_REACH.star : PORTRAIT_REACH.body * LAYOUT.span(ref))
 	ctx.resetTransform()
 	ctx.clearRect(0, 0, canvas.width, canvas.height)
 	ctx.setTransform(scale, 0, 0, scale, half, half)

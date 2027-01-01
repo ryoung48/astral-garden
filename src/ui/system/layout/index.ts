@@ -19,6 +19,10 @@ function _radius(ref: EntityRef): number {
 	return Math.min(mostRadius, Math.max(leastRadius.star, sun * suns ** (suns > 1 ? giantGrowth : sizeGrowth)))
 }
 
+function span(ref: EntityRef): number {
+	return ENTITIES.ringsOf(ref)?.outer ?? 1
+}
+
 function shownRadius({ system, layout, entity, unit }: ShownParams): number {
 	const ref = { system, entity }
 	const least = ENTITIES.isStar(ref) ? STYLE.leastPx.star : ENTITIES.isMoon(ref) ? STYLE.leastPx.moon : STYLE.leastPx.planet
@@ -47,7 +51,7 @@ function _bearing({ preferred, taken }: { preferred: number; taken: number[] }):
 function _arrange({ system, layout, entity, incoming, order }: ArrangeParams): number {
 	const ref = { system, entity }
 	order.push(entity)
-	const inner = layout.radius[entity]!
+	const inner = layout.radius[entity]! * layout.span[entity]!
 	const gap = ENTITIES.isStar(ref) ? STYLE.orbitGap : STYLE.moonOrbitGap
 	const first = order.length
 	const taken = [incoming, incoming + 180]
@@ -72,7 +76,7 @@ function _arrange({ system, layout, entity, incoming, order }: ArrangeParams): n
 			for (let i = first; i < start; i++) {
 				const other = order[i]!
 				if (ENTITIES.isBelt({ system, entity: other })) continue
-				const clearance = reach + layout.radius[other]! + gap
+				const clearance = reach + layout.radius[other]! * layout.span[other]! + gap
 				if (Math.hypot(layout.x[other]! - dx * orbit, layout.y[other]! - dy * orbit) >= clearance - 1e-6) continue
 				orbit = layout.x[other]! * dx + layout.y[other]! * dy + clearance + 0.01
 				blocked = true
@@ -126,7 +130,7 @@ function _bound({ system, layout }: FinishParams): void {
 		const ref = { system, entity }
 		const ring = !ENTITIES.isStar(ref)
 		const center = ring ? ENTITIES.hostOf(ref) : entity
-		const reach = layout.radius[entity]! + (ring ? layout.orbit[entity]! : 0)
+		const reach = layout.radius[entity]! * layout.span[entity]! + (ring ? layout.orbit[entity]! : 0)
 		bounds.left = Math.min(bounds.left, layout.x[center]! - reach)
 		bounds.right = Math.max(bounds.right, layout.x[center]! + reach)
 		bounds.top = Math.min(bounds.top, layout.y[center]! - reach)
@@ -141,6 +145,7 @@ function build({ system, index }: LayoutParams): Layout {
 		x: new Float64Array(count),
 		y: new Float64Array(count),
 		radius: Float64Array.from({ length: count }, (_, entity) => _radius({ system, entity })),
+		span: Float64Array.from({ length: count }, (_, entity) => span({ system, entity })),
 		orbit: new Float64Array(count),
 		bounds: { left: 0, right: 0, top: 0, bottom: 0 },
 	}
@@ -157,4 +162,4 @@ function lightAngle({ system, layout, entity }: LightParams): number {
 	return Math.atan2(layout.y[star]! - layout.y[entity]!, layout.x[star]! - layout.x[entity]!)
 }
 
-export const LAYOUT = { build, lightAngle, shownRadius }
+export const LAYOUT = { build, lightAngle, span, shownRadius }

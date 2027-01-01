@@ -11,13 +11,13 @@ const SLOW_MS = 15_000
 const seed = "starreach"
 const systems = Array.from({ length: 1000 }, (_, system) => SYSTEM.generate({ seed, system }))
 
-test("no two bodies in a system diagram overlap", () => {
+test("no two bodies in a system diagram overlap, rings included", () => {
 	let overlapping = 0
 	for (const [index, system] of systems.entries()) {
-		const { count, x, y, radius } = LAYOUT.build({ system, index })
+		const { count, x, y, radius, span } = LAYOUT.build({ system, index })
 		const discs = Array.from({ length: count }, (_, entity) => entity).filter((entity) => !ENTITIES.isBelt({ system, entity }))
 		for (const a of discs) {
-			for (const b of discs) if (a < b && Math.hypot(x[a]! - x[b]!, y[a]! - y[b]!) < radius[a]! + radius[b]!) overlapping++
+			for (const b of discs) if (a < b && Math.hypot(x[a]! - x[b]!, y[a]! - y[b]!) < radius[a]! * span[a]! + radius[b]! * span[b]!) overlapping++
 		}
 	}
 	expect(overlapping).toBe(0)

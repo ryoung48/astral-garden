@@ -5,12 +5,13 @@ import { PLANET } from "@/model/planet"
 import type { World } from "@/model/system/entities/types"
 import { TIDES } from "@/model/tides"
 import { RANDOM } from "@/shared/random"
+import { RING_ART } from "@/ui/art/rings"
 import type { Band, DrawParams, Liquid, Look, PlanetLook, RequestParams, Style } from "@/ui/art/surfaces/types"
 import { CARBON_TOKENS, LIQUID_TOKENS, PLANET_TOKENS } from "@/ui/components/planet-tokens"
 import { TOKENS } from "@/ui/components/tokens"
 import type { Colors, Kind, SurfaceParams } from "@/ui/workers/surfaces/types"
 
-const { surface: STYLE, planetShadow } = TOKENS.system
+const { surface: STYLE, rings: ringStyle, planetShadow } = TOKENS.system
 const STYLES = PLANET_TOKENS satisfies Record<PlanetLook, object> as Record<PlanetLook, object> as Record<PlanetLook, Style>
 const LIQUIDS: Partial<Record<string, Liquid>> = LIQUID_TOKENS
 const DEGREE = Math.PI / 180
@@ -77,7 +78,7 @@ function _lanes({ day }: World): number {
 	return most + (least - most) * _share(Math.log(fast), Math.log(slow), Math.log(day))
 }
 
-function request({ world, light, radius }: RequestParams): SurfaceParams {
+function request({ world, rings, light, radius }: RequestParams): SurfaceParams {
 	const { kind, relief, clouds, air, dials, colors, bands } = _style(world)
 	const { cold, least, ember, melt, kneaded, hazy, breath } = STYLE.climate
 	const { color: _, air: own, ...look } = _look(world)
@@ -111,18 +112,21 @@ function request({ world, light, radius }: RequestParams): SurfaceParams {
 		relief,
 		air: air && { color: tint ?? haze!, depth: air.depth * thickness },
 		cloud,
+		rings: rings && { inner: rings.inner, outer: rings.outer, opacity: rings.opacity },
 		locked: world.lock === TIDES.STAR,
 		light,
 		spin: rng.random() * TAU,
 		lean: (rng.random() < 0.5 ? -1 : 1) * world.tilt * DEGREE,
-		nod: (rng.random() - 0.5) * STYLE.nod,
+		nod: rings ? (rng.random() < 0.5 ? -1 : 1) * rng.uniform(ringStyle.nod) : (rng.random() - 0.5) * STYLE.nod,
 	}
 }
 
-function draw({ ctx, color, light, surface }: DrawParams): void {
-	if (surface) {
+function draw({ ctx, color, light, globe }: DrawParams): void {
+	if (globe) {
+		if (globe.rings) RING_ART.behind({ ctx, art: globe.rings })
 		ctx.imageSmoothingQuality = "high"
-		ctx.drawImage(surface, -STYLE.reach, -STYLE.reach, 2 * STYLE.reach, 2 * STYLE.reach)
+		ctx.drawImage(globe.surface, -STYLE.reach, -STYLE.reach, 2 * STYLE.reach, 2 * STYLE.reach)
+		if (globe.rings) RING_ART.inFront({ ctx, art: globe.rings })
 		return
 	}
 	const shadow = ctx.createRadialGradient(Math.cos(light) / 2, Math.sin(light) / 2, 0.25, 0, 0, 1.5)

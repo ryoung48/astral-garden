@@ -10,6 +10,13 @@ const LANED = { lanes: [0.35, 0.6], murk: [0.1, 0.35], broken: [0, 0], gale: [0,
 const BROKEN = { lanes: [0.2, 0.45], murk: [0, 0.1], broken: [0.75, 1], gale: [0, 0] }
 const STORMY = { lanes: [0.25, 0.45], murk: [0.1, 0.35], broken: [0, 0], gale: [0.26, 0.42] }
 
+export const RING_TOKENS = {
+	gold: ["#d8c69a", "#eadcb8", "#bca67a", "#a48c66"],
+	sand: ["#cac2b0", "#e4dece", "#a89e8c", "#8e8474"],
+	"blue-gray": ["#b8c4cf", "#dce6ee", "#94a2b0", "#76848e"],
+	umber: ["#a89f8f", "#c8beac", "#867a6a", "#6a5e50"],
+}
+
 export const LIQUID_TOKENS = {
 	ammonia: {
 		color: "#7d8fb0",

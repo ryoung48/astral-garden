@@ -186,6 +186,12 @@ function create({ scene, galaxy, palette }: TerritoryParams): TerritoryLayer {
 			uniforms.uBorderOpacity.value = borderOpacity
 			uniforms.uOpacity.value = opacity
 		},
+		compile({ renderer, camera }) {
+			renderer.setRenderTarget(target)
+			const compiled = renderer.compileAsync(regionScene, camera)
+			renderer.setRenderTarget(null)
+			return compiled
+		},
 		prepare({ renderer, camera }) {
 			renderer.getDrawingBufferSize(size)
 			view.set(camera.left, camera.bottom, camera.right, camera.top)

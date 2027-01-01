@@ -12,6 +12,7 @@ export type TerritoryLayer = {
 	set: (system: number, nation: number) => void
 	commit: () => void
 	style: (style: TerritoryStyle) => void
+	compile: (view: TerritoryView) => Promise<unknown>
 	prepare: (view: TerritoryView) => void
 	dispose: () => void
 }

@@ -18,17 +18,17 @@ export const SystemPlot: React.FC<SceneProps & { view: CameraHandle; names: stri
 	view,
 	names,
 }) => {
-	const { plot, size, camera, unit, pan, focus } = view
+	const { plot, size, eye, unit, pan, focus } = view
 	const canvas = useRef<HTMLCanvasElement>(null)
 	const belts = useMemo(() => SYSTEM_PAINT.belts({ system, layout, seed }), [system, layout, seed])
 	const tags = useMemo(() => TAGS.place({ system, layout, names, selected, unit }), [system, layout, names, selected, unit])
 
 	useEffect(() => {
 		const frame = requestAnimationFrame(() => {
-			if (size.width > 0) SYSTEM_PAINT.scene({ canvas: canvas.current!, system, layout, seed, belts, giants, selected, camera, size, unit })
+			if (size.width > 0) SYSTEM_PAINT.scene({ canvas: canvas.current!, system, layout, seed, belts, giants, selected, camera: eye, size, unit })
 		})
 		return () => cancelAnimationFrame(frame)
-	}, [system, layout, seed, belts, giants, selected, camera, size, unit])
+	}, [system, layout, seed, belts, giants, selected, eye, size, unit])
 
 	const width = size.width * unit
 	const height = size.height * unit
@@ -40,7 +40,7 @@ export const SystemPlot: React.FC<SceneProps & { view: CameraHandle; names: stri
 			<svg
 				aria-label="System diagram. Drag to pan, scroll to zoom."
 				role="img"
-				viewBox={`${camera.x - width / 2} ${camera.y - height / 2} ${width} ${height}`}
+				viewBox={`${eye.x - width / 2} ${eye.y - height / 2} ${width} ${height}`}
 				onPointerDown={(event) => {
 					if (!(event.target as Element).closest("[data-entity]")) event.currentTarget.setPointerCapture(event.pointerId)
 				}}

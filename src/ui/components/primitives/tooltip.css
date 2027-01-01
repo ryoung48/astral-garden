@@ -2,10 +2,11 @@
 	position: fixed;
 	z-index: var(--layer-tooltip);
 	width: var(--size-tooltip);
-	padding: var(--space-2);
-	background: var(--color-ink);
-	color: var(--color-ink-inverse);
-	font-size: var(--text-micro);
+	padding: var(--space-3);
+	border: var(--rule);
+	border-radius: var(--radius-control);
+	background: var(--color-panel-solid);
+	font-size: var(--text-small);
 	pointer-events: none;
 }
 
@@ -17,7 +18,7 @@
 }
 
 .tooltip dt {
-	color: var(--color-muted-inverse);
+	color: var(--color-muted);
 }
 
 .tooltip dd {

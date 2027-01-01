@@ -31,6 +31,14 @@ function systems(id: SizeId): Stat {
 	}
 }
 
+function empires(id: SizeId): Stat {
+	return {
+		label: "Empires",
+		value: TEXT.figure(SIZES.START_COUNT[SIZES.indexOf(id)]!),
+		inputs: [{ label: "Size preset", value: TEXT.capitalize(id) }],
+	}
+}
+
 function galaxy({ galaxy: built, shape: shapeId, size: sizeId }: GalaxyStatsParams): Stat[] {
 	const shape = SHAPES.indexOf(shapeId)
 	const size = SIZES.indexOf(sizeId)
@@ -43,7 +51,6 @@ function galaxy({ galaxy: built, shape: shapeId, size: sizeId }: GalaxyStatsPara
 		)
 	}
 	return [
-		systems(sizeId),
 		{
 			label: "Hyperlanes",
 			value: TEXT.figure(built.laneCount),
@@ -53,4 +60,4 @@ function galaxy({ galaxy: built, shape: shapeId, size: sizeId }: GalaxyStatsPara
 	]
 }
 
-export const GALAXY_STATS = { systems, galaxy }
+export const GALAXY_STATS = { systems, empires, galaxy }

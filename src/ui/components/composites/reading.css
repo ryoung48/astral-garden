@@ -2,23 +2,21 @@
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
+	gap: calc(var(--space-1) / 2);
 	min-width: 0;
-	height: var(--size-bar);
-	padding: 0 var(--space-2);
+	padding: var(--space-2) var(--space-3);
 	border: 0;
-	background: var(--color-cell);
+	border-radius: var(--radius-control);
+	background: transparent;
 	text-align: left;
 	white-space: nowrap;
-}
-
-.reading > strong {
-	font-weight: var(--weight-strong);
-}
-
-button.reading {
 	cursor: help;
 }
 
-button.reading:hover {
+.reading:hover {
 	background: var(--color-hover);
+}
+
+.reading > strong {
+	font: var(--weight-medium) var(--text-reading) / var(--leading-tight) var(--font-display);
 }

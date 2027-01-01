@@ -19,7 +19,7 @@ type TooltipProps = {
 	children: React.ReactElement<Anchor>
 }
 
-const GAP_PX = 4
+const GAP_PX = 8
 
 const Bubble: React.FC<{ id: string; anchor: Element; side: Side; inputs: StatInput[] }> = ({ id, anchor, side, inputs }) => {
 	const bubble = useRef<HTMLDivElement>(null)

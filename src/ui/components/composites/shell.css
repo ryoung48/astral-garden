@@ -5,36 +5,52 @@
 	grid-template:
 		"title readings" var(--size-bar)
 		"rail view" minmax(0, 1fr)
-		"rail status" var(--size-control)
+		"rail dock" var(--size-dock)
 		/ var(--size-rail) minmax(0, 1fr);
-	gap: var(--stroke-hair);
-	background: var(--color-rule);
+	gap: var(--space-3);
+	padding: var(--space-4);
+	background: var(--color-space);
+	pointer-events: none;
 }
 
 .shell[data-covered] {
 	visibility: hidden;
 }
 
+.shell > .panel,
+.shell-dock {
+	z-index: var(--layer-panel);
+}
+
+.shell-stage,
+.shell .panel {
+	pointer-events: auto;
+}
+
+.shell-stage {
+	position: absolute;
+	inset: 0;
+	isolation: isolate;
+	overflow: hidden;
+}
+
+.shell-frame {
+	grid-area: view;
+}
+
 .shell-title {
 	grid-area: title;
 	display: flex;
 	align-items: center;
-	gap: var(--space-2);
+	gap: var(--space-3);
 	min-width: 0;
-	background: var(--color-cell);
+	padding: 0 var(--space-3);
 }
 
 .shell-title > svg {
-	width: var(--size-bar);
-	height: 100%;
-	padding: var(--space-2);
-	background: var(--color-signal);
-	color: var(--color-signal-ink);
-}
-
-.shell-title > .button {
-	width: var(--size-bar);
-	border-right: var(--rule);
+	flex: none;
+	width: var(--size-mark);
+	color: var(--color-primary);
 }
 
 .shell-title > div {
@@ -50,20 +66,20 @@
 }
 
 .shell-title h1 {
-	font-size: var(--text-title);
-	font-weight: var(--weight-strong);
-	letter-spacing: var(--tracking-title);
+	font: var(--weight-strong) var(--text-title) / var(--leading-tight) var(--font-display);
 }
 
 .shell-readings {
 	grid-area: readings;
 	display: flex;
-	flex-wrap: wrap;
-	gap: var(--stroke-hair);
+	justify-self: start;
+	align-items: center;
+	gap: var(--space-2);
+	padding: 0 var(--space-2);
 }
 
 .shell-readings > .reading {
-	flex: 1 0 var(--size-reading);
+	min-width: var(--size-reading);
 }
 
 .shell-rail {
@@ -71,43 +87,32 @@
 	display: flex;
 	flex-direction: column;
 	min-height: 0;
-	background: var(--color-panel);
+	padding: var(--space-2);
 }
 
-.shell-view {
-	grid-area: view;
-	position: relative;
-	isolation: isolate;
-	min-width: 0;
-	min-height: 0;
-	overflow: hidden;
-	background: var(--color-field);
-	color: var(--color-field-ink);
-}
-
-.shell-status {
-	grid-area: status;
+.shell-dock {
+	grid-area: dock;
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	gap: var(--space-2);
-	background: var(--color-cell);
+	gap: var(--space-4);
+	min-width: 0;
 }
 
-.shell-status > small {
-	overflow: hidden;
-	padding-left: var(--space-2);
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.shell-status > div {
+.shell-dock > .panel {
 	display: flex;
 	flex: none;
-	gap: var(--stroke-hair);
+	align-items: center;
 	height: 100%;
-	padding-left: var(--stroke-hair);
-	background: var(--color-rule);
+	padding: 0 var(--space-2);
+}
+
+.shell-dock > p {
+	flex: 1;
+	overflow: hidden;
+	color: var(--color-muted);
+	text-align: center;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 @media (max-width: 780px) {
@@ -116,19 +121,46 @@
 			"title" var(--size-bar)
 			"readings" auto
 			"view" var(--size-stacked-view)
-			"status" var(--size-control)
+			"dock" auto
 			"rail" auto
 			/ minmax(0, 1fr);
 		align-content: start;
 		overflow-y: auto;
-		background: var(--color-panel);
+		padding: var(--space-2);
+		pointer-events: auto;
+	}
+
+	.shell-stage {
+		position: relative;
+		inset: auto;
+		grid-area: view;
+	}
+
+	.shell-frame {
+		pointer-events: none;
+	}
+
+	.shell-readings {
+		flex-wrap: wrap;
+		justify-self: stretch;
 	}
 
 	.shell-rail {
 		min-height: auto;
 	}
 
-	.shell-readings {
-		background: var(--color-rule);
+	.shell-dock {
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--space-2);
+	}
+
+	.shell-dock > .panel {
+		height: var(--size-dock);
+	}
+
+	.shell-dock > p {
+		order: -1;
+		flex-basis: 100%;
 	}
 }

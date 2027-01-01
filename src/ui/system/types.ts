@@ -13,8 +13,10 @@ export type Camera = { x: number; y: number; zoom: number }
 
 export type CameraHandle = {
 	plot: React.RefObject<HTMLDivElement | null>
+	frame: React.RefObject<HTMLDivElement | null>
 	size: Size
 	camera: Camera
+	eye: Camera
 	unit: number
 	zoomBy: (direction: 1 | -1) => void
 	pan: (movement: { x: number; y: number }) => void

@@ -4,31 +4,21 @@ import { SHAPES } from "@/model/galaxy/shapes"
 import { SIZES } from "@/model/galaxy/sizes"
 import { GALAXY_STATS } from "@/model/galaxy/stats"
 import { TEXT } from "@/shared/text"
-import { Reading } from "@/ui/components/composites/Reading"
 import { Shell } from "@/ui/components/composites/Shell"
+import { StatReadout } from "@/ui/components/composites/StatReadout"
 import { Button } from "@/ui/components/primitives/Button"
 import { Icon } from "@/ui/components/primitives/Icon"
-import { Row } from "@/ui/components/primitives/Row"
 import { SectionHead } from "@/ui/components/primitives/SectionHead"
-import { Tooltip } from "@/ui/components/primitives/Tooltip"
 import { SHAPE_LABELS, shapeTitle } from "@/ui/start/labels"
 import { Preview } from "@/ui/start/Preview"
 import type { StartScreenProps } from "@/ui/start/types"
 import "./start.css"
 
-const CONTROLS = [
-	["Pan", "Drag"],
-	["Zoom", "Scroll"],
-	["Open a system", "Click a star"],
-	["Pause", "Space"],
-	["Speed", "1 to 7"],
-	["Back", "Esc"],
-] as const
-
 export const StartScreen: React.FC<StartScreenProps> = ({ initial, busy, error, onStart }) => {
 	const [seed, setSeed] = useState(initial.seed)
 	const [shape, setShape] = useState(initial.shape)
 	const [size, setSize] = useState(initial.size)
+	const systems = GALAXY_STATS.systems(size)
 	const cycle = (step: number) => setShape(SHAPES.IDS[(SHAPES.IDS.indexOf(shape) + step + SHAPES.IDS.length) % SHAPES.IDS.length]!)
 	return (
 		<Shell
@@ -39,8 +29,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({ initial, busy, error, 
 				</svg>
 			}
 			title="Astral Garden"
-			subtitle="Watch nations claim a galaxy, system by system"
-			readings={CONTROLS.map(([label, value]) => <Reading key={label} label={label} value={value} />)}
+			subtitle="Watch nations claim a galaxy"
 			rail={
 				<form
 					className="start-form"
@@ -60,24 +49,29 @@ export const StartScreen: React.FC<StartScreenProps> = ({ initial, busy, error, 
 									</Button>
 								))}
 							</fieldset>
-							<SectionHead id="size-title" title="Galaxy size" note="Systems / Empires" />
-							<fieldset className="start-sizes" aria-labelledby="size-title">
-								{SIZES.IDS.map((id) => {
-									const systems = GALAXY_STATS.systems(id)
-									return (
-										<Tooltip key={id} inputs={systems.inputs} side="beside">
-											<Row layout="size" aria-pressed={id === size} onClick={() => setSize(id)}>
-												<span>{TEXT.capitalize(id)}</span>
-												<strong>{systems.value}</strong>
-												<small>{TEXT.figure(SIZES.START_COUNT[SIZES.indexOf(id)]!)}</small>
-											</Row>
-										</Tooltip>
-									)
-								})}
-							</fieldset>
+							<div className="start-size">
+								<label className="display" htmlFor="galaxy-size">
+									Galaxy size
+								</label>
+								<input
+									id="galaxy-size"
+									type="range"
+									min={0}
+									max={SIZES.IDS.length - 1}
+									value={SIZES.indexOf(size)}
+									aria-valuetext={`${TEXT.capitalize(size)}, ${systems.value} systems`}
+									onChange={(event) => setSize(SIZES.IDS[event.target.valueAsNumber]!)}
+								/>
+								<div>
+									<StatReadout stat={systems} side="beside" />
+									<StatReadout stat={GALAXY_STATS.empires(size)} side="beside" />
+								</div>
+							</div>
 						</div>
 						<div className="start-seed">
-							<label htmlFor="galaxy-seed">Seed</label>
+							<label className="display" htmlFor="galaxy-seed">
+								Seed
+							</label>
 							<input id="galaxy-seed" value={seed} onChange={(event) => setSeed(event.target.value)} autoComplete="off" spellCheck={false} />
 							<Button variant="plain" title="Random seed" aria-label="Random seed" onClick={() => setSeed(crypto.randomUUID().slice(0, 8))}>
 								<Icon name="shuffle" />
@@ -97,7 +91,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({ initial, busy, error, 
 					</fieldset>
 				</form>
 			}
-			status={`Preview: ${shapeTitle(shape)}`}
+			status={`${shapeTitle(shape)}, ${systems.value} systems`}
 			tools={
 				<>
 					<Button variant="plain" disabled={busy} title="Previous shape" aria-label="Previous shape" onClick={() => cycle(-1)}>

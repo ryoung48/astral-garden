@@ -2,11 +2,11 @@ import type React from "react"
 import { useEffect, useRef, useState } from "react"
 import "./virtual-list.css"
 
-type VirtualListProps = { label: string; count: number; sizing: "content" | "fill"; row: (index: number) => React.ReactNode }
+type VirtualListProps = { label: string; count: number; row: (index: number) => React.ReactNode }
 
 const SPARE_ROWS = 2
 
-export const VirtualList: React.FC<VirtualListProps> = ({ label, count, sizing, row }) => {
+export const VirtualList: React.FC<VirtualListProps> = ({ label, count, row }) => {
 	const list = useRef<HTMLUListElement>(null)
 	const probe = useRef<HTMLLIElement>(null)
 	const [top, setTop] = useState(0)
@@ -22,7 +22,7 @@ export const VirtualList: React.FC<VirtualListProps> = ({ label, count, sizing, 
 	const last = view.height === 0 ? first : Math.min(count, Math.ceil((top + view.height) / view.line) + SPARE_ROWS)
 	const shown = Array.from({ length: last - first }, (_, offset) => first + offset)
 	return (
-		<ul ref={list} className={`virtual-list virtual-list-${sizing}`} aria-label={label} onScroll={(event) => setTop(event.currentTarget.scrollTop)}>
+		<ul ref={list} className="virtual-list" aria-label={label} onScroll={(event) => setTop(event.currentTarget.scrollTop)}>
 			<li ref={probe} className="virtual-list-probe" aria-hidden="true" />
 			<li style={{ height: first * view.line }} aria-hidden="true" />
 			{shown.map((index) => (

@@ -14,6 +14,7 @@
 	},
 	"dependencies": {
 		"@fontsource-variable/geist": "^6.0.2",
+		"@fontsource-variable/oxanium": "^6.0.1",
 		"d3-delaunay": "^6.0.4",
 		"react": "^19.2.0",
 		"react-dom": "^19.2.0",

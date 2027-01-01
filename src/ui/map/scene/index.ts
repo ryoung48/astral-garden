@@ -5,6 +5,7 @@ import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeome
 import { SIZES } from "@/model/galaxy/sizes"
 import type { Galaxy } from "@/model/galaxy/types"
 import { TOKENS } from "@/ui/components/tokens"
+import { FRAME } from "@/ui/frame"
 import { NEBULAE } from "@/ui/map/nebulae"
 import type { NebulaLayer } from "@/ui/map/nebulae/types"
 import { OVERLAY } from "@/ui/map/overlay"
@@ -37,7 +38,7 @@ function _lanes({ positions, lanes, laneCount }: Galaxy) {
 	return new LineSegments2(geometry, material)
 }
 
-function create({ canvas, galaxy, seed, onPick, onHover }: SceneParams): SceneHandle {
+function create({ canvas, frame: frameElement, galaxy, seed, onPick, onHover }: SceneParams): SceneHandle {
 	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
 	renderer.setPixelRatio(window.devicePixelRatio)
 	const scene = new THREE.Scene()
@@ -60,17 +61,16 @@ function create({ canvas, galaxy, seed, onPick, onHover }: SceneParams): SceneHa
 
 	const overlay = OVERLAY.create({ scene, galaxy, onChange: () => requestDraw() })
 
-	const halfHeight = () => (galaxy.radius * farthest * STYLE.viewMargin) / (zoom * Math.min(1, canvas.clientWidth / Math.max(1, canvas.clientHeight)))
-	const worldPerPixel = () => (2 * halfHeight()) / Math.max(canvas.clientHeight, 1)
+	let view = FRAME.measure({ stage: canvas, frame: frameElement })
+	const worldPerPixel = () => (2 * galaxy.radius * farthest * STYLE.viewMargin) / (zoom * Math.min(view.width, view.height))
 
 	function draw(): void {
 		frame = 0
-		const half = halfHeight()
-		const aspect = canvas.clientWidth / Math.max(canvas.clientHeight, 1)
-		camera.left = center.x - half * aspect
-		camera.right = center.x + half * aspect
-		camera.top = center.y + half
-		camera.bottom = center.y - half
+		const scale = worldPerPixel()
+		camera.left = center.x - view.x * scale
+		camera.right = camera.left + canvas.clientWidth * scale
+		camera.top = center.y + view.y * scale
+		camera.bottom = camera.top - canvas.clientHeight * scale
 		camera.updateProjectionMatrix()
 		const closeness = Math.min(1, zoom)
 		const spacingPx = overlay.spacing / worldPerPixel()
@@ -105,6 +105,7 @@ function create({ canvas, galaxy, seed, onPick, onHover }: SceneParams): SceneHa
 	function resize(): void {
 		const width = Math.max(canvas.clientWidth, 1)
 		const height = Math.max(canvas.clientHeight, 1)
+		view = FRAME.measure({ stage: canvas, frame: frameElement })
 		renderer.setSize(width, height, false)
 		lanes.material.resolution.set(width, height)
 		overlay.resize({ width, height })
@@ -116,13 +117,11 @@ function create({ canvas, galaxy, seed, onPick, onHover }: SceneParams): SceneHa
 	function zoomAt(event: WheelEvent): void {
 		event.preventDefault()
 		const rect = canvas.getBoundingClientRect()
-		const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2
-		const ny = (0.5 - (event.clientY - rect.top) / rect.height) * 2
-		const before = halfHeight()
+		const before = worldPerPixel()
 		zoom = clampZoom(zoom * STYLE.zoomStep ** -event.deltaY)
-		const change = before - halfHeight()
-		center.x += nx * (rect.width / Math.max(rect.height, 1)) * change
-		center.y += ny * change
+		const change = before - worldPerPixel()
+		center.x += (event.clientX - rect.left - view.x) * change
+		center.y -= (event.clientY - rect.top - view.y) * change
 		requestDraw()
 	}
 
@@ -150,8 +149,8 @@ function create({ canvas, galaxy, seed, onPick, onHover }: SceneParams): SceneHa
 	function pick(event: MouseEvent): number {
 		const rect = canvas.getBoundingClientRect()
 		const scale = worldPerPixel()
-		const x = center.x + (event.clientX - rect.left - rect.width / 2) * scale
-		const y = center.y - (event.clientY - rect.top - rect.height / 2) * scale
+		const x = center.x + (event.clientX - rect.left - view.x) * scale
+		const y = center.y - (event.clientY - rect.top - view.y) * scale
 		let nearest = (STYLE.pickPx * scale) ** 2
 		let picked = NO_SYSTEM
 		for (let system = 0; system < galaxy.systemCount; system++) {
@@ -199,6 +198,7 @@ function create({ canvas, galaxy, seed, onPick, onHover }: SceneParams): SceneHa
 
 	const observer = new ResizeObserver(resize)
 	observer.observe(canvas)
+	observer.observe(frameElement)
 	canvas.addEventListener("pointerdown", grab)
 	canvas.addEventListener("pointermove", pan)
 	canvas.addEventListener("pointerleave", leave)

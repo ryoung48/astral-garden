@@ -21,6 +21,7 @@ import "./map.css"
 
 export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) => {
 	const canvasRef = useRef<HTMLCanvasElement>(null)
+	const frameRef = useRef<HTMLDivElement>(null)
 	const sceneRef = useRef<SceneHandle | null>(null)
 	const [system, setSystem] = useState<number | null>(null)
 	const [hovered, setHovered] = useState<number | null>(null)
@@ -29,7 +30,7 @@ export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) 
 	const transport = <Transport speed={speed} paused={paused} run={run} toggle={toggle} />
 
 	useEffect(() => {
-		const scene = SCENE.create({ canvas: canvasRef.current!, galaxy, seed: params.seed, onPick: setSystem, onHover: setHovered })
+		const scene = SCENE.create({ canvas: canvasRef.current!, frame: frameRef.current!, galaxy, seed: params.seed, onPick: setSystem, onHover: setHovered })
 		sceneRef.current = scene
 		return scene.dispose
 	}, [galaxy, params.seed])
@@ -67,6 +68,7 @@ export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) 
 	return (
 		<>
 			<Shell
+				frame={frameRef}
 				covered={system !== null}
 				lead={
 					<Button variant="plain" aria-label="New galaxy" title="Leave this galaxy and set up a new one" onClick={onBack}>
@@ -76,17 +78,9 @@ export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) 
 				title={shapeTitle(params.shape)}
 				subtitle={`Seed ${params.seed}`}
 				readings={stats.map((stat) => <StatReadout key={stat.label} stat={stat} side="below" />)}
-				rail={
-					<>
-						{transport}
-						{snapshot && <WorldRail snapshot={snapshot} onLocate={(nation) => sceneRef.current?.focus(galaxy.homes[nation]!)} onOpen={setSystem} />}
-					</>
-				}
-				status={
-					hovered === null || !snapshot
-						? "Click a star to open it. Map rings: thin is a survey, thick is an outpost."
-						: `${SYSTEM.name(hovered)}, ${NATION.owner(snapshot.owner[hovered]!)}`
-				}
+				rail={snapshot && <WorldRail snapshot={snapshot} onLocate={(nation) => sceneRef.current?.focus(galaxy.homes[nation]!)} onOpen={setSystem} />}
+				transport={transport}
+				status={hovered === null || !snapshot ? "Click a star to open its system" : `${SYSTEM.name(hovered)}, ${NATION.owner(snapshot.owner[hovered]!)}`}
 				tools={<ViewTools onZoom={(direction) => sceneRef.current?.zoomBy(direction)} onFit={() => sceneRef.current?.fit()} />}
 			>
 				<canvas ref={canvasRef} className="map-canvas" aria-label="Galaxy map. Drag to pan, scroll to zoom, click a star to open its system." />

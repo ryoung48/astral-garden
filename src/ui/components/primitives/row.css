@@ -1,29 +1,27 @@
 .row {
 	display: grid;
 	align-items: center;
-	gap: var(--space-2);
+	gap: var(--space-3);
 	width: 100%;
 	height: var(--size-line);
-	padding: 0 var(--space-2);
+	padding: 0 var(--space-3);
 	border: 0;
-	border-bottom: var(--rule);
-	background: var(--color-cell);
+	border-radius: var(--radius-control);
+	background: transparent;
 	text-align: left;
 	white-space: nowrap;
 	cursor: pointer;
+	transition: background var(--duration-quick);
 }
 
-.row:hover:not(:disabled) {
+.row:hover {
 	background: var(--color-hover);
 }
 
 .row[aria-pressed="true"] {
-	background: var(--color-ink);
-	color: var(--color-ink-inverse);
-}
-
-.row[aria-pressed="true"] small {
-	color: var(--color-muted-inverse);
+	background: var(--color-selected);
+	box-shadow: var(--glow-selected);
+	color: var(--color-primary);
 }
 
 .row > :last-child {

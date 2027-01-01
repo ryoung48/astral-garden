@@ -36,7 +36,7 @@ export const SystemInspector: React.FC<Omit<SceneProps, "layout"> & { names: str
 					<StatReadout key={stat.label} stat={stat} side="beside" />
 				))}
 			</div>
-			<SectionHead title={`${names.length} bodies`} note="Type" />
+			<SectionHead title={`${names.length} bodies`} />
 			<ul ref={list} className="system-bodies" aria-label="Bodies in this system">
 				{listed.map((entity) => (
 					<li key={entity}>

@@ -36,6 +36,8 @@ export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index,
 
 	return (
 		<Shell
+			frame={view.frame}
+			transport={transport}
 			lead={
 				<Button variant="plain" aria-label="Galaxy map" title="Back to the galaxy map (Esc)" onClick={onBack}>
 					<Icon name="back" />
@@ -44,13 +46,8 @@ export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index,
 			title={SYSTEM.name(index)}
 			subtitle={NATION.owner(owner)}
 			readings={SYSTEM_STATS.overview(system).map((stat) => <StatReadout key={stat.label} stat={stat} side="below" />)}
-			rail={
-				<>
-					{transport}
-					<SystemInspector {...scene} onSelect={inspect} />
-				</>
-			}
-			status="Click a body to inspect it, double-click to zoom to it."
+			rail={<SystemInspector {...scene} onSelect={inspect} />}
+			status="Double-click a body to zoom in"
 			tools={<ViewTools onZoom={view.zoomBy} onFit={view.reset} atFarthest={view.camera.zoom <= 1} atNearest={view.camera.zoom >= TOKENS.system.zoomMax} />}
 		>
 			<SystemPlot {...scene} layout={layout} view={view} onSelect={setSelected} />

@@ -1,18 +1,10 @@
 .virtual-list {
 	position: relative;
+	flex: 1;
 	min-height: 0;
 	overflow-y: auto;
 	list-style: none;
 	scrollbar-width: thin;
-}
-
-.virtual-list-content {
-	flex: 0 1 auto;
-}
-
-.virtual-list-fill {
-	flex: 1 0 var(--size-feed);
-	height: 0;
 }
 
 .virtual-list-probe {
@@ -23,7 +15,7 @@
 
 @media (max-width: 780px) {
 	.virtual-list {
-		flex-shrink: 0;
-		max-height: var(--size-stacked-list);
+		flex: none;
+		height: var(--size-stacked-list);
 	}
 }

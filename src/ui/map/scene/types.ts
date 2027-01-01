@@ -3,6 +3,7 @@ import type { Snapshot } from "@/model/world/types"
 
 export type SceneParams = {
 	canvas: HTMLCanvasElement
+	frame: Element
 	galaxy: Galaxy
 	seed: string
 	onPick: (system: number) => void

@@ -10,4 +10,5 @@ export type PathParams = {
 	length: (value: number) => string
 	tint: Tint
 	setting: StatInput[]
+	spin: StatInput[]
 }

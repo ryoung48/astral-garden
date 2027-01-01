@@ -1,4 +1,4 @@
-# Star Narratives
+# Astral Garden
 
 A galaxy generator: shapes, sizes and hyperlanes, held in typed arrays.
 

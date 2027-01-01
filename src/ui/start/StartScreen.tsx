@@ -35,7 +35,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({ initial, busy, error, 
 						<path fill="currentColor" d="M22 0l4 17 15 5-15 4-4 18-4-18L3 22l15-5z" />
 						<ellipse cx="22" cy="22" rx="22" ry="10" transform="rotate(-42 22 22)" stroke="currentColor" strokeWidth="1.6" fill="none" />
 					</svg>
-					Star Narratives
+					Astral Garden
 				</div>
 				<details>
 					<summary>

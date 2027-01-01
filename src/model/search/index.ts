@@ -38,15 +38,14 @@ function part({ seed, first, count, homes }: PartParams): SearchPart {
 		}
 	}
 	const rows = offset[count]!
-	return { offset, words: words.slice(0, rows * WORDS), rank: rank.slice(0, rows) }
+	return { first, offset, words: words.slice(0, rows * WORDS), rank: rank.slice(0, rows) }
 }
 
 function buffers({ offset, words, rank }: SearchPart): ArrayBuffer[] {
 	return [offset, words, rank].map((column) => column.buffer as ArrayBuffer)
 }
 
-function run({ parts, picks }: RunParams): Found {
-	const systemCount = parts.reduce((sum, { offset }) => sum + offset.length - 1, 0)
+function run({ systemCount, parts, picks }: RunParams): Found {
 	const counts = new Uint32Array(WORDS * WORD_BITS)
 	const sorted = new Float64Array(systemCount)
 	const matched = new Int16Array(systemCount)
@@ -57,8 +56,7 @@ function run({ parts, picks }: RunParams): Found {
 	const best = new Int16Array(2)
 	const bestRank = new Int16Array(2)
 	let found = 0
-	let first = 0
-	for (const { offset, words, rank } of parts) {
+	for (const { first, offset, words, rank } of parts) {
 		for (let at = 0; at < offset.length - 1; at++) {
 			open[STARS]!.fill(0)
 			open[WORLDS]!.fill(0)
@@ -96,7 +94,6 @@ function run({ parts, picks }: RunParams): Found {
 			matched[system] = best[shown]!
 			sorted[found++] = (MOST_RANK - (shown === WORLDS ? bestRank[WORLDS]! : 0)) * systemCount + system
 		}
-		first += offset.length - 1
 	}
 	const systems = Int32Array.from(sorted.subarray(0, found).sort(), (key) => key % systemCount)
 	return { systems, entities: Int16Array.from(systems, (system) => matched[system]!), counts }

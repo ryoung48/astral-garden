@@ -41,7 +41,7 @@ function serve<P, R>({ scope, run, transfer }: ServeParams<P, R>): void {
 	}
 }
 
-function pool<P, R>({ spawn, jobs, onDone }: PoolParams<P>): Pool<R> {
+function pool<P, R>({ spawn, jobs, onDone }: PoolParams<P, R>): Pool<R> {
 	const results: R[] = new Array(jobs.length)
 	const workers: Worker[] = []
 	let next = 0
@@ -58,8 +58,9 @@ function pool<P, R>({ spawn, jobs, onDone }: PoolParams<P>): Pool<R> {
 		})
 		while (next < jobs.length) {
 			const index = next++
-			results[index] = await run(jobs[index]!)
-			onDone?.(++done / jobs.length)
+			const result = await run(jobs[index]!)
+			results[index] = result
+			onDone?.({ result, share: ++done / jobs.length })
 		}
 	}
 	const cores = Math.max(1, navigator.hardwareConcurrency - SPARED_CORES)

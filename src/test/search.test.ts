@@ -11,7 +11,7 @@ import type { EntityRef } from "@/model/system/entities/types"
 const seed = "search"
 const systemCount = 300
 const homes = Int32Array.of(4, 210)
-const index = { parts: [0, 200].map((first) => SEARCH.part({ seed, first, count: Math.min(200, systemCount - first), homes })) }
+const index = { systemCount, parts: [0, 200].map((first) => SEARCH.part({ seed, first, count: Math.min(200, systemCount - first), homes })) }
 const systems = Array.from({ length: systemCount }, (_, system) => SYSTEM.generate({ seed, system, capital: homes.includes(system) }))
 
 const idOf = (label: string) => FACETS.find({ text: label }).find((option) => option.label === label)!.id

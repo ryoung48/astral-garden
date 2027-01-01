@@ -12,24 +12,17 @@ function start({ seed, systemCount, homes, onProgress, onFound, onError }: Searc
 	const pool = WORKER.pool<PartParams, SearchPart>({
 		spawn: () => new Worker(new URL("./parts/worker.ts", import.meta.url), { type: "module" }),
 		jobs: SPAN.split({ total: systemCount, size: PART_SIZE }).map((span) => ({ seed, homes, ...span })),
-		onDone: onProgress,
+		onDone({ result, share }) {
+			send({ type: "add", part: result }, SEARCH.buffers(result))
+			onProgress(share)
+		},
 	})
-	let latest: Uint32Array | null = null
-	let ready = false
+	send({ type: "start", systemCount })
 	worker.onmessage = ({ data }: MessageEvent<Found>) => onFound(data)
 	worker.onerror = ({ message }) => onError(message)
-	pool.results
-		.then((parts) => {
-			ready = true
-			send({ type: "index", parts }, parts.flatMap(SEARCH.buffers))
-			if (latest) send({ type: "pick", picks: latest })
-		})
-		.catch((error: Error) => onError(error.message))
+	pool.results.catch((error: Error) => onError(error.message))
 	return {
-		pick(picks) {
-			latest = picks
-			if (ready) send({ type: "pick", picks })
-		},
+		pick: (picks) => send({ type: "pick", picks }),
 		stop() {
 			pool.stop()
 			worker.terminate()

@@ -6,6 +6,6 @@ export type ServeParams<P, R> = { scope: Worker; run: (params: P) => R | Promise
 
 export type Pending<R> = { resolve: (result: R) => void; reject: (error: Error) => void }
 
-export type PoolParams<P> = { spawn: () => Worker; jobs: P[]; onDone?: (share: number) => void }
+export type PoolParams<P, R> = { spawn: () => Worker; jobs: P[]; onDone?: (done: { result: R; share: number }) => void }
 
 export type Pool<R> = { results: Promise<R[]>; stop: () => void }

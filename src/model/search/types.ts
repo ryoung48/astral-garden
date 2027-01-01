@@ -1,6 +1,6 @@
-export type SearchPart = { offset: Int32Array; words: Uint32Array; rank: Uint8Array }
+export type SearchPart = { first: number; offset: Int32Array; words: Uint32Array; rank: Uint8Array }
 
-export type SearchIndex = { parts: SearchPart[] }
+export type SearchIndex = { systemCount: number; parts: SearchPart[] }
 
 export type PartParams = { seed: string; first: number; count: number; homes: Int32Array }
 

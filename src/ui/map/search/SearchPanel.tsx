@@ -69,14 +69,13 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({ search, ...place }) =>
 			</p>
 		)
 	}
-	if (!found) {
-		return (
-			<output className="search-note">
-				Surveying every system…
-				<Meter share={progress} color="var(--color-primary)" />
-			</output>
-		)
-	}
+	const surveying = progress < 1 && (
+		<output className="search-note">
+			Surveying every system, {TEXT.percent(progress)}
+			<Meter share={progress} color="var(--color-primary)" />
+		</output>
+	)
+	if (!found) return surveying
 
 	const choosing = browsing || !active
 	const facets = [...new Set(options.map(({ facet }) => facet))]
@@ -106,6 +105,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({ search, ...place }) =>
 					</Button>
 				)}
 			</Field>
+			{surveying}
 			{active && (
 				<div className="search-picks">
 					{FACETS.picked(picks).map(({ id, label }) => (

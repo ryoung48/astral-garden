@@ -1,6 +1,6 @@
 import type { Found, SearchPart } from "@/model/search/types"
 
-export type SearchCommand = { type: "index"; parts: SearchPart[] } | { type: "pick"; picks: Uint32Array }
+export type SearchCommand = { type: "start"; systemCount: number } | { type: "add"; part: SearchPart } | { type: "pick"; picks: Uint32Array }
 
 export type SearchParams = {
 	seed: string

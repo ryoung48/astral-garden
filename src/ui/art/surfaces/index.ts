@@ -1,13 +1,17 @@
+import { MAKEUP } from "@/model/climate/makeup"
 import { PLANET } from "@/model/planet"
 import type { World } from "@/model/system/entities/types"
+import { TIDES } from "@/model/tides"
 import { RANDOM } from "@/shared/random"
-import type { Climate, DrawParams, Look, PlanetLook, RequestParams, Style } from "@/ui/art/surfaces/types"
-import { PLANET_TOKENS } from "@/ui/components/planet-tokens"
+import type { DrawParams, Liquid, Look, PlanetLook, RequestParams, Style } from "@/ui/art/surfaces/types"
+import { LIQUID_TOKENS, PLANET_TOKENS } from "@/ui/components/planet-tokens"
 import { TOKENS } from "@/ui/components/tokens"
 import type { Colors, SurfaceParams } from "@/ui/workers/surfaces/types"
 
 const { surface: STYLE, planetShadow } = TOKENS.system
 const STYLES = PLANET_TOKENS satisfies Record<PlanetLook, object> as Record<PlanetLook, object> as Record<PlanetLook, Style>
+const LIQUIDS: Partial<Record<string, Liquid>> = LIQUID_TOKENS
+const DEGREE = Math.PI / 180
 const TAU = 2 * Math.PI
 const ARID = PLANET.type("arid")
 const SEEDS = 2 ** 31
@@ -24,46 +28,59 @@ function _look(world: World): Look {
 	return looks[Math.floor(world.diameter) % looks.length]!
 }
 
-function colorOf(world: World): string {
-	const { frozen } = STYLES[PLANET.TYPES[world.type]!]
-	return world.frozen ? frozen!.color : _look(world).color
+function _liquid({ chemistry }: World): Liquid | null {
+	return LIQUIDS[MAKEUP.CHEMISTRIES[chemistry]!] ?? null
 }
 
-function _climate({ type, surface, thaw }: World): Climate {
-	const { polar, arid, cold, breath } = STYLE.climate
-	const caps = type === ARID ? arid : polar
-	return {
-		frost: caps.edge.min + (caps.edge.max - caps.edge.min) * ((thaw - caps.thaw.min) / (caps.thaw.max - caps.thaw.min)),
-		cold: _share(cold.from, cold.to, surface),
-		breath: breath.least + (1 - breath.least) * _share(breath.from, breath.to, surface),
-	}
+function colorOf(world: World): string {
+	const { kind, frozen } = STYLES[PLANET.TYPES[world.type]!]
+	const liquid = kind === "living" ? _liquid(world) : null
+	if (world.frozen) return liquid?.snow[1] ?? frozen!.color
+	return (world.water > 0.5 && liquid ? liquid : _look(world)).color
+}
+
+function _frost({ type, thaw, lock }: World): number {
+	const { polar, arid, locked, least } = STYLE.climate
+	const caps = lock === TIDES.STAR ? locked : type === ARID ? arid : polar
+	return Math.max(least, caps.edge.min + (caps.edge.max - caps.edge.min) * ((thaw - caps.thaw.min) / (caps.thaw.max - caps.thaw.min)))
+}
+
+function _thickness({ pressure }: World): number {
+	const { from, to, most } = STYLE.climate.bar
+	return Math.max(0, Math.min(most, Math.log(pressure / from) / Math.log(to / from)))
 }
 
 function request({ world, light, radius }: RequestParams): SurfaceParams {
-	const { kind, relief, clouds, air, locked, dials, colors, bands, frozen } = STYLES[PLANET.TYPES[world.type]!]
+	const { kind, relief, clouds, air, dials, colors, bands } = STYLES[PLANET.TYPES[world.type]!]
+	const { cold, ember, hazy, breath } = STYLE.climate
 	const { color: _, ...look } = _look(world)
 	const seed = _seed(world)
 	const rng = RANDOM.create(seed)
 	const rolled = Object.fromEntries(Object.entries(dials).map(([name, [min, max]]) => [name, rng.uniform({ min: min!, max: max! })]))
-	rolled.heat ??= bands ? _share(STYLE.climate.ember.from, STYLE.climate.ember.to, world.kelvin) : 0
-	const climate = frozen ? _climate(world) : null
-	if (climate) {
-		rolled.frost = Math.max(STYLE.climate.least, climate.frost)
-		rolled.cold = climate.cold
-		rolled.cover! *= climate.breath
+	rolled.heat ??= bands ? _share(ember.from, ember.to, world.kelvin) : 0
+	const living = kind === "living"
+	const thickness = kind === "veil" || kind === "banded" ? 1 : _thickness(world)
+	const liquid = living ? _liquid(world) : null
+	const { color: __, air: haze, cloud, ramp, ...seas } = liquid ?? { color: "", air: air?.color, cloud: STYLE.cloud, ramp: null }
+	if (living) {
+		rolled.sea = world.water
+		rolled.frost = _frost(world)
+		rolled.cold = _share(cold.from, cold.to, world.surface)
+		rolled.cover = Math.max(hazy, rolled.cover! * thickness * (breath.least + (1 - breath.least) * _share(breath.from, breath.to, world.surface)))
 	}
 	return {
 		pixels: STYLE.pixels.find(({ upTo }) => radius <= upTo)!.size,
 		kind,
 		seed,
 		dials: { ...rolled, thick: clouds, iced: Number(world.frozen) },
-		colors: { ...colors, ...look } as Colors,
+		colors: { ...colors, ...look, ...seas, ...(ramp && world.type !== ARID && { ramp }) } as Colors,
 		relief,
-		air: air && { color: air.color, depth: air.depth * (climate?.breath ?? 1) },
-		locked,
+		air: air && { color: haze!, depth: air.depth * thickness },
+		cloud,
+		locked: world.lock === TIDES.STAR,
 		light,
 		spin: rng.random() * TAU,
-		lean: (rng.random() - 0.5) * STYLE.lean,
+		lean: (rng.random() < 0.5 ? -1 : 1) * world.tilt * DEGREE,
 		nod: (rng.random() - 0.5) * STYLE.nod,
 	}
 }

@@ -18,6 +18,7 @@ export type SurfaceParams = {
 	colors: Colors
 	relief: number
 	air: { color: string; depth: number } | null
+	cloud: string
 	locked: boolean
 	light: number
 	spin: number

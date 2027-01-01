@@ -134,6 +134,7 @@ export const TOKENS = {
 		],
 		surface: {
 			reach: 1.08,
+			cloud: "#eeeeee",
 			star: { across: 0.72, toward: 0.69, fill: 0.018, power: 1.3 },
 			pixels: [
 				{ upTo: 3.5, size: 256 },
@@ -141,14 +142,16 @@ export const TOKENS = {
 				{ upTo: Number.POSITIVE_INFINITY, size: 640 },
 			],
 			climate: {
-				least: -0.4,
 				polar: { thaw: { min: -40, max: 15 }, edge: { min: -0.1, max: 0.85 } },
 				arid: { thaw: { min: -210, max: 15 }, edge: { min: 0, max: 0.9 } },
+				locked: { thaw: { min: -120, max: 60 }, edge: { min: -0.25, max: 1.2 } },
+				bar: { from: 0.001, to: 1, most: 1.3 },
+				least: -0.4,
+				hazy: 0.02,
 				cold: { from: 170, to: 60 },
 				ember: { from: 800, to: 1800 },
 				breath: { from: 60, to: 230, least: 0.3 },
 			},
-			lean: 0.9,
 			nod: 0.5,
 		},
 	},

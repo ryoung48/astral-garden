@@ -7,7 +7,18 @@ import { PLANET } from "@/model/planet"
 import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
 
-const plain = { thickness: 3, oddity: 0, hazards: 0, life: 0, age: 4.5, chemistry: 0, liquid: 0, water: 0 }
+const ROCK = PLANET.MATERIALS.indexOf("rock and metal")
+const plain = {
+	material: ROCK,
+	thickness: 3,
+	oddity: 0,
+	hazards: 0,
+	life: 0,
+	age: 4.5,
+	chemistry: 0,
+	liquid: 0,
+	water: 0,
+}
 const EARTH = {
 	...plain,
 	type: PLANET.type("tectonic"),
@@ -72,6 +83,13 @@ test("known worlds get the gases they really have", () => {
 	expect(main(JUPITER).slice(0, 2)).toEqual(["H₂", "He"])
 })
 
+test("carbon worlds swap carbon dioxide for methane", () => {
+	const plainAir = { ...EARTH, air: ATMOSPHERE.EXOTIC }
+	const methane = (material: number) => GASES.mix({ ...plainAir, material })[GASES.FORMULAS.indexOf("CH₄")]!
+	expect(methane(PLANET.CARBON)).toBeGreaterThan(0.1)
+	expect(methane(ROCK)).toBeLessThan(0.05)
+})
+
 test("every mix adds up, and only breathable air holds much oxygen", () => {
 	let broken = 0
 	for (let index = 0; index < 2000; index++) {
@@ -89,6 +107,7 @@ test("every mix adds up, and only breathable air holds much oxygen", () => {
 				age: sun.age,
 				warmth: ORBIT.kelvin(sun),
 				type: at(worlds.type),
+				material: at(worlds.material),
 				diameter: at(worlds.diameter),
 				mass: at(worlds.mass),
 				air: at(worlds.air),

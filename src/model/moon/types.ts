@@ -11,4 +11,4 @@ export type MoonTypeParams = { rng: Rng; parent: Parent; kind: number; size: num
 
 export type MoonParams = { rng: Rng; parent: Parent; axis: number; luminosity: number; age: number }
 
-export type Moon = PlanetBulk & { size: number }
+export type Moon = PlanetBulk & { size: number; material: number }

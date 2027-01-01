@@ -100,6 +100,7 @@ function _addTrojan({ stream, climates, sun, bodies, moons, body: host }: Trojan
 	bodies.type[body] = planet.type
 	bodies.diameter[body] = planet.diameter
 	bodies.mass[body] = planet.mass
+	bodies.material[body] = planet.material
 	bodies.trojanOf[body] = host
 	bodies.trojanAngle[body] = DICE.one(stream) <= 3 ? -TROJAN_ANGLE : TROJAN_ANGLE
 	CONDITIONS.planet({ rng: climates, sun, bodies, moons, body, firstMoon: moons.count, scorched: false })
@@ -155,6 +156,7 @@ function fill(params: FillParams): void {
 		bodies.size[body] = size
 		bodies.diameter[body] = settled.diameter
 		bodies.mass[body] = settled.mass
+		bodies.material[body] = settled.material
 		bodies.axis[body] = settled.axis
 		bodies.years[body] = ORBIT.years({ axis: settled.axis, mass: regions.mass[region]! })
 		bodies.inclination[body] = regions.inclination[region]!

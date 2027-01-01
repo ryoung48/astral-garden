@@ -30,6 +30,7 @@ const JOVIAN_DAY_STEP = 2
 
 function create(capacity: number): Conditions {
 	return {
+		material: new Uint8Array(capacity),
 		tilt: new Float32Array(capacity),
 		day: new Float32Array(capacity),
 		lock: new Uint8Array(capacity),
@@ -175,7 +176,9 @@ function planet(params: PlanetParams): void {
 	const heat = GEOLOGY.heat({ size, age: sun.age, density: PLANET.densityOf(bulk), moonSizes, isMoon: false })
 	const zone = ORBIT.zone({ luminosity: sun.luminosity, axis })
 	const type = GEOLOGY.mature({ rng, type: bodies.type[body]!, kind, zone, tidal: 0, heat, size, sun })
-	const form = (formed: number) => CLIMATE.form({ rng, sun, axis, type: formed, kind, size, ...bulk })
+	const material = PLANET.settleMaterial({ ...bulk, material: bodies.material[body]!, spectral: sun.spectral })
+	bodies.material[body] = material
+	const form = (formed: number) => CLIMATE.form({ rng, sun, axis, type: formed, kind, size, material, ...bulk })
 	let climate = form(type)
 	const spin = _spin({ ...params, pressure: climate.pressure })
 	bodies.type[body] = spin.lock === TIDES.STAR ? _lockedType({ type, kind, sun, axis }) : type

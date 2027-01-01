@@ -23,6 +23,10 @@ export type TypeParams = KindParams & { kind: number; scorched: boolean }
 
 export type PlanetParams = { rng: Rng; kind: number; size: number; type: number; scorched: boolean; axis: number; luminosity: number; age: number }
 
-export type Planet = { type: number; diameter: number; mass: number }
+export type Planet = PlanetBulk & { type: number; material: number }
+
+export type Ground = { material: number; density: number }
+
+export type CarbonParams = PlanetBulk & { material: number; spectral: number }
 
 export type DensityParams = Pick<PlanetParams, "rng" | "size" | "axis" | "luminosity" | "age">

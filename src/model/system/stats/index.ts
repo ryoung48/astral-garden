@@ -187,7 +187,7 @@ function _rest(ref: EntityRef): number {
 }
 
 function _world(ref: EntityRef): Stat[] {
-	const { kind: group, diameter, mass } = ENTITIES.worldOf(ref)
+	const { kind: group, diameter, mass, material } = ENTITIES.worldOf(ref)
 	const size = diameter / PLANET.EARTH_KM
 	return [
 		{
@@ -213,6 +213,18 @@ function _world(ref: EntityRef): Stat[] {
 			inputs: [
 				{ label: "Mass", value: UNITS.earths(mass) },
 				{ label: "Diameter squared", value: `÷ ${TEXT.figure(size ** 2)}` },
+			],
+		},
+		{
+			label: "Composition",
+			value: TEXT.capitalize(PLANET.MATERIALS[material]!),
+			note: PLANET.MATERIAL_NOTES[material]!,
+			inputs: [
+				{ label: "Density, Earth is 1", value: TEXT.figure(mass / size ** 3) },
+				{ label: "Mass", value: UNITS.earths(mass) },
+				{ label: "Diameter", value: UNITS.km(diameter) },
+				{ label: "Distance from star", value: UNITS.au(ENTITIES.sunOf(ref).axis) },
+				{ label: "System age", value: UNITS.billionYears(ENTITIES.sunOf(ref).age) },
 			],
 		},
 	]

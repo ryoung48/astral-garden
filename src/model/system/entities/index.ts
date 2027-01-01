@@ -105,6 +105,7 @@ function worldOf(ref: EntityRef): World {
 	const chemistry = source.chemistry[index]!
 	return {
 		type,
+		material: source.material[index]!,
 		kind: source.kind[index]!,
 		diameter: source.diameter[index]!,
 		mass: source.mass[index]!,

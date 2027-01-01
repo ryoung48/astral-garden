@@ -3,6 +3,7 @@ import { ATMOSPHERE } from "@/model/atmosphere"
 import { HABITABILITY } from "@/model/habitability"
 import { PLANET } from "@/model/planet"
 import { SEISMOLOGY } from "@/model/seismology"
+import { SPECTRUM } from "@/model/star/spectrum"
 import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
 import { SURVEY } from "@/model/system/survey"
@@ -90,6 +91,15 @@ test("strong seismic activity warms worlds and melts small ones", () => {
 	}
 	expect(heated).toBeGreaterThan(0)
 	expect(wrong).toBe(0)
+})
+
+test("carbon worlds are rare, never breathable and never around hot young stars", () => {
+	const rocky = worlds.filter((ref) => ["mostly rock", "rock and metal", "carbon"].includes(PLANET.MATERIALS[ENTITIES.worldOf(ref).material]!))
+	const carbon = rocky.filter((ref) => ENTITIES.worldOf(ref).material === PLANET.CARBON)
+	expect(carbon.length / rocky.length).toBeGreaterThan(0.015)
+	expect(carbon.length / rocky.length).toBeLessThan(0.045)
+	expect(carbon.some((ref) => ENTITIES.worldOf(ref).air === ATMOSPHERE.BREATHABLE)).toBe(false)
+	expect(carbon.some(({ system: { stars } }) => stars.count === 1 && stars.spectral[0]! < SPECTRUM.F)).toBe(false)
 })
 
 test("good worlds exist but are rare", () => {

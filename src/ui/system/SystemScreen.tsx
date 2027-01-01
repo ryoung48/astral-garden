@@ -67,6 +67,7 @@ export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index,
 				<SystemInspector
 					{...scene}
 					title={ENTITIES.designation({ system, entity: selected, within: title })}
+					within={title}
 					catalog={NAMING.catalog({ ...place, bodies: system, entity: selected })}
 					tab={tab}
 					onTab={setTab}

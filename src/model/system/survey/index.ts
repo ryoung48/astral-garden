@@ -105,4 +105,11 @@ function setting(ref: EntityRef): Setting {
 	}
 }
 
-export const SURVEY = { quakes, continents, setting }
+function faced(ref: EntityRef): number {
+	const { stars, bodies, moons } = ref.system
+	const own = _moonsOf(ref)
+	const firstMoon = own[0]!
+	return stars.count + bodies.count + SURGES.facing({ bodies, moons, body: ENTITIES.bodyOf(ref), firstMoon, endMoon: firstMoon + own.length })
+}
+
+export const SURVEY = { quakes, continents, setting, faced }

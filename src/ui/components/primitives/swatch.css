@@ -4,8 +4,9 @@
 	width: var(--size-swatch);
 	height: var(--size-swatch);
 	border-radius: calc(var(--space-1) / 2);
+	box-shadow: 0 0 0 var(--stroke-hair) var(--color-swatch-edge);
 }
 
-.swatch-body {
+.swatch-round {
 	border-radius: var(--radius-round);
 }

@@ -61,6 +61,17 @@ test("a count tells how many systems a filter would leave", () => {
 	expect(counts[idOf("Black hole")]).toBe(search("Moon", "Black hole").systems.length)
 })
 
+test("oversized moons are at least 40% as wide as their planet", () => {
+	const wide = matching((ref) => {
+		if (!isMoon(ref)) return false
+		const { bodies, moons } = ref.system
+		const moon = ENTITIES.moonOf(ref)
+		return moons.diameter[moon]! >= 0.4 * bodies.diameter[moons.body[moon]!]!
+	})
+	expect(wide.length).toBeGreaterThan(0)
+	expect(sorted(search("Oversized moon").systems)).toEqual(wide)
+})
+
 test("options are found by everyday words", () => {
 	const labels = (text: string) => FACETS.find({ text }).map(({ label }) => label)
 	expect(labels("earth-like")).toContain("Garden world")

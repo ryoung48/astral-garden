@@ -109,8 +109,6 @@ export const ORBIT = {
 	INNER,
 	OUTER,
 	ZONES,
-	EPISTELLAR_KELVIN,
-	OUTER_KELVIN,
 	axisOf,
 	numberOf,
 	years,

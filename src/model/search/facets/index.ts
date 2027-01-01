@@ -3,6 +3,8 @@ import { BIOSPHERE } from "@/model/biosphere"
 import { CLIMATE } from "@/model/climate"
 import { MAKEUP } from "@/model/climate/makeup"
 import { HABITABILITY } from "@/model/habitability"
+import { PASTA } from "@/model/pasta"
+import type { Word } from "@/model/pasta/types"
 import { PLANET } from "@/model/planet"
 import type { PlanetType } from "@/model/planet/types"
 import type { Choice, Facet, FindParams, Option, PickParams, Placement, WriteParams } from "@/model/search/facets/types"
@@ -16,7 +18,6 @@ import { REGIONS } from "@/model/system/regions"
 import { SURVEY } from "@/model/system/survey"
 import { TIDES } from "@/model/tides"
 import { TEXT } from "@/shared/text"
-import { UNITS } from "@/shared/units"
 
 const WORD_BITS = 32
 const NOTHING = 0
@@ -55,9 +56,20 @@ const TYPE_TEXT: Record<Exclude<PlanetType, "asteroid belt">, [note: string, wor
 const TYPE_CHOICES = Object.entries(TYPE_TEXT).map(([type, [note, words]]): Choice => ({ label: TEXT.capitalize(type), note, words }))
 const SIMPLEST = Float64Array.of(0, 2, 4, 7, BIOSPHERE.SAPIENCE)
 const SEA_FROM = Float64Array.of(Number.MIN_VALUE, 0.3, 0.7)
-const DEEP_COLD = 223.15
-const SCORCHING = 473.15
-const MILD = { from: UNITS.celsius(BIOSPHERE.TEMPERATE.from), to: UNITS.celsius(BIOSPHERE.TEMPERATE.to) }
+const OVERSIZED = 0.4
+const TEMPERATURE_TEXT: Record<Word, [note: string, words?: string]> = {
+	cryogenic: ["Never thaws, and averages below −100 °C.", "ice cold frozen"],
+	frozen: ["Never thaws, even in the hottest season.", "ice cold"],
+	cold: ["Thaws in summer, but averages below 5 °C.", "chilly"],
+	temperate: ["Mild on average, with a cool season.", "mild earth-like"],
+	tropical: ["Warm all year, and never above 40 °C.", "warm"],
+	superseasonal: ["Cool winters and summers above 40 °C.", "extreme seasons"],
+	hyperseasonal: ["Summers above 40 °C with freezing winters, or above 60 °C.", "extreme seasons"],
+	hot: ["Warm all year, with summers of 40 to 60 °C."],
+	torrid: ["Warm all year, with summers of 60 to 90 °C.", "hot"],
+	boiling: ["Warm all year, with summers above 90 °C.", "hot"],
+	scorching: ["Above 100 °C even in the coldest season.", "hot burning"],
+}
 
 function _isBelt(ref: EntityRef): boolean {
 	return ENTITIES.isBelt(ref)
@@ -71,10 +83,7 @@ function _bodyBits(ref: EntityRef): number {
 
 function _temperatureBits(ref: EntityRef): number {
 	const { worlds, row } = ENTITIES.rowOf(ref)
-	const kelvin = worlds.kelvin[row]!
-	const mild = BIOSPHERE.isTemperate(kelvin)
-	const cool = kelvin < BIOSPHERE.TEMPERATE.from
-	return flags(kelvin < DEEP_COLD, cool && kelvin >= DEEP_COLD, mild, !cool && !mild && kelvin < SCORCHING, kelvin >= SCORCHING)
+	return 1 << PASTA.WORDS.indexOf(PASTA.word({ kelvin: worlds.kelvin[row]!, hottest: worlds.hottest[row]!, coldest: worlds.coldest[row]! }))
 }
 
 function _seaBits(ref: EntityRef): number {
@@ -111,6 +120,7 @@ function _featureBits(ref: EntityRef): number {
 		SEISMOLOGY.regime(worlds.heat[row]! + worlds.surge[row]!) === SEISMOLOGY.EXTREME,
 		ENTITIES.trojanHost(ref) !== ENTITIES.NONE,
 		planet && ref.system.bodies.center[row] === REGIONS.BARYCENTER,
+		!planet && worlds.diameter[row]! >= OVERSIZED * ref.system.bodies.diameter[ref.system.moons.body[row]!]!,
 	)
 }
 
@@ -187,13 +197,7 @@ const FACETS_LIST: Facet[] = [
 	{
 		title: "Temperature",
 		about: "world",
-		choices: [
-			{ label: "Frozen", note: `Below ${UNITS.celsius(DEEP_COLD)} on average.`, words: "ice cold" },
-			{ label: "Cold", note: `${UNITS.celsius(DEEP_COLD)} to ${MILD.from} on average.` },
-			{ label: "Temperate", note: `${MILD.from} to ${MILD.to} on average.`, words: "mild warm earth-like" },
-			{ label: "Hot", note: `${MILD.to} to ${UNITS.celsius(SCORCHING)} on average.`, words: "warm" },
-			{ label: "Scorching", note: `Above ${UNITS.celsius(SCORCHING)} on average.`, words: "hot burning" },
-		],
+		choices: PASTA.WORDS.map((word) => ({ label: TEXT.capitalize(word), note: TEMPERATURE_TEXT[word][0], words: TEMPERATURE_TEXT[word][1] })),
 		bits: solid(_temperatureBits),
 	},
 	{
@@ -227,6 +231,7 @@ const FACETS_LIST: Facet[] = [
 			{ label: "Extreme quakes", note: "The highest level of seismic activity.", words: "volcanic seismic volcanoes" },
 			{ label: "Trojan", note: "Shares a larger planet's orbit.", words: "co-orbital" },
 			{ label: "Circles two stars", words: "circumbinary binary tatooine" },
+			{ label: "Oversized moon", note: "A moon at least 40% as wide as its planet. Ours is 27%.", words: "twin large big double planet" },
 		],
 		bits: solid(_featureBits),
 	},

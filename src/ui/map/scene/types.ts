@@ -8,6 +8,7 @@ export type SceneParams = {
 	seed: string
 	onPick: (system: number) => void
 	onHover: (system: number | null) => void
+	onReady: () => void
 }
 
 export type SceneHandle = {

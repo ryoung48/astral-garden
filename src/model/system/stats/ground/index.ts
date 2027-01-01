@@ -1,56 +1,33 @@
 import { MAKEUP } from "@/model/climate/makeup"
-import { CONTINENTS } from "@/model/continents"
 import { PLANET } from "@/model/planet"
 import { SEISMOLOGY } from "@/model/seismology"
 import { ENTITIES } from "@/model/system/entities"
-import type { EntityRef } from "@/model/system/entities/types"
-import type { PiecesParams, QuakesParams, RaiserParams, ShapeParams, TidesParams } from "@/model/system/stats/ground/types"
+import type { DesignationParams, EntityRef } from "@/model/system/entities/types"
+import type { RaiserParams, ShapeParams, TidesParams } from "@/model/system/stats/ground/types"
 import { SURVEY } from "@/model/system/survey"
-import type { Stat, StatInput } from "@/shared/stat/types"
+import type { Stat, StatInput, Tint } from "@/shared/stat/types"
 import { TEXT } from "@/shared/text"
-import { UNITS } from "@/shared/units"
 
-const LAND_NAMES = {
-	major: { one: "continent", many: "continents" },
-	minor: { one: "large island", many: "large islands" },
-	small: "small islands",
-}
-const SEA_NAMES = { major: { one: "major sea", many: "major seas" }, minor: { one: "minor sea", many: "minor seas" }, small: "lakes" }
+const LAND_NAMES = { one: "continent", many: "continents" }
+const SEA_NAMES = { one: "major sea", many: "major seas" }
 const MOST_TIDES = 4
 const LEAST_POINTS = 0.01
+const SOURCES = { inner: 0, flexing: 1, surge: 2 }
 const HALF = 0.5
 const LEAST_SEA = 0.01
-
-function _pieces({ pieces: { major, majorCount, minor, minorCount, small }, names }: PiecesParams): StatInput[] {
-	return [
-		{ label: `In ${TEXT.count({ count: majorCount, ...names.major })}`, share: major },
-		{ label: `In ${TEXT.count({ count: minorCount, ...names.minor })}`, share: minor },
-		{ label: `In ${names.small}`, share: small },
-	].flatMap(({ label, share }) => (share > 0 ? [{ label, value: TEXT.percent(share) }] : []))
-}
 
 function _shape({ land, sea, water }: ShapeParams): string {
 	if (water < LEAST_SEA) return "Unbroken land"
 	if (1 - water < LEAST_SEA) return "No land"
-	if (water < HALF) return sea.majorCount > 0 ? TEXT.count({ count: sea.majorCount, ...SEA_NAMES.major }) : "Small seas"
-	return land.majorCount > 0 ? TEXT.count({ count: land.majorCount, ...LAND_NAMES.major }) : "Islands only"
+	if (water < HALF) return sea.majorCount > 0 ? TEXT.count({ count: sea.majorCount, ...SEA_NAMES }) : "Small seas"
+	return land.majorCount > 0 ? TEXT.count({ count: land.majorCount, ...LAND_NAMES }) : "Islands only"
 }
 
-function _continentality(ref: EntityRef): Stat {
-	const { water } = ENTITIES.worldOf(ref)
-	const { gathering, land, sea } = SURVEY.continents(ref)
-	return {
-		label: "Continentality",
-		value: _shape({ land, sea, water }),
-		note: "How far land and sea are gathered into a few big pieces instead of many small ones.",
-		inputs: [
-			{ label: TEXT.capitalize(CONTINENTS.GATHERINGS[gathering]!), value: `${gathering} of ${CONTINENTS.MOST_GATHERED}` },
-			{ label: "Land", value: TEXT.percent(1 - water) },
-			..._pieces({ pieces: land, names: LAND_NAMES }),
-			{ label: "Sea", value: TEXT.percent(water) },
-			..._pieces({ pieces: sea, names: SEA_NAMES }),
-		],
-	}
+function coverage(ref: EntityRef): StatInput[] {
+	const { worlds, row } = ENTITIES.rowOf(ref)
+	if (worlds.kind[row] === PLANET.JOVIAN || worlds.liquid[row] === MAKEUP.MOLTEN) return []
+	const { land, sea } = SURVEY.continents(ref)
+	return [{ label: "Land and sea", value: _shape({ land, sea, water: worlds.water[row]! }) }]
 }
 
 function _settled(points: number): number {
@@ -58,60 +35,46 @@ function _settled(points: number): number {
 }
 
 function _raiser({ ref, entity }: RaiserParams): string {
-	const { system } = ref
-	if (!ENTITIES.isStar({ system, entity })) return ENTITIES.name({ system, entity })
-	return ENTITIES.centerName(ENTITIES.isMoon(ref) ? { system, entity: ENTITIES.hostOf(ref) } : ref)
+	if (!ENTITIES.isStar({ ...ref, entity })) return ENTITIES.label({ ...ref, entity })
+	return ENTITIES.centerLabel(ENTITIES.isMoon(ref) ? { ...ref, entity: ENTITIES.hostOf(ref) } : ref)
 }
 
 function _tides({ ref, tides, surge }: TidesParams): StatInput[] {
 	const shown = tides.slice(0, MOST_TIDES).filter(({ meters }) => meters >= LEAST_POINTS)
+	const tint: Tint = { scale: "source", at: SOURCES.surge }
 	const rest = surge - shown.reduce((sum, { meters }) => sum + meters, 0)
 	return [
-		...shown.map(({ entity, meters }) => ({ label: `Surface tide from ${_raiser({ ref, entity })}`, value: TEXT.signed(meters) })),
-		...(rest >= LEAST_POINTS ? [{ label: "Other surface tides", value: TEXT.signed(rest) }] : []),
+		...shown.map(({ entity, meters }) => ({ label: `Surface tide from ${_raiser({ ref, entity })}`, value: TEXT.signed(meters), tint })),
+		...(rest >= LEAST_POINTS ? [{ label: "Other surface tides", value: TEXT.signed(rest), tint }] : []),
 	]
 }
 
-function _activity({ ref, quakes: { residual, flexing, tides, surge, stress, regime } }: QuakesParams): Stat {
-	return {
-		label: "Seismic activity",
-		value: `${TEXT.figure(_settled(stress))}, ${SEISMOLOGY.REGIMES[regime]}`,
-		note: `How strongly the ground is heated and strained. It is ${Array.from(SEISMOLOGY.REGIME_ABOVE, (above, step) => `${SEISMOLOGY.REGIMES[step + 1]} above ${above}`).join(", ")}.`,
-		inputs: [
-			{ label: "Heat left from forming", value: TEXT.figure(residual) },
-			...(ENTITIES.isMoon(ref) ? [{ label: "Tidal flexing by its planet", value: TEXT.signed(_settled(flexing)) }] : []),
-			..._tides({ ref, tides, surge }),
-			{ label: "Total", value: TEXT.figure(_settled(stress)) },
-		],
-	}
-}
-
-function _crust({ ref, quakes: { stress, regime, crust } }: QuakesParams): Stat[] {
-	const { worlds, row } = ENTITIES.rowOf(ref)
-	if (crust === SEISMOLOGY.NONE) return []
-	const { name, note } = SEISMOLOGY.CRUSTS[crust]!
+function of(ref: DesignationParams): Stat[] {
+	if (ENTITIES.worldOf(ref).kind === PLANET.JOVIAN) return []
+	const { residual, flexing, tides, surge, stress, regime, crust } = SURVEY.quakes(ref)
+	const tint: Tint = { scale: "quakes", at: regime }
 	return [
 		{
-			label: "Crust",
-			value: TEXT.capitalize(name),
-			note,
+			label: "Seismology",
+			value: `${TEXT.figure(_settled(stress))}, ${SEISMOLOGY.REGIMES[regime]}`,
+			tint,
 			inputs: [
-				{ label: "Seismic activity", value: `${TEXT.figure(_settled(stress))}, ${SEISMOLOGY.REGIMES[regime]}` },
-				{ label: "Type", value: TEXT.capitalize(PLANET.TYPES[worlds.type[row]!]!) },
-				{ label: "Temperature", value: UNITS.celsius(worlds.kelvin[row]!) },
-				{ label: "Sea cover", value: TEXT.percent(worlds.water[row]!) },
-				{ label: "Gravity", value: `${TEXT.figure(PLANET.gravity(ENTITIES.worldOf(ref)))} g` },
-				{ label: "System age", value: UNITS.billionYears(ENTITIES.sunOf(ref).age) },
+				{ label: "Heat left from forming", value: TEXT.figure(residual), tint: { scale: "source", at: SOURCES.inner } },
+				...(ENTITIES.isMoon(ref)
+					? [
+							{
+								label: `Tidal flexing by ${ENTITIES.label({ ...ref, entity: ENTITIES.hostOf(ref) })}`,
+								value: TEXT.signed(_settled(flexing)),
+								tint: { scale: "source" as const, at: SOURCES.flexing },
+							},
+						]
+					: []),
+				..._tides({ ref, tides, surge }),
+				{ label: "Total", value: TEXT.figure(_settled(stress)), tint },
+				...(crust === SEISMOLOGY.NONE ? [] : [{ label: "Crust", value: TEXT.capitalize(SEISMOLOGY.CRUSTS[crust]!) }]),
 			],
 		},
 	]
 }
 
-function of(ref: EntityRef): Stat[] {
-	const { worlds, row } = ENTITIES.rowOf(ref)
-	if (worlds.kind[row] === PLANET.JOVIAN) return []
-	const quaking = { ref, quakes: SURVEY.quakes(ref) }
-	return [...(worlds.liquid[row] === MAKEUP.MOLTEN ? [] : [_continentality(ref)]), _activity(quaking), ..._crust(quaking)]
-}
-
-export const GROUND_STATS = { of }
+export const GROUND_STATS = { coverage, of }

@@ -1,6 +1,6 @@
 import { MAKEUP } from "@/model/climate/makeup"
 import { PLANET } from "@/model/planet"
-import type { Crust, CrustParams, SettingParams } from "@/model/seismology/types"
+import type { CrustParams, SettingParams } from "@/model/seismology/types"
 
 const REGIMES = ["dead", "low", "active", "extreme"] as const
 const DEAD = 0
@@ -8,19 +8,19 @@ const LOW = 1
 const EXTREME = 3
 const REGIME_ABOVE = Uint8Array.of(1, 10, 100)
 
-const CRUSTS: Crust[] = [
-	{ name: "mature plates", note: "Stiff plates drift and sink, as on today's Earth, leaving long mountain chains, deep trenches and wide oceans." },
-	{ name: "early plates", note: "The first lasting plates, on a world hotter inside than Earth. Mountains are broad but low." },
-	{ name: "episodic plates", note: "Plates start, stall and start again, so mountains and trenches come in broken stretches." },
-	{ name: "sluggish plates", note: "Slow plates are carried by the hot rock beneath, squeezing land into very broad highlands." },
-	{ name: "ridges only", note: "Plates spread apart at ridges in the sea but never sink, so land piles up into plateaus." },
-	{ name: "distributed", note: "Many small plates bend all the way through, leaving knots of mountains and long island arcs." },
-	{ name: "squishy lid", note: "Melt from below keeps the crust soft, so it stretches and folds instead of forming lasting plates." },
-	{ name: "deformable lid", note: "The crust is too weak for plates or tall mountains. Folds are low and volcanoes are almost everywhere." },
-	{ name: "drips and plumes", note: "One unbroken shell. Hot plumes lift volcanic highlands while cold patches sink into basins." },
-	{ name: "heat pipes", note: "A very hot interior cools through volcanoes, and lava keeps burying the surface." },
-	{ name: "stagnant lid", note: "Little heat is left. The crust is one thick, still shell that keeps its old craters and volcanoes." },
-	{ name: "young crust", note: "The crust has only just hardened, and nothing has reshaped it yet." },
+const CRUSTS = [
+	"mature plates",
+	"early plates",
+	"episodic plates",
+	"sluggish plates",
+	"ridges only",
+	"distributed",
+	"squishy lid",
+	"deformable lid",
+	"drips and plumes",
+	"heat pipes",
+	"stagnant lid",
+	"young crust",
 ]
 const MATURE = 0
 const EARLY = 1

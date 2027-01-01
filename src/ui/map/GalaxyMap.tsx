@@ -92,7 +92,16 @@ export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) 
 				<canvas ref={canvasRef} className="map-canvas" aria-label="Galaxy map. Drag to pan, scroll to zoom, click a star to open its system." />
 			</Shell>
 			{system !== null && (
-				<SystemScreen key={system} seed={params.seed} system={system} naming={naming} snapshot={snapshot} transport={transport} onBack={leaveSystem} />
+				<SystemScreen
+					key={system}
+					seed={params.seed}
+					system={system}
+					capital={galaxy.homes.includes(system)}
+					naming={naming}
+					snapshot={snapshot}
+					transport={transport}
+					onBack={leaveSystem}
+				/>
 			)}
 		</>
 	)

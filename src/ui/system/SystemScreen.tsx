@@ -19,8 +19,8 @@ import { useRocks } from "@/ui/system/useRocks"
 import { useSurfaces } from "@/ui/system/useSurfaces"
 import "./system.css"
 
-export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index, naming, snapshot, transport, onBack }) => {
-	const system = useMemo(() => SYSTEM.generate({ seed, system: index }), [seed, index])
+export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index, capital, naming, snapshot, transport, onBack }) => {
+	const system = useMemo(() => SYSTEM.generate({ seed, system: index, capital }), [seed, index, capital])
 	const layout = useMemo(() => LAYOUT.build({ system, index }), [system, index])
 	const [selected, setSelected] = useState(0)
 	const [tab, setTab] = useState<InspectorTab>("details")

@@ -10,6 +10,7 @@ export type Slots = {
 	kind: Uint8Array
 	anomaly: Uint8Array
 	trojans: Uint8Array
+	home: number
 }
 
 export type Anomalies = { region: Uint8Array; type: Uint8Array }
@@ -36,8 +37,8 @@ export type WalkParams = {
 
 export type LayoutParams = { rng: Rng; slots: Slots; zones: Bands; range: Range; total: number; baseline: Baseline }
 
-export type AssignParams = { rng: Rng; slots: Slots; ordinary: number; kind: number; count: number; skip: number }
+export type AssignParams = { rng: Rng; slots: Slots; ordinary: number; kind: number; count: number; skip: number; home: number }
 
-export type PlaceParams = RegionRef & { rng: (stage: string) => Rng; stars: Stars; worlds: Worlds; anomalies: Anomalies }
+export type PlaceParams = RegionRef & { rng: (stage: string) => Rng; stars: Stars; worlds: Worlds; anomalies: Anomalies; capital: boolean }
 
 export type ReorderParams<T> = { from: T; to: T; order: Uint8Array }

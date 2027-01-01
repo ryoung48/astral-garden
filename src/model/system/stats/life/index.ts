@@ -10,6 +10,10 @@ import { TEXT } from "@/shared/text"
 import { UNITS } from "@/shared/units"
 
 const MOST_ROLLED = 10
+const ORIGINS = new Map([
+	[BIOSPHERE.ENGINEERED, " It was put here on purpose, whatever the conditions."],
+	[BIOSPHERE.HOMEWORLD, " A nation's people began here, so this is always so on a homeworld."],
+])
 
 function _factors({ labels, modifiers }: FactorParams): StatInput[] {
 	return labels.map((label, factor) => ({ label, value: TEXT.signed(modifiers[factor]!) })).filter((_, factor) => modifiers[factor] !== 0)
@@ -32,8 +36,8 @@ function _life(ref: EntityRef): Stat {
 		coldest: worlds.coldest[row]!,
 	}
 	const modifiers = BIOSPHERE.modifiers(habitat)
-	const engineered = ecology === BIOSPHERE.ENGINEERED
-	const origin = engineered ? " It was put here on purpose, whatever the conditions." : ""
+	const rolled = ecology !== BIOSPHERE.ENGINEERED && ecology !== BIOSPHERE.HOMEWORLD
+	const origin = ORIGINS.get(ecology) ?? ""
 	return {
 		label: "Life",
 		value: TEXT.capitalize(BIOSPHERE.STAGES[stage]!),
@@ -41,13 +45,13 @@ function _life(ref: EntityRef): Stat {
 		inputs: [
 			{ label: "Kind", value: TEXT.capitalize(BIOSPHERE.ECOLOGIES[ecology]!) },
 			{ label: "Stage", value: `${stage} of ${BIOSPHERE.STAGES.length - 1}` },
-			...(engineered
-				? []
-				: [
+			...(rolled
+				? [
 						{ label: "Luck", value: `+ 0 to ${MOST_ROLLED}` },
 						..._factors({ labels: BIOSPHERE.FACTORS, modifiers }),
 						{ label: "Chance of any life", value: TEXT.percent(BIOSPHERE.chance(habitat)) },
-					]),
+					]
+				: []),
 			{ label: "Air type", value: TEXT.capitalize(ATMOSPHERE.AIRS[air]!) },
 			{ label: "Temperature", value: UNITS.celsius(habitat.kelvin) },
 			{ label: "Age", value: UNITS.billionYears(age) },

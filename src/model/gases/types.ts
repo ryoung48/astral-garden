@@ -23,3 +23,11 @@ export type HoldParams = Pick<GasParams, "diameter" | "mass" | "warmth"> & { gas
 export type VapourParams = { gas: number; kelvin: number }
 
 export type LimitParams = { weights: Float64Array; limits: Float64Array }
+
+export type TolerableParams = Pick<GasParams, "hazards"> & { gas: number }
+
+export type DangerParams = Pick<GasParams, "air" | "pressure"> & { shares: Float64Array }
+
+export type Dangers = { toxic: number[]; flammable: number[] }
+
+export type HazardParams = Dangers & Pick<GasParams, "hazards">

@@ -1,6 +1,6 @@
 import { ATMOSPHERE } from "@/model/atmosphere"
 import { MAKEUP } from "@/model/climate/makeup"
-import type { GasParams, HoldParams, LimitParams, VapourParams } from "@/model/gases/types"
+import type { DangerParams, Dangers, GasParams, HazardParams, HoldParams, LimitParams, TolerableParams, VapourParams } from "@/model/gases/types"
 import { PLANET } from "@/model/planet"
 import { RANDOM } from "@/shared/random"
 
@@ -59,6 +59,22 @@ const MODEST_LIFE = 2
 const OXYGEN_BAR = { min: 0.1, max: 0.3, low: 0.07, high: 0.5 }
 const MOST_OXYGEN = 0.35
 const MOST_TOXIC_BAR = 0.005
+const SAFE_SHARE = 0.5
+const TOXIC_BAR = new Float64Array(COUNT).fill(Number.POSITIVE_INFINITY)
+TOXIC_BAR[AMMONIA] = 0.0003
+TOXIC_BAR[MONOXIDE] = 0.0012
+TOXIC_BAR[SULFIDE] = 0.0001
+TOXIC_BAR[CHLORIDE] = 0.00005
+TOXIC_BAR[DIOXIDE] = 0.04
+TOXIC_BAR[SULFUR] = 0.0001
+TOXIC_BAR[CHLORINE] = 0.00001
+const FLAMMABLE_SHARE = new Float64Array(COUNT).fill(Number.POSITIVE_INFINITY)
+FLAMMABLE_SHARE[HYDROGEN] = 0.04
+FLAMMABLE_SHARE[METHANE] = 0.05
+FLAMMABLE_SHARE[AMMONIA] = 0.15
+FLAMMABLE_SHARE[MONOXIDE] = 0.125
+FLAMMABLE_SHARE[SULFIDE] = 0.04
+const BURNING_OXYGEN = 0.05
 const CARBON_DIOXIDE_LEFT = 0.3
 const TELLURIC = PLANET.type("telluric")
 const SEA_GAS = new Map<number, number>([
@@ -174,6 +190,11 @@ function _oxygen({ hazards, pressure }: GasParams, roll: () => number): number {
 	return Math.min(MOST_OXYGEN, bar / pressure)
 }
 
+function _tolerated({ gas, hazards }: TolerableParams): number {
+	const tainted = (gas === MONOXIDE && hazards & ATMOSPHERE.GAS_MIX) || (gas === SULFUR && hazards & ATMOSPHERE.SULPHUR)
+	return tainted ? MOST_TOXIC_BAR : Math.min(MOST_TOXIC_BAR, TOXIC_BAR[gas]! * SAFE_SHARE)
+}
+
 function mix(world: GasParams): Float64Array {
 	const { air, diameter, mass, hazards, pressure, kelvin, warmth } = world
 	if (air === ATMOSPHERE.VACUUM) return new Float64Array(COUNT)
@@ -193,17 +214,34 @@ function mix(world: GasParams): Float64Array {
 		limits[gas] = Math.min(1, _vapour({ gas, kelvin }) / pressure)
 	}
 	if (breathable) {
-		for (const gas of [DIOXIDE, MONOXIDE, SULFUR, SULFIDE, CHLORIDE, CHLORINE]) limits[gas] = Math.min(limits[gas]!, MOST_TOXIC_BAR / pressure)
+		for (const gas of [AMMONIA, DIOXIDE, MONOXIDE, SULFUR, SULFIDE, CHLORIDE, CHLORINE]) {
+			limits[gas] = Math.min(limits[gas]!, _tolerated({ gas, hazards }) / pressure)
+		}
 		for (const gas of [HYDROGEN, METHANE, OXYGEN]) weights[gas] = 0
 	}
 	weights[sea.gas] = sea.share > 0 ? 0 : weights[sea.gas]!
 	const rest = _limited({ weights, limits })
-	const safe = breathable && sea.gas !== STEAM ? MOST_TOXIC_BAR / pressure : WETTEST - oxygen
+	const safe = breathable && sea.gas !== STEAM ? _tolerated({ gas: sea.gas, hazards }) / pressure : WETTEST - oxygen
 	const wet = Math.min(sea.share, safe)
 	const shares = rest.map((share) => share * (1 - oxygen - wet))
 	shares[OXYGEN]! += oxygen
 	shares[sea.gas]! += wet
 	return shares
+}
+
+function dangers({ shares, air, pressure }: DangerParams): Dangers {
+	if (air <= ATMOSPHERE.TRACE || air === ATMOSPHERE.GAS) return { toxic: [], flammable: [] }
+	const present = ranked(shares)
+	const burns = shares[OXYGEN]! >= BURNING_OXYGEN
+	return {
+		toxic: present.filter((gas) => shares[gas]! * pressure >= TOXIC_BAR[gas]!),
+		flammable: present.filter((gas) => burns && shares[gas]! >= FLAMMABLE_SHARE[gas]!),
+	}
+}
+
+function hazardsIn({ hazards, toxic, flammable }: HazardParams): number {
+	const named = hazards & ATMOSPHERE.SULPHUR ? toxic.filter((gas) => gas !== SULFUR && gas !== SULFIDE) : toxic
+	return named.length + flammable.length > 0 ? hazards | ATMOSPHERE.GAS_MIX : hazards
 }
 
 function ranked(shares: Float64Array): number[] {
@@ -212,4 +250,4 @@ function ranked(shares: Float64Array): number[] {
 		.sort((a, b) => shares[b]! - shares[a]!)
 }
 
-export const GASES = { NAMES, FORMULAS, OXYGEN, escapeSpeed, mix, ranked }
+export const GASES = { NAMES, FORMULAS, OXYGEN, escapeSpeed, mix, ranked, dangers, hazardsIn }

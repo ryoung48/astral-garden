@@ -60,7 +60,6 @@ function _temperature({ worlds, row, warmth, eccentricity }: TemperatureParams):
 function _air({ worlds, row, warmth, age }: AirParams): Stat[] {
 	const pressure = worlds.pressure[row]!
 	const thickness = { label: "Thickness", value: TEXT.capitalize(ATMOSPHERE.THICKNESSES[worlds.thickness[row]!]!) }
-	const hazards = ATMOSPHERE.hazardNames(worlds.hazards[row]!)
 	const kind = TEXT.capitalize(ATMOSPHERE.AIRS[worlds.air[row]!]!)
 	const bulk = { diameter: worlds.diameter[row]!, mass: worlds.mass[row]! }
 	const shares = GASES.mix({
@@ -81,6 +80,9 @@ function _air({ worlds, row, warmth, age }: AirParams): Stat[] {
 		kelvin: worlds.kelvin[row]!,
 		life: worlds.life[row]!,
 	})
+	const dangers = GASES.dangers({ shares, pressure, air: worlds.air[row]! })
+	const hazards = ATMOSPHERE.hazardNames(GASES.hazardsIn({ ...dangers, hazards: worlds.hazards[row]! }))
+	const named = (found: number[]) => found.map((gas) => GASES.FORMULAS[gas]).join(", ")
 	const gases = GASES.ranked(shares).filter((gas) => shares[gas]! >= LEAST_SHARE)
 	return [
 		{
@@ -112,6 +114,8 @@ function _air({ worlds, row, warmth, age }: AirParams): Stat[] {
 				thickness,
 				...(worlds.oddity[row] ? [{ label: "Oddity", value: TEXT.capitalize(ATMOSPHERE.ODDITIES[worlds.oddity[row]!]!) }] : []),
 				{ label: "Hazards", value: hazards.length > 0 ? TEXT.capitalize(hazards.join(", ")) : "None" },
+				...(dangers.toxic.length > 0 ? [{ label: "Toxic gases", value: named(dangers.toxic) }] : []),
+				...(dangers.flammable.length > 0 ? [{ label: "Burns with oxygen", value: named(dangers.flammable) }] : []),
 			],
 		},
 		{

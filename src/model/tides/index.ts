@@ -60,10 +60,11 @@ function chance(pull: number): number {
 	return DICE.odds(LOCKED_ROLL - pull)
 }
 
-function settle({ rng, modifier, period, lock, day, tilt }: SettleParams): Spin {
+function settle({ rng, modifier, period, lock, day, tilt, mutual = false }: SettleParams): Spin {
 	let roll = DICE.two(rng) + modifier
-	if (roll >= LOCKED_ROLL && DICE.two(rng) === LOCKED_ROLL) roll = DICE.two(rng)
+	if (!mutual && roll >= LOCKED_ROLL && DICE.two(rng) === LOCKED_ROLL) roll = DICE.two(rng)
 	const upright = tilt > 3 ? DICE.two(rng) / 10 : tilt
+	if (mutual) return { day: period, tilt: upright, lock, pull: LOCKED_ROLL }
 	if (roll >= LOCKED_ROLL) return { day: period, tilt: upright, lock, pull: modifier }
 	if (roll === RESONANT_ROLL) return { day: (period * 2) / 3, tilt: upright, lock: RESONANT, pull: modifier }
 	if (roll === 10) return { day: DICE.one(rng) * 10 * HOURS_PER_DAY, tilt: tilt < 90 ? 180 - tilt : tilt, lock: FREE, pull: modifier }

@@ -1,19 +1,22 @@
 import type { PLANET } from "@/model/planet"
 import type { World } from "@/model/system/entities/types"
-import type { Finish } from "@/ui/workers/surfaces/types"
+import type { Colors, Kind, SurfaceParams } from "@/ui/workers/surfaces/types"
 
 export type PlanetLook = (typeof PLANET.TYPES)[number]
 
 export type Style = {
-	color: string
-	maps: number
-	finish: Finish
+	kind: Kind
 	relief: number
 	clouds: number
-	air: string | null
-	depth: number
+	air: SurfaceParams["air"]
 	locked: boolean
+	dials: Record<string, number[]>
+	colors: Colors
+	looks: ({ color: string } & Record<string, string | string[]>)[]
+	frozen?: { color: string }
 }
+
+export type Climate = { frost: number; cold: number; breath: number }
 
 export type Surfaces = ReadonlyMap<number, ImageBitmap>
 

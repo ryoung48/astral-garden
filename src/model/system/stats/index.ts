@@ -5,7 +5,6 @@ import { SPECTRUM } from "@/model/star/spectrum"
 import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
 import { HIERARCHY } from "@/model/system/hierarchy"
-import { REGIONS } from "@/model/system/regions"
 import type { PathParams } from "@/model/system/stats/types"
 import type { System } from "@/model/system/types"
 import type { Stat } from "@/shared/stat/types"
@@ -28,7 +27,9 @@ function spectralType({ system: { stars }, entity: star }: EntityRef): string {
 }
 
 function kind(ref: EntityRef): string {
-	return ENTITIES.isStar(ref) ? spectralType(ref) : TEXT.capitalize(PLANET.TYPES[ENTITIES.worldOf(ref).type]!)
+	if (ENTITIES.isStar(ref)) return spectralType(ref)
+	const { type, frozen } = ENTITIES.worldOf(ref)
+	return TEXT.capitalize(frozen ? `frozen ${PLANET.TYPES[type]}` : PLANET.TYPES[type]!)
 }
 
 function _path({ around, axis, eccentricity, inclination, years, mass, length }: PathParams): Stat[] {
@@ -201,16 +202,10 @@ function _world(ref: EntityRef): Stat[] {
 	]
 }
 
-function _region({ system, entity: index }: EntityRef) {
-	const regions = REGIONS.of(system.stars)
-	const region = regions.center.indexOf(system.bodies.center[ENTITIES.bodyOf({ system, entity: index })]!)
-	return { mass: regions.mass[region]!, luminosity: regions.luminosity[region]! }
-}
-
 function _body(ref: EntityRef): Stat[] {
 	const { bodies } = ref.system
 	const body = ENTITIES.bodyOf(ref)
-	const { mass, luminosity } = _region(ref)
+	const { mass, luminosity } = ENTITIES.sunOf(ref)
 	const axis = bodies.axis[body]!
 	return [
 		...(ENTITIES.isBelt(ref) ? _belt(ref) : _world(ref)),
@@ -233,7 +228,7 @@ function _moon(ref: EntityRef): Stat[] {
 	const planet = { system: ref.system, entity: ENTITIES.hostOf(ref) }
 	return [
 		..._world(ref),
-		_zone({ luminosity: _region(planet).luminosity, axis: ref.system.bodies.axis[ENTITIES.bodyOf(planet)]! }),
+		_zone(ENTITIES.sunOf(ref)),
 		..._path({
 			around: ENTITIES.name(planet),
 			axis: moons.distance[moon]!,

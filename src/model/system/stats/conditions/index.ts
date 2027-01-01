@@ -32,7 +32,7 @@ function _temperature({ worlds, row, warmth }: TemperatureParams): Stat {
 	const trapped = absorbed * (1 + greenhouse) ** 0.25
 	return {
 		label: "Temperature",
-		value: TEXT.capitalize(molten ? "molten" : PASTA.word({ kelvin: worlds.kelvin[row]!, hottest: worlds.hottest[row]!, coldest: worlds.coldest[row]! })),
+		value: TEXT.capitalize(PASTA.word({ kelvin: worlds.kelvin[row]!, hottest: worlds.hottest[row]!, coldest: worlds.coldest[row]! })),
 		tint: { scale: "temperature", at: worlds.kelvin[row]! },
 		inputs: [
 			{ label: "Bare rock in this starlight", ..._heat(warmth) },

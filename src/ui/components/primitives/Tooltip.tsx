@@ -43,11 +43,11 @@ const Bubble: React.FC<{ id: string; anchor: Element; side: Side; stat: TooltipP
 			<dl>
 				{inputs.map(({ label, value, tint }) => (
 					<div key={label}>
-						<dt>
+						<dt>{label}</dt>
+						<dd>
 							{tinted && <Swatch color={tint ? STAT_COLOR.css(tint) : STAT_COLOR.neutral} shape="round" />}
-							{label}
-						</dt>
-						<dd>{value}</dd>
+							{value}
+						</dd>
 					</div>
 				))}
 			</dl>

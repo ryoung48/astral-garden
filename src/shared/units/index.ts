@@ -2,9 +2,14 @@ import { TEXT } from "@/shared/text"
 
 const DAYS_PER_YEAR = 365.25
 const HOURS_PER_DAY = 24
+const FREEZING_KELVIN = 273.15
 const LONGEST_IN_HOURS = 72
 
 const unit = (suffix: string) => (value: number) => `${TEXT.figure(value)} ${suffix}`
+
+function celsius(kelvin: number): string {
+	return `${TEXT.figure(Math.round(kelvin - FREEZING_KELVIN)).replace("-", "−")} °C`
+}
 
 function years(value: number): string {
 	return value < 1 ? `${TEXT.figure(value * DAYS_PER_YEAR)} days` : `${TEXT.figure(value)} years`
@@ -23,6 +28,9 @@ export const UNITS = {
 	km: unit("km"),
 	kilometersPerSecond: unit("km/s"),
 	kelvin: unit("K"),
+	celsius,
+	warming: (kelvin: number) => `${TEXT.signed(Math.round(kelvin))} °C`,
+	meters: unit("m"),
 	earths: unit("Earths"),
 	suns: unit("Suns"),
 	billionYears: unit("billion years"),

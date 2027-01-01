@@ -87,7 +87,7 @@ function _air({ worlds, row, warmth, age }: AirParams): Stat {
 	const gases = GASES.ranked(shares).filter((gas) => shares[gas]! >= LEAST_SHARE)
 	return STAT.fold({
 		stat: {
-			label: "Air",
+			label: "Atmosphere",
 			value:
 				gases
 					.slice(0, MAIN_GASES)

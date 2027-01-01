@@ -69,15 +69,17 @@ test(
 	SLOW_MS,
 )
 
-test("the details tab lists at most ten lines and keeps every other stat in a tooltip", () => {
-	const folded = ["Mass", "Composition", "Air type", "Pressure", "Tidal lock", "Axial tilt", "Year", "Zone", "Eccentricity", "Inclination"]
+test("the details tab lists the chosen lines in order and keeps every other stat in a tooltip", () => {
+	const chosen = ["Orbit", "Year", "Day", "Size", "Atmosphere", "Temperature", "Hydrosphere", "Seismology", "Life", "Habitability"]
+	const folded = ["Gravity", "Mass", "Composition", "Air type", "Pressure", "Tidal lock", "Axial tilt", "Zone", "Eccentricity", "Inclination"]
 	let broken = 0
 	for (const system of systems) {
 		for (let entity = system.stars.count; entity < ENTITIES.count(system); entity++) {
 			if (ENTITIES.isBelt({ system, entity })) continue
 			const stats = SYSTEM_STATS.entity({ system, entity })
+			const expected = chosen.filter((label) => label !== "Seismology" || ENTITIES.worldOf({ system, entity }).kind !== PLANET.JOVIAN)
 			const tucked = new Set(stats.flatMap(({ related = [] }) => related.map(({ label }) => label)))
-			if (stats.length > 10 || !folded.every((label) => tucked.has(label))) broken++
+			if (stats.map(({ label }) => label).join() !== expected.join() || !folded.every((label) => tucked.has(label))) broken++
 		}
 	}
 	expect(broken).toBe(0)

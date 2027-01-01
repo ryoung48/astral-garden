@@ -75,7 +75,7 @@ function _tides({ ref, tides, surge }: TidesParams): StatInput[] {
 
 function _activity({ ref, quakes: { residual, flexing, tides, surge, stress, regime } }: QuakesParams): Stat {
 	return {
-		label: "Seismic activity",
+		label: "Seismology",
 		value: `${TEXT.figure(_settled(stress))}, ${SEISMOLOGY.REGIMES[regime]}`,
 		note: `How strongly the ground is heated and strained. It is ${Array.from(SEISMOLOGY.REGIME_ABOVE, (above, step) => `${SEISMOLOGY.REGIMES[step + 1]} above ${above}`).join(", ")}.`,
 		inputs: [

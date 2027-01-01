@@ -120,6 +120,7 @@ export const TOKENS = {
 			disc: { inner: 0.68, outer: 1.8, aspect: 0.2, hot: "#ffe6c2", shadow: "#24100c" },
 			halo: { inner: 0.52, outer: 0.85, aspect: 1, hot: "#ffe6c2", shadow: "#24100c" },
 		},
+		giants: ["#627f7a", "#618892", "#937f6e", "#598088", "#5e5f73", "#afa6ac", "#a7a07c", "#81a187", "#b89a68", "#6b95a5"],
 		planetShadow: [
 			{ at: 0, color: "#00000000" },
 			{ at: 0.5, color: "#00000014" },

@@ -5,6 +5,7 @@ import type { EntityRef } from "@/model/system/entities/types"
 import { RANDOM } from "@/shared/random"
 import { BLACK_HOLES } from "@/ui/art/black-holes"
 import { COMPACT_STARS } from "@/ui/art/compact-stars"
+import { GIANTS } from "@/ui/art/giants"
 import { PLANETS } from "@/ui/art/planets"
 import { ROCKS } from "@/ui/art/rocks"
 import type { RockField } from "@/ui/art/rocks/types"
@@ -26,7 +27,10 @@ function _random({ seed, entity }: { seed: string; entity: number }): () => numb
 }
 
 function color(ref: EntityRef): string {
-	if (!ENTITIES.isStar(ref)) return PLANETS.colorOf(PLANET.TYPES[ENTITIES.worldOf(ref).type]!)
+	if (!ENTITIES.isStar(ref)) {
+		const world = ENTITIES.worldOf(ref)
+		return GIANTS.is(world) ? GIANTS.colorOf(world) : PLANETS.colorOf(PLANET.TYPES[world.type]!)
+	}
 	const look = STAR_LOOK.of({ stars: ref.system.stars, star: ref.entity })
 	return look === "blackHole" ? STYLE.blackHole.color : TOKENS.map.stars.colors[look]
 }
@@ -41,13 +45,13 @@ function _star({ ctx, system, entity, seed }: DiscParams): void {
 }
 
 function _disc(params: DiscParams): void {
-	const { ctx, entity, seed, light } = params
+	const { ctx, entity, seed, light, giants } = params
 	if (ENTITIES.isStar(params)) {
 		_star(params)
 		return
 	}
 	const look = PLANET.TYPES[ENTITIES.worldOf(params).type]!
-	PLANETS.draw({ ctx, look, random: _random({ seed, entity }), light })
+	PLANETS.draw({ ctx, look, color: color(params), random: _random({ seed, entity }), light, texture: giants.get(entity) ?? null })
 }
 
 function _shares(ref: EntityRef) {
@@ -71,7 +75,7 @@ function _ring({ ctx, layout, center, entity }: { ctx: CanvasRenderingContext2D;
 	ctx.stroke()
 }
 
-function scene({ canvas, system, layout, seed, belts: fields, selected, camera, size, unit }: PaintParams): void {
+function scene({ canvas, system, layout, seed, belts: fields, giants, selected, camera, size, unit }: PaintParams): void {
 	const ctx = canvas.getContext("2d")!
 	const ratio = window.devicePixelRatio
 	canvas.width = Math.round(size.width * ratio)
@@ -109,12 +113,12 @@ function scene({ canvas, system, layout, seed, belts: fields, selected, camera, 
 		ctx.save()
 		ctx.translate(layout.x[entity]!, layout.y[entity]!)
 		ctx.scale(radius, radius)
-		_disc({ ...ref, ctx, seed, light: LAYOUT.lightAngle({ system, layout, entity }) })
+		_disc({ ...ref, ctx, seed, giants, light: LAYOUT.lightAngle({ system, layout, entity }) })
 		ctx.restore()
 	}
 }
 
-function portrait({ canvas, system, entity, seed }: PortraitParams): void {
+function portrait({ canvas, system, entity, seed, giants }: PortraitParams): void {
 	const ctx = canvas.getContext("2d")!
 	const ref = { system, entity }
 	const half = canvas.width / 2
@@ -123,7 +127,7 @@ function portrait({ canvas, system, entity, seed }: PortraitParams): void {
 	ctx.clearRect(0, 0, canvas.width, canvas.height)
 	ctx.setTransform(scale, 0, 0, scale, half, half)
 	if (ENTITIES.isBelt(ref)) ROCKS.draw({ ctx, fields: ROCKS.specimen({ ..._shares(ref), random: _random({ seed, entity }), radius: 1 }) })
-	else _disc({ ...ref, ctx, seed, light: PORTRAIT_LIGHT })
+	else _disc({ ...ref, ctx, seed, giants, light: PORTRAIT_LIGHT })
 }
 
 export const SYSTEM_PAINT = { belts, scene, portrait, color }

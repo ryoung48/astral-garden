@@ -1,10 +1,11 @@
 import type { System, SystemRef } from "@/model/system/types"
 import type { Snapshot } from "@/model/world/types"
+import type { Giants } from "@/ui/art/giants/types"
 import type { Layout } from "@/ui/system/layout/types"
 
 export type SystemScreenProps = SystemRef & { snapshot: Snapshot | null }
 
-export type SceneProps = { system: System; layout: Layout; seed: string; selected: number; onSelect: (entity: number) => void }
+export type SceneProps = { system: System; layout: Layout; seed: string; giants: Giants; selected: number; onSelect: (entity: number) => void }
 
 export type Size = { width: number; height: number }
 

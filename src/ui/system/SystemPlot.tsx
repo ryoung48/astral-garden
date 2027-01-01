@@ -9,7 +9,16 @@ import type { CameraHandle, SceneProps } from "@/ui/system/types"
 
 const STYLE = TOKENS.system
 
-export const SystemPlot: React.FC<SceneProps & { view: CameraHandle; names: string[] }> = ({ system, layout, seed, selected, onSelect, view, names }) => {
+export const SystemPlot: React.FC<SceneProps & { view: CameraHandle; names: string[] }> = ({
+	system,
+	layout,
+	seed,
+	giants,
+	selected,
+	onSelect,
+	view,
+	names,
+}) => {
 	const { plot, size, camera, unit, zoomBy, pan, focus, reset } = view
 	const canvas = useRef<HTMLCanvasElement>(null)
 	const belts = useMemo(() => SYSTEM_PAINT.belts({ system, layout, seed }), [system, layout, seed])
@@ -17,10 +26,10 @@ export const SystemPlot: React.FC<SceneProps & { view: CameraHandle; names: stri
 
 	useEffect(() => {
 		const frame = requestAnimationFrame(() => {
-			if (size.width > 0) SYSTEM_PAINT.scene({ canvas: canvas.current!, system, layout, seed, belts, selected, camera, size, unit })
+			if (size.width > 0) SYSTEM_PAINT.scene({ canvas: canvas.current!, system, layout, seed, belts, giants, selected, camera, size, unit })
 		})
 		return () => cancelAnimationFrame(frame)
-	}, [system, layout, seed, belts, selected, camera, size, unit])
+	}, [system, layout, seed, belts, giants, selected, camera, size, unit])
 
 	const width = size.width * unit
 	const height = size.height * unit

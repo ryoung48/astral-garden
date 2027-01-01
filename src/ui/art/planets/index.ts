@@ -97,28 +97,22 @@ const LAYERS: Record<Surface, (params: LayerParams) => void> = {
 		ctx.fillStyle = day
 		ctx.fillRect(-1, -1, 2, 2)
 	},
-	giant(params) {
-		const { ctx, random, paint } = params
-		_bands({ ...params, count: 13, alpha: 0.75 })
-		ctx.globalAlpha = 0.7
-		ctx.fillStyle = paint.accent
-		ctx.beginPath()
-		ctx.ellipse(random() - 0.5, 0.2 + random() * 0.3, 0.2, 0.11, 0, 0, TAU)
-		ctx.fill()
+	giant({ ctx, texture }) {
+		if (texture) ctx.drawImage(texture, -1, -1, 2, 2)
 	},
 }
 
-function draw({ ctx, look, random, light }: PlanetParams): void {
+function draw({ ctx, look, color, random, light, texture }: PlanetParams): void {
 	const paint = PAINTS[look]
 	ctx.save()
 	ctx.beginPath()
 	ctx.arc(0, 0, 1, 0, TAU)
 	ctx.clip()
 	ctx.save()
-	ctx.fillStyle = paint.color
+	ctx.fillStyle = color
 	ctx.fillRect(-1, -1, 2, 2)
 	if (paint.surface !== "locked") ctx.rotate((random() - 0.5) * Math.PI * 0.6)
-	LAYERS[paint.surface]({ ctx, random, paint, light })
+	LAYERS[paint.surface]({ ctx, random, paint, light, texture })
 	ctx.restore()
 	const shadow = ctx.createRadialGradient(Math.cos(light) / 2, Math.sin(light) / 2, 0.25, 0, 0, 1.5)
 	for (const { at, color } of TOKENS.system.planetShadow) shadow.addColorStop(at, color)

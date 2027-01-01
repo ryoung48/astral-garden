@@ -9,7 +9,7 @@ function of({ stars, star }: StarRef): Look {
 	const luminosityClass = stars.luminosityClass[star]!
 	if (luminosityClass === SPECTRUM.PULSAR) return "pulsar"
 	if (luminosityClass === SPECTRUM.MAGNETAR) return "magnetar"
-	if (SPECTRUM.isGiant(luminosityClass) && spectral >= SPECTRUM.K) return "redGiant"
+	if (SPECTRUM.isGiant(luminosityClass)) return "redGiant"
 	return LOOKS[spectral]!
 }
 

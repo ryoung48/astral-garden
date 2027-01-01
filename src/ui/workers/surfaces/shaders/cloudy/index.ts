@@ -5,7 +5,6 @@ const veilLayers = {
 
 const veil = `
 uniform float uHeat;
-uniform vec3 uGlow[4];
 uniform float uScale;
 uniform float uStretch;
 uniform float uFold;
@@ -23,7 +22,7 @@ Surface surface(vec3 p) {
 	float streaks = share(STREAKS);
 	float deck = clamp(0.5 + 1.35 * (0.45 * haze + 0.55 * streaks - 0.5), 0.0, 1.0);
 	float ember = sqrt(uHeat) * smoothstep(0.95, 0.15, deck);
-	return Surface(mix(ramp(deck), uGlow[1], 0.3 * ember), 0.25 * (deck - 0.5), 0.42 * ember, 0.0);
+	return Surface(ramp(deck), 0.25 * (deck - 0.5), 0.3 * ember, 0.0);
 }
 `
 
@@ -38,7 +37,6 @@ const bandedLayers = {
 
 const banded = `
 uniform float uHeat;
-uniform vec3 uGlow[4];
 uniform float uBands;
 uniform float uChurn;
 uniform float uStorms;
@@ -94,7 +92,6 @@ Surface surface(vec3 p) {
 	color = mix(color, uStain * (0.9 + 0.5 * streak + 0.25 * curl), eye * 0.85);
 	color *= 1.0 - 0.28 * smoothstep(0.7, 1.0, abs(p.y));
 	float ember = uHeat * smoothstep(0.75, -0.15, tone + 0.45 * curl + 0.3 * streak);
-	color = mix(color, mix(mix(uGlow[0], uGlow[1], smoothstep(0.0, 0.5, ember)), uGlow[2], smoothstep(0.5, 1.0, ember)), smoothstep(0.0, 0.5, ember));
 	return Surface(color, 0.05 * (tone - 0.5), ember, 0.0);
 }
 `

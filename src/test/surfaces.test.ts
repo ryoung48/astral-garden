@@ -1,4 +1,5 @@
 import { expect, test } from "vitest"
+import { ATMOSPHERE } from "@/model/atmosphere"
 import { MAKEUP } from "@/model/climate/makeup"
 import { PLANET } from "@/model/planet"
 import { SYSTEM } from "@/model/system"
@@ -58,4 +59,36 @@ test("warm haze hides helian storms, which are most common on cold ones", () => 
 	expect(stormy(500)).toBe(0)
 	expect(stormy(300)).toBeGreaterThan(0)
 	expect(stormy(100)).toBeGreaterThan(stormy(300))
+})
+
+test("geo-cyclics change with their air and geo-tidals with their liquid", () => {
+	const palette = (look: string, change: Partial<(typeof worlds)[number]>) => {
+		const world = worlds.find(({ type }) => PLANET.TYPES[type] === look)!
+		return SURFACES.request({ world: { ...world, ...change }, light: 0, radius: 10 }).colors.ramp!.join()
+	}
+	expect(palette("geo-cyclic", { air: ATMOSPHERE.TRACE })).not.toBe(palette("geo-cyclic", { air: ATMOSPHERE.EXOTIC }))
+	const liquids = (["water", "ammonia", "methane"] as const).map((name) => palette("geo-tidal", { surface: 90, chemistry: MAKEUP.CHEMISTRIES.indexOf(name) }))
+	expect(new Set(liquids).size).toBe(liquids.length)
+})
+
+test("carbon worlds are darker than others of their type", () => {
+	const world = worlds.find(({ type }) => PLANET.TYPES[type] === "arid")!
+	const brightness = (material: number) => {
+		const [red, green, blue] = [1, 3, 5].map((at) =>
+			Number.parseInt(SURFACES.request({ world: { ...world, material }, light: 0, radius: 10 }).colors.ramp![1]!.slice(at, at + 2), 16),
+		)
+		return red! + green! + blue!
+	}
+	expect(brightness(PLANET.CARBON)).toBeLessThan(brightness(PLANET.MATERIALS.indexOf("mostly rock")) / 2)
+})
+
+test("lava follows day side heat on jani-lithics and tidal heat on hebeans", () => {
+	const heat = (look: string, change: Partial<(typeof worlds)[number]>) => {
+		const world = worlds.find(({ type }) => PLANET.TYPES[type] === look)!
+		return SURFACES.request({ world: { ...world, ...change }, light: 0, radius: 10 }).dials.heat!
+	}
+	expect(heat("jani-lithic", { hottest: 800 })).toBe(0)
+	expect(heat("jani-lithic", { hottest: 2000 })).toBe(1)
+	expect(heat("hebean", { heat: 5 })).toBe(0)
+	expect(heat("hebean", { heat: 50 })).toBeLessThan(heat("hebean", { heat: 500 }))
 })

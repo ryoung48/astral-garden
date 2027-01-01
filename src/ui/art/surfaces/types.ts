@@ -1,3 +1,4 @@
+import type { MAKEUP } from "@/model/climate/makeup"
 import type { PLANET } from "@/model/planet"
 import type { World } from "@/model/system/entities/types"
 import type { Colors, Kind, SurfaceParams } from "@/ui/workers/surfaces/types"
@@ -8,6 +9,8 @@ export type Look = { color: string; air?: string } & Record<string, string | str
 
 export type Band = { above: number; looks: Look[]; patterns?: Record<string, number[]>[] }
 
+export type Variant = "quiet" | "active" | (typeof MAKEUP.CHEMISTRIES)[number]
+
 export type Style = {
 	kind: Kind
 	relief: number
@@ -17,6 +20,7 @@ export type Style = {
 	colors: Colors
 	looks: Look[]
 	bands?: Band[]
+	variants?: Partial<Record<Variant, Partial<Style>>>
 	frozen?: { color: string }
 }
 

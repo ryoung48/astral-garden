@@ -3,13 +3,16 @@ import { WORKER } from "@/ui/workers/client"
 import { GPU } from "@/ui/workers/surfaces/gpu"
 import type { Gpu, Program, Uniform } from "@/ui/workers/surfaces/gpu/types"
 import { SHADERS } from "@/ui/workers/surfaces/shaders"
-import type { GlobeParams, SurfaceParams, Vector } from "@/ui/workers/surfaces/types"
+import type { GlobeParams, Kind, SurfaceParams, Vector } from "@/ui/workers/surfaces/types"
 
 const { reach, star: starLight } = TOKENS.system.surface
 const SAMPLES = { width: 128, height: 64 }
 const SHORE_PASSES = 2
 const HEIGHT_CHANNEL = 2
 const TEXELS_PER_WAVE = 4
+const SEAFARING = new Set<Kind>(["living", "restless"])
+const GASEOUS = new Set<Kind>(["veil", "banded", "envelope"])
+const UNLIT = Array(4).fill("#000000")
 const programs = new Map<string, Promise<Program>>()
 let gpu: Gpu | null = null
 let last: Promise<unknown> = Promise.resolve()
@@ -95,7 +98,7 @@ async function _draw({ pixels, kind, seed, dials, colors, relief, air, cloud, li
 		uLocked: Number(turn.locked),
 		uGlobe: _globe({ ...turn, star }),
 	}
-	if (kind === "living") uniforms.uShore = await _shore(program, uniforms)
+	if (SEAFARING.has(kind)) uniforms.uShore = await _shore(program, uniforms)
 	const target = gpu.target(pixels, pixels)
 	await gpu.runInSlices({ program, target, width: pixels, height: pixels, uniforms })
 	gpu.canvas.width = pixels
@@ -111,8 +114,10 @@ async function _draw({ pixels, kind, seed, dials, colors, relief, air, cloud, li
 			uPixels: pixels,
 			uReach: reach,
 			uRelief: relief,
-			uWaterShine: Number(kind === "living"),
-			uLava: Number(["molten", "banded", "veil", "envelope"].includes(kind)),
+			uWaterShine: Number(SEAFARING.has(kind)),
+			uLava: Number(["molten", "baked", "volcanic"].includes(kind)),
+			uEmber: GASEOUS.has(kind) ? dials.heat! : 0,
+			uGlow: _rgb(colors.glow ?? UNLIT),
 			uAir: _rgb([air?.color ?? "#000000"]),
 			uCloud: _rgb([cloud]),
 			uDepth: air?.depth ?? 0,

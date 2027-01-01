@@ -1,4 +1,5 @@
 import { STAR } from "@/model/star"
+import { BELTS } from "@/model/system/belts"
 import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
 import type { System } from "@/model/system/types"
@@ -27,7 +28,12 @@ function _random({ seed, entity }: { seed: string; entity: number }): () => numb
 	return RANDOM.create(RANDOM.seedToNumber(`art:${seed}:${entity}`)).random
 }
 
+function _icy(ref: EntityRef): boolean {
+	return ENTITIES.isBelt(ref) && BELTS.isIcy({ belts: ref.system.belts, belt: ENTITIES.beltOf(ref) })
+}
+
 function color(ref: EntityRef): string {
+	if (_icy(ref)) return STYLE.rocks.ice.color
 	if (!ENTITIES.isStar(ref)) return SURFACES.colorOf(ENTITIES.worldOf(ref))
 	const look = STAR_LOOK.of({ stars: ref.system.stars, star: ref.entity })
 	return look === "blackHole" ? STYLE.blackHole.color : TOKENS.map.stars.colors[look]
@@ -69,9 +75,9 @@ function _disc(params: DiscParams): void {
 }
 
 function _shares(ref: EntityRef) {
-	const { metal, stone, carbon } = ref.system.belts
+	const { metal, stone, carbon, ice } = ref.system.belts
 	const belt = ENTITIES.beltOf(ref)
-	return { metal: metal[belt]!, stone: stone[belt]!, carbon: carbon[belt]! }
+	return { metal: metal[belt]!, stone: stone[belt]!, carbon: carbon[belt]!, ice: ice[belt]! }
 }
 
 function belts({ system, layout, seed }: BeltsParams): Map<number, RockField> {
@@ -106,7 +112,7 @@ function scene({ canvas, system, layout, seed, belts: fields, surfaces, rocks, s
 		const center = ENTITIES.hostOf(ref)
 		if (belt) {
 			ctx.lineWidth = STYLE.beltWidth
-			ctx.strokeStyle = STYLE.beltGlow
+			ctx.strokeStyle = STYLE.beltGlow[_icy(ref) ? "ice" : "rock"]
 			_ring({ ctx, layout, center, entity })
 			ctx.save()
 			const x = camera.x - layout.x[center]!

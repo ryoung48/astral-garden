@@ -36,7 +36,7 @@ function _lanes({ positions, lanes, laneCount }: Galaxy) {
 	return new LineSegments2(geometry, material)
 }
 
-function create({ canvas, galaxy }: SceneParams): SceneHandle {
+function create({ canvas, galaxy, seed }: SceneParams): SceneHandle {
 	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
 	renderer.setPixelRatio(window.devicePixelRatio)
 	const scene = new THREE.Scene()
@@ -146,7 +146,7 @@ function create({ canvas, galaxy }: SceneParams): SceneHandle {
 	}
 
 	async function addScenery(): Promise<void> {
-		const built = await SCENERY_WORKER.build({ positions: galaxy.positions })
+		const built = await SCENERY_WORKER.build({ seed, positions: galaxy.positions })
 		if (disposed) return
 		stars = STARS.create(built)
 		nebulae = NEBULAE.create({ centers: built.nebulae })

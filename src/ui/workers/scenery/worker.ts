@@ -1,83 +1,31 @@
 import * as THREE from "three"
+import { SPECTRUM } from "@/model/star/spectrum"
+import type { StarRef } from "@/model/star/types"
+import { SYSTEM_STARS } from "@/model/system/stars"
 import { RANDOM } from "@/shared/random"
 import { TOKENS } from "@/ui/components/tokens"
 import { WORKER } from "@/ui/workers/client"
 import type { Scenery, SceneryParams, StarCloud } from "@/ui/workers/scenery/types"
 
 const STYLE = TOKENS.map.stars
-const BODY_SCALE = [1, 0.72, 0.56]
-const CLUSTER_SHARE = [0, 0, 0.8, 0.75]
+const STAR_SCALE = [1, 0.72, 0.56, 0.5, 0.5, 0.5, 0.5, 0.5]
+const CLUSTER_SHARE = [0, 0, 0.8, 0.75, 0.85, 0.95, 1.05, 1.15, 1.25]
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
-const MOST_BODIES = 3
 const SYSTEMS_PER_NEBULA = 100
 const MIN_DISTANCE = 200
 const ATTEMPTS_PER_NEBULA = 40
 
-type Body = keyof typeof STYLE.colors | "blackHole"
+type Look = keyof typeof STYLE.colors | "blackHole"
 
-const POOLS: { odds: number; classes: { weight: number; bodies: Body[] }[] }[] = [
-	{
-		odds: 72,
-		classes: [
-			{ weight: 10, bodies: ["a"] },
-			{ weight: 10, bodies: ["b"] },
-			{ weight: 15, bodies: ["f"] },
-			{ weight: 30, bodies: ["g"] },
-			{ weight: 20, bodies: ["k"] },
-			{ weight: 20, bodies: ["m"] },
-			{ weight: 20, bodies: ["redGiant"] },
-		],
-	},
-	{
-		odds: 10,
-		classes: [
-			{ weight: 1, bodies: ["a", "pulsar"] },
-			{ weight: 1, bodies: ["a", "brownDwarf"] },
-			{ weight: 1, bodies: ["b", "neutronStar"] },
-			{ weight: 1, bodies: ["redGiant", "b"] },
-			{ weight: 1, bodies: ["redGiant", "f"] },
-			{ weight: 1, bodies: ["b", "b"] },
-			{ weight: 1, bodies: ["m", "g"] },
-			{ weight: 1, bodies: ["k", "f"] },
-			{ weight: 1, bodies: ["g", "f"] },
-			{ weight: 1, bodies: ["a", "f"] },
-		],
-	},
-	{
-		odds: 6,
-		classes: [
-			{ weight: 1, bodies: ["g", "m", "k"] },
-			{ weight: 1, bodies: ["b", "a", "f"] },
-			{ weight: 1, bodies: ["k", "f", "g"] },
-			{ weight: 1, bodies: ["b", "k", "brownDwarf"] },
-		],
-	},
-	{
-		odds: 2,
-		classes: [{ weight: 1, bodies: ["blackHole"] }],
-	},
-	{
-		odds: 2,
-		classes: [{ weight: 1, bodies: ["neutronStar"] }],
-	},
-	{
-		odds: 2,
-		classes: [{ weight: 1, bodies: ["pulsar"] }],
-	},
-]
+const LOOKS: Look[] = ["o", "b", "a", "f", "g", "k", "m", "brownDwarf", "brownDwarf", "brownDwarf", "whiteDwarf", "neutronStar", "blackHole"]
 
-const CLASSES = POOLS.flatMap(({ odds, classes }) => {
-	const total = classes.reduce((sum, row) => sum + row.weight, 0)
-	return classes.map(({ weight, bodies }) => ({ weight: (odds * weight) / total, bodies }))
-})
-
-function _pick(roll: number) {
-	let left = roll
-	for (const row of CLASSES) {
-		left -= row.weight
-		if (left < 0) return row
-	}
-	return CLASSES[0]!
+function _look({ stars, star }: StarRef): Look {
+	const spectral = stars.spectral[star]!
+	const luminosityClass = stars.luminosityClass[star]!
+	if (luminosityClass === SPECTRUM.PULSAR) return "pulsar"
+	if (luminosityClass === SPECTRUM.MAGNETAR) return "magnetar"
+	if (SPECTRUM.isGiant(luminosityClass) && spectral >= SPECTRUM.K) return "redGiant"
+	return LOOKS[spectral]!
 }
 
 function _cloud(capacity: number): StarCloud {
@@ -93,32 +41,32 @@ function _trim({ positions, colors, offsets, scales }: StarCloud, count: number)
 	return { positions: positions.slice(0, count * 3), colors: colors.slice(0, count * 3), offsets: offsets.slice(0, count * 2), scales: scales.slice(0, count) }
 }
 
-function _stars({ positions }: SceneryParams) {
+function _stars({ seed, positions }: SceneryParams) {
 	const systemCount = positions.length / 2
-	const { random } = RANDOM.create(RANDOM.seedToNumber("star-classes"))
-	const total = CLASSES.reduce((sum, row) => sum + row.weight, 0)
-	const colorOf = Object.fromEntries(Object.entries(STYLE.colors).map(([body, hex]) => [body, new THREE.Color(hex)]))
+	const capacity = systemCount * SYSTEM_STARS.MAX_STARS
+	const colorOf = Object.fromEntries(Object.entries(STYLE.colors).map(([look, hex]) => [look, new THREE.Color(hex)]))
 	const rim = new THREE.Color(STYLE.blackHoleRim)
-	const stars = _cloud(systemCount * MOST_BODIES)
-	const holes = _cloud(systemCount * MOST_BODIES)
-	let starCount = 0
+	const lit = _cloud(capacity)
+	const holes = _cloud(capacity)
+	let litCount = 0
 	let holeCount = 0
 	for (let system = 0; system < systemCount; system++) {
-		const { bodies } = _pick(random() * total)
-		for (const [index, body] of bodies.entries()) {
-			const hole = body === "blackHole"
-			const into = hole ? holes : stars
-			const at = hole ? holeCount++ : starCount++
-			const color = hole ? rim : colorOf[body]!
-			const angle = (index / bodies.length) * Math.PI * 2 + system * GOLDEN_ANGLE
-			const share = CLUSTER_SHARE[bodies.length]!
+		const stars = SYSTEM_STARS.roll({ seed, system })
+		for (let star = 0; star < stars.count; star++) {
+			const look = _look({ stars, star })
+			const hole = look === "blackHole"
+			const into = hole ? holes : lit
+			const at = hole ? holeCount++ : litCount++
+			const color = hole ? rim : colorOf[look]!
+			const angle = (star / stars.count) * Math.PI * 2 + system * GOLDEN_ANGLE
+			const share = CLUSTER_SHARE[stars.count]!
 			into.positions.set([positions[2 * system]!, positions[2 * system + 1]!, 0], at * 3)
 			into.colors.set([color.r, color.g, color.b], at * 3)
 			into.offsets.set([share * Math.cos(angle), share * Math.sin(angle)], at * 2)
-			into.scales[at] = hole ? STYLE.blackHoleScale : BODY_SCALE[index]!
+			into.scales[at] = hole ? STYLE.blackHoleScale : STAR_SCALE[star]!
 		}
 	}
-	return { stars: _trim(stars, starCount), holes: _trim(holes, holeCount) }
+	return { stars: _trim(lit, litCount), holes: _trim(holes, holeCount) }
 }
 
 function _centers({ positions }: SceneryParams): Float32Array {

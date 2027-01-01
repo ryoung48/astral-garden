@@ -1,0 +1,43 @@
+import type { Planet } from "@/model/planet/types"
+import type { Stars } from "@/model/star/types"
+import type { Belts } from "@/model/system/belts/types"
+import type { Bands, RegionRef } from "@/model/system/regions/types"
+import type { Slots } from "@/model/system/slots/types"
+import type { Rng } from "@/shared/random/types"
+
+export type Bodies = {
+	count: number
+	center: Int8Array
+	kind: Uint8Array
+	type: Uint8Array
+	size: Int8Array
+	diameter: Float64Array
+	mass: Float64Array
+	axis: Float64Array
+	eccentricity: Float64Array
+	inclination: Float64Array
+	years: Float64Array
+	trojanOf: Int16Array
+	trojanAngle: Int8Array
+}
+
+export type FillParams = RegionRef & { rng: (stage: string) => Rng; stars: Stars; slots: Slots; bodies: Bodies; belts: Belts }
+
+export type SettleParams = RegionRef & {
+	rng: () => Rng
+	bands: Bands
+	previous: { axis: number; mass: number }
+	floor: number
+	axis: number
+	kind: number
+	size: number
+	type: number
+	scorched: boolean
+	age: number
+}
+
+export type Settled = Planet & { axis: number }
+
+export type OrbitParams = { rng: Rng; stars: Stars; bodies: Bodies; body: number; host: number; anomaly: number }
+
+export type TrojanParams = FillParams & { stream: Rng; body: number }

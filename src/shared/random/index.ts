@@ -22,6 +22,14 @@ function create(seed: number): Rng {
 	}
 	const uniform = ({ min, max }: Range) => random() * (max - min) + min
 	const randint = ({ min, max }: Range) => min + Math.floor(random() * (max - min + 1))
+	const weighted = (weights: Float64Array) => {
+		let roll = random() * weights.reduce((sum, weight) => sum + weight, 0)
+		for (let i = 0; i < weights.length; i++) {
+			roll -= weights[i]!
+			if (roll <= 0) return i
+		}
+		return weights.length - 1
+	}
 	const choice = (values: Int32Array) => values[randint({ min: 0, max: Math.max(0, values.length - 1) })]!
 	const shuffle = (values: Int32Array) => {
 		const result = values.slice()
@@ -33,7 +41,7 @@ function create(seed: number): Rng {
 		}
 		return result
 	}
-	return { random, uniform, randint, choice, shuffle }
+	return { random, uniform, randint, weighted, choice, shuffle }
 }
 
 export const RANDOM = { seedToNumber, create }

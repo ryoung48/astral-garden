@@ -19,10 +19,10 @@ export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) 
 	const { snapshot, speed, paused, run, toggle } = useSimulation({ galaxy, seed: params.seed })
 
 	useEffect(() => {
-		const scene = SCENE.create({ canvas: canvasRef.current!, galaxy })
+		const scene = SCENE.create({ canvas: canvasRef.current!, galaxy, seed: params.seed })
 		sceneRef.current = scene
 		return scene.dispose
-	}, [galaxy])
+	}, [galaxy, params.seed])
 
 	useEffect(() => {
 		if (snapshot) sceneRef.current?.update(snapshot)

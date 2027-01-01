@@ -8,3 +8,5 @@ pnpm dev
 ```
 
 The generator and map are ported from [Starreach](https://github.com/ryoung48/starreach).
+
+Stars, orbits, belts and planet types are ported from [Genesis Engine](https://github.com/ryoung48/genesis-engine).

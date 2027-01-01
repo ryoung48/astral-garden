@@ -1,4 +1,4 @@
-export type SceneryParams = { positions: Float32Array }
+export type SceneryParams = { seed: string; positions: Float32Array }
 
 export type StarCloud = { positions: Float32Array; colors: Float32Array; offsets: Float32Array; scales: Float32Array }
 

@@ -14,6 +14,7 @@ export const TOKENS = {
 	map: {
 		stars: {
 			colors: {
+				o: "#8fa8ff",
 				a: "#cad7ff",
 				b: "#9db4ff",
 				f: "#f8f7ff",
@@ -22,8 +23,10 @@ export const TOKENS = {
 				m: "#ff9a6b",
 				redGiant: "#ff6a4d",
 				brownDwarf: "#a0522d",
+				whiteDwarf: "#e6f0ff",
 				neutronStar: "#38bdf8",
 				pulsar: "#4d6bff",
+				magnetar: "#ff4dff",
 			},
 			blackHoleRim: "#ffffff",
 			blackHoleScale: 0.45,

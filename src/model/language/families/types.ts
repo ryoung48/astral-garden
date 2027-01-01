@@ -1,9 +1,21 @@
 export type LengthId = "short" | "medium" | "long"
 
-type Sounds<Listed> = { onsets: Listed; vowels: Listed; middles: Listed; endings: Listed; realms: Listed; stops: Listed }
+export type ShapeId = "" | "v" | "c"
 
-export type Family = Sounds<string[]> & { accents: Map<string, string>[]; length: number }
+type Sounds<Listed> = { onsets: Listed; vowels: Listed; middles: Listed; endings: Listed; realms: Listed }
 
-export type FamilySource = Sounds<string> & { accents: string; length: LengthId }
+export type Styles = {
+	stops: string
+	accents: Map<string, string>
+	harmonies: Map<string, string>
+	doubles: boolean
+	particles: string[]
+	pairs: boolean
+	shapes: RegExp
+}
+
+export type Family = Sounds<string[]> & { [Style in keyof Styles]: Styles[Style][] } & { length: number }
+
+export type FamilySource = Sounds<string> & Record<keyof Styles, string> & { length: LengthId }
 
 export type AssignParams = { positions: Float32Array; homes: Int32Array; seed: string }

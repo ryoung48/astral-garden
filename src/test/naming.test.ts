@@ -78,7 +78,39 @@ test("languages differ in length, stops and accents", () => {
 	expect(Math.max(...lengths) - Math.min(...lengths)).toBeGreaterThan(3)
 	expect(spoken.some((words) => words.some((word) => word.includes("'")))).toBe(true)
 	expect(spoken.some((words) => words.some((word) => word.includes("-")))).toBe(true)
-	const accented = spoken.filter((words) => words.some((word) => /[^a-z'-]/i.test(word))).length
+	const accented = spoken.filter((words) => words.some((word) => /[^a-z' -]/i.test(word))).length
 	expect(accented).toBeGreaterThan(0)
 	expect(accented).toBeLessThan(spoken.length)
+})
+
+test("each style shows in the languages that have it and in no others", () => {
+	const plain = (word: string) =>
+		word
+			.toLowerCase()
+			.replace(/[áàâåā]/g, "a")
+			.replace(/[úùûū]/g, "u")
+			.replace(/[óòôō]/g, "o")
+	const doubled = /([b-df-hj-np-tv-xz])\1/
+	const broken: string[] = []
+	for (const family of LANGUAGE_FAMILIES.FAMILIES.keys()) {
+		for (let nation = 0; nation < 12; nation++) {
+			const language = LANGUAGE.create({ seed, nation: family * 12 + nation, family, peers: 1, share: 0 })
+			const words = Array.from({ length: 50 }, (_, index) => plain(LANGUAGE.word({ language, index })))
+			const named = [...words, plain(LANGUAGE.realm({ language, taken: new Set() }))]
+			const { doubles, harmonies, pairs, particles, shapes } = language.style
+			const check = (style: string, holds: boolean) => holds || broken.push(`${style} ${family}: ${named.slice(0, 8).join(", ")}`)
+			check("doubles", named.some((word) => doubled.test(word)) === doubles)
+			check("parts", words.some((word) => word.includes(" ")) === (pairs || particles.some((particle) => particle.endsWith(" "))))
+			check(
+				"particles",
+				particles.every((particle) => words.some((word) => word.startsWith(particle.toLowerCase()))),
+			)
+			check(
+				"shape",
+				named.every((word) => shapes.test(word)),
+			)
+			if (harmonies.size > 0) check("harmony", !named.some((word) => /[aou]/.test(word) && /[eiäöü]/.test(word)))
+		}
+	}
+	expect(broken).toEqual([])
 })

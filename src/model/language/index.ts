@@ -1,5 +1,18 @@
 import { LANGUAGE_FAMILIES } from "@/model/language/families"
-import type { CoinParams, CreateParams, Language, OwnParams, PickParams, ReadableParams, RealmParams, WordParams } from "@/model/language/types"
+import type {
+	CoinParams,
+	CreateParams,
+	HarmonyParams,
+	Language,
+	LeadParams,
+	OwnParams,
+	PickParams,
+	ReadableParams,
+	RealmParams,
+	RollParams,
+	ShapeParams,
+	WordParams,
+} from "@/model/language/types"
 import { RANDOM } from "@/shared/random"
 import { TEXT } from "@/shared/text"
 
@@ -12,6 +25,12 @@ const EXTRA_SYLLABLE = Float64Array.of(0.3, 0.25, 0.6)
 const STOPPED = 0.5
 const HYPHEN = "-"
 const HYPHENATED_FROM = 3
+const PARTICLE_SHARE = 0.4
+const PAIR_SHARE = 0.5
+const DOUBLED = /^[bcdfgklmnpqrstvz]$/
+const VOWEL = /[aeiouáàâåäæāéèêëėíîïīóôöøōúûüū]/
+const FRONT = /[eiäæéèêëėíîïīöøü]/
+const BACKED = new Map([..."eiäöü"].map((letter, index) => [letter, "auaou"[index]!]))
 const PATIENCE = 200
 const SHORTEST = 3
 const LONGEST = Uint8Array.of(7, 10, 13)
@@ -19,22 +38,48 @@ const ACCENTS = /\p{M}/gu
 const MUDDLED = /(.)\1\1|[aeiouæø]{4}/
 const RUDE = /fuck|shit|cunt|nig+[aeiu]|fag|rape|slut|cock|dick|piss|anus|anal|nazi|cum|sex|kike|coon|porn|puta|wank|twat|homo|gook|whore|bitch|phall/
 
+function _shaped({ rng, from, most, shape }: ShapeParams): string[] {
+	const fitting = from.filter((ending) => shape.test(ending))
+	return Array.from(_pick({ rng, from: fitting, most }), (ending) => fitting[ending]!)
+}
+
 function _pick({ rng, from, most }: PickParams): Int32Array {
 	return rng.shuffle(Int32Array.from(from.keys())).slice(0, most)
 }
 
-function _stem({ rng, family, onsets, vowels, middles, stop, accent }: Language): string {
+function _roll<Option>({ rng, options }: RollParams<Option>): Option {
+	return options[rng.randint({ min: 0, max: options.length - 1 })]!
+}
+
+function _stem({ rng, family, onsets, vowels, middles, style }: Language): string {
 	const sounds = LANGUAGE_FAMILIES.FAMILIES[family]!
-	const accents = sounds.accents[accent]!
 	const extra = EXTRA_SYLLABLE[sounds.length]!
+	let doubled = false
 	let stem = sounds.onsets[rng.choice(onsets)]!
 	for (let count = 0; count < SYLLABLES[sounds.length]! || rng.random() < extra; count++) {
 		const vowel = sounds.vowels[rng.choice(vowels)]!
-		stem += (count === 0 ? (accents.get(vowel) ?? vowel) : vowel) + sounds.middles[rng.choice(middles)]!
+		const middle = sounds.middles[rng.choice(middles)]!
+		const double: boolean = style.doubles && !doubled && DOUBLED.test(middle)
+		stem += (count === 0 ? (style.accents.get(vowel) ?? vowel) : vowel) + (double ? middle + middle : middle)
+		doubled ||= double
 	}
-	const mark = sounds.stops[stop]!
-	if (rng.random() >= STOPPED || (mark === HYPHEN && stem.length < HYPHENATED_FROM)) return stem
-	return stem + mark
+	if (doubled || rng.random() >= STOPPED || (style.stops === HYPHEN && stem.length < HYPHENATED_FROM)) return stem
+	return stem + style.stops
+}
+
+function _harmonize({ word, fronted }: HarmonyParams): string {
+	const first = word.match(VOWEL)
+	if (fronted.size === 0 || !first) return word
+	const swaps = FRONT.test(first[0]) ? fronted : BACKED
+	const plain = (letter: string) => (FRONT.test(letter) ? letter : letter.normalize("NFD").charAt(0))
+	return word.replace(/./gu, (letter) => swaps.get(plain(letter)) ?? letter)
+}
+
+function _lead({ language: { rng, family, onsets, style }, endings, body }: LeadParams): string {
+	const particle = style.particles[rng.randint({ min: 0, max: style.particles.length - 1 })]
+	if (particle && rng.random() < PARTICLE_SHARE && !body.includes(particle.at(-1)!)) return particle
+	if (!style.pairs || rng.random() >= PAIR_SHARE) return ""
+	return `${LANGUAGE_FAMILIES.FAMILIES[family]!.onsets[rng.choice(onsets)]}${endings[rng.randint({ min: 0, max: endings.length - 1 })]} `
 }
 
 function _isReadable({ word, longest }: ReadableParams): boolean {
@@ -46,19 +91,34 @@ function _isOwn({ language: { peers, share }, word }: OwnParams): boolean {
 	return RANDOM.seedToNumber(`word:${word}`) % peers === share
 }
 
-function _coin({ language, endings, taken }: CoinParams): string {
-	const { length } = LANGUAGE_FAMILIES.FAMILIES[language.family]!
+function _coin({ language, endings, taken, lead: led }: CoinParams): string {
+	const { rng, family, style } = language
+	const longest = LONGEST[LANGUAGE_FAMILIES.FAMILIES[family]!.length]!
 	for (let attempt = 0; ; attempt++) {
-		const word = _stem(language) + endings[language.rng.choice(language.endings) % endings.length]!
-		if (taken.has(word) || !_isReadable({ word, longest: LONGEST[length]! + Math.floor(attempt / PATIENCE) }) || !_isOwn({ language, word })) continue
-		taken.add(word)
-		return TEXT.capitalize(word)
+		const body = _harmonize({ word: _stem(language) + endings[rng.randint({ min: 0, max: endings.length - 1 })]!, fronted: style.harmonies })
+		if (taken.has(body) || !_isReadable({ word: body, longest: longest + Math.floor(attempt / PATIENCE) }) || !_isOwn({ language, word: body })) continue
+		const lead = led ? _lead({ language, endings, body }) : ""
+		const isPart = style.particles.includes(lead)
+		const name = isPart ? lead + TEXT.capitalize(body) : _harmonize({ word: lead + body, fronted: style.harmonies })
+		if (!_isReadable({ word: name, longest: name.length })) continue
+		taken.add(body)
+		return isPart ? name : name.split(" ").map(TEXT.capitalize).join(" ")
 	}
 }
 
 function create({ seed, nation, family, peers, share }: CreateParams): Language {
 	const rng = RANDOM.create(RANDOM.seedToNumber(`language:${seed}:${nation}`))
 	const sounds = LANGUAGE_FAMILIES.FAMILIES[family]!
+	const style = {
+		stops: _roll({ rng, options: sounds.stops }),
+		accents: _roll({ rng, options: sounds.accents }),
+		harmonies: _roll({ rng, options: sounds.harmonies }),
+		doubles: _roll({ rng, options: sounds.doubles }),
+		particles: _roll({ rng, options: sounds.particles }),
+		pairs: _roll({ rng, options: sounds.pairs }),
+		shapes: _roll({ rng, options: sounds.shapes }),
+	}
+	const shape = style.shapes
 	return {
 		rng,
 		family,
@@ -67,21 +127,20 @@ function create({ seed, nation, family, peers, share }: CreateParams): Language 
 		onsets: _pick({ rng, from: sounds.onsets, most: ONSETS[sounds.length]! }),
 		vowels: _pick({ rng, from: sounds.vowels, most: VOWELS }),
 		middles: _pick({ rng, from: sounds.middles, most: MIDDLES }),
-		endings: _pick({ rng, from: sounds.endings, most: ENDINGS[sounds.length]! }),
-		stop: rng.randint({ min: 0, max: sounds.stops.length - 1 }),
-		accent: rng.randint({ min: 0, max: sounds.accents.length - 1 }),
+		endings: _shaped({ rng, from: sounds.endings, most: ENDINGS[sounds.length]!, shape }),
+		realms: _shaped({ rng, from: sounds.realms, most: 1, shape }),
+		style,
 		words: [],
 		taken: new Set(),
 	}
 }
 
 function realm({ language, taken }: RealmParams): string {
-	return _coin({ language, endings: LANGUAGE_FAMILIES.FAMILIES[language.family]!.realms, taken })
+	return _coin({ language, endings: language.realms, taken, lead: false })
 }
 
 function word({ language, index }: WordParams): string {
-	const { endings } = LANGUAGE_FAMILIES.FAMILIES[language.family]!
-	while (language.words.length <= index) language.words.push(_coin({ language, endings, taken: language.taken }))
+	while (language.words.length <= index) language.words.push(_coin({ language, endings: language.endings, taken: language.taken, lead: true }))
 	return language.words[index]!
 }
 

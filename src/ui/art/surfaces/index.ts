@@ -29,13 +29,13 @@ function colorOf(world: World): string {
 	return world.frozen ? frozen!.color : _look(world).color
 }
 
-function _climate({ type, kelvin }: World): Climate {
+function _climate({ type, surface, thaw }: World): Climate {
 	const { polar, arid, cold, breath } = STYLE.climate
 	const caps = type === ARID ? arid : polar
 	return {
-		frost: caps.edge.min + (caps.edge.max - caps.edge.min) * ((kelvin - caps.kelvin.min) / (caps.kelvin.max - caps.kelvin.min)),
-		cold: _share(cold.from, cold.to, kelvin),
-		breath: breath.least + (1 - breath.least) * _share(breath.from, breath.to, kelvin),
+		frost: caps.edge.min + (caps.edge.max - caps.edge.min) * ((thaw - caps.thaw.min) / (caps.thaw.max - caps.thaw.min)),
+		cold: _share(cold.from, cold.to, surface),
+		breath: breath.least + (1 - breath.least) * _share(breath.from, breath.to, surface),
 	}
 }
 

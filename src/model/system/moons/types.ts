@@ -1,7 +1,9 @@
+import type { Sunlight } from "@/model/climate/types"
 import type { Parent } from "@/model/moon/types"
+import type { Conditions } from "@/model/system/conditions/types"
 import type { Rng } from "@/shared/random/types"
 
-export type Moons = {
+export type Moons = Conditions & {
 	count: number
 	body: Uint8Array
 	kind: Uint8Array
@@ -17,15 +19,14 @@ export type Moons = {
 
 export type AddParams = {
 	rng: Rng
+	climates: Rng
 	moons: Moons
 	body: number
 	parent: Parent
 	count: number
 	axis: number
 	eccentricity: number
-	hostMass: number
-	luminosity: number
-	age: number
+	sun: Sunlight
 	scorched: boolean
 }
 

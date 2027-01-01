@@ -1,0 +1,108 @@
+import { ATMOSPHERE } from "@/model/atmosphere"
+import { MAKEUP } from "@/model/climate/makeup"
+import type { AlbedoParams, Climate, FormParams, GreenhouseParams, WarmParams, Warmth } from "@/model/climate/types"
+import { ORBIT } from "@/model/orbit"
+import { PLANET } from "@/model/planet"
+import { DICE } from "@/shared/dice"
+import type { Rng } from "@/shared/random/types"
+
+const PARCHING = 353.15
+const DRYING = 303.15
+const BOILING_AWAY = 1000
+const MAGMA = 1500
+const FREEZING = Float64Array.of(273.15, 273.15, 195.4, 90.7, 273.15, 273.15)
+const SLOWEST_DAY = 2500
+const SHORT_YEAR = 0.1
+const LONG_YEAR = 2
+const DEGREE = Math.PI / 180
+
+function _remaining({ liquid, warmth }: { liquid: number; warmth: number }): number {
+	if (liquid >= MAKEUP.FULL) return liquid
+	return Math.max(0, liquid - (warmth > PARCHING ? 6 : warmth > DRYING ? 2 : 0))
+}
+
+function _water({ rng, liquid }: { rng: Rng; liquid: number }): number {
+	if (liquid > MAKEUP.FULL) return liquid === MAKEUP.DEEP ? 1 : 0
+	return rng.uniform({ min: Math.max(0, liquid / 10 - 0.05), max: Math.min(1, liquid / 10 + 0.05) })
+}
+
+function _albedo({ rng, crust, liquid, atmosphere: { air, thickness } }: AlbedoParams): number {
+	const ground = DICE.two(rng)
+	const sky = DICE.two(rng)
+	let albedo = crust === MAKEUP.GAS ? 0.05 * ground + 0.05 : crust === MAKEUP.ICE ? (ground - 3) * 0.05 + 0.2 : (ground - 2) * 0.02 + 0.04
+	if (air <= ATMOSPHERE.TRACE || thickness === ATMOSPHERE.VERY_THIN) albedo += (sky - 3) * 0.01
+	else if (thickness === ATMOSPHERE.VERY_DENSE) albedo += sky * 0.03
+	else albedo += air === ATMOSPHERE.BREATHABLE ? sky * 0.01 : (sky - 2) * 0.05
+	if (liquid >= 6) albedo += (DICE.two(rng) - 4) * 0.03
+	else if (liquid >= 2) albedo += (DICE.two(rng) - 2) * 0.02
+	return Math.max(0.02, Math.min(0.98, albedo))
+}
+
+function _greenhouse({ rng, kind, atmosphere: { air, thickness, pressure } }: GreenhouseParams): number {
+	if (kind === PLANET.JOVIAN) return rng.uniform({ min: 1.5, max: 2 })
+	const blanket = Math.sqrt(pressure) / 2
+	if (air < ATMOSPHERE.TRACE) return blanket
+	if (air === ATMOSPHERE.EXOTIC || thickness === ATMOSPHERE.UNUSUAL) return blanket * Math.max(DICE.one(rng) - 1, 0.5)
+	if (air <= ATMOSPHERE.BREATHABLE) return blanket + DICE.roll({ rng, count: 3, sides: 6 }) * 0.01
+	const die = DICE.one(rng)
+	return blanket * (die <= 5 ? die : DICE.roll({ rng, count: 3, sides: 6 }))
+}
+
+function form({ rng, sun, axis, type, kind, size, diameter, mass }: FormParams): Climate {
+	const place = { luminosity: sun.luminosity, axis }
+	const warmth = ORBIT.kelvin(place)
+	const makeup = MAKEUP.roll({ rng, type, size, zone: ORBIT.zone(place), spectral: sun.spectral })
+	const liquid = _remaining({ liquid: makeup.liquid, warmth })
+	const reborn = (sun.protostar || sun.primordial) && kind !== PLANET.JOVIAN && !ATMOSPHERE.keptInYouth(makeup.code)
+	const atmosphere = ATMOSPHERE.roll({
+		rng,
+		code: reborn ? ATMOSPHERE.youthCode({ rng, size, protostar: sun.protostar }) : makeup.code,
+		type,
+		size,
+		gravity: PLANET.gravity({ mass, diameter }),
+		liquid,
+		warmth,
+		age: sun.age,
+		irradiated: sun.irradiated,
+	})
+	return {
+		...atmosphere,
+		chemistry: makeup.chemistry,
+		liquid,
+		water: _water({ rng, liquid }),
+		albedo: _albedo({ rng, crust: makeup.crust, liquid, atmosphere }),
+		greenhouse: _greenhouse({ rng, kind, atmosphere }),
+	}
+}
+
+function _fourth(value: number): number {
+	const squared = value * value
+	return squared * squared
+}
+
+function _seasons({ tilt, years }: Pick<WarmParams, "tilt" | "years">): number {
+	const lean = Math.sin(Math.min(tilt, 180 - tilt) * DEGREE)
+	if (years < SHORT_YEAR) return lean / 2
+	return Math.min(1, years > LONG_YEAR ? lean + Math.min(0.25, years / 100) : lean)
+}
+
+function swing(params: Pick<WarmParams, "tilt" | "years" | "day" | "facesStar" | "liquid" | "pressure">): number {
+	const { day, facesStar, liquid, pressure } = params
+	const nights = facesStar || day >= SLOWEST_DAY ? 1 : Math.sqrt(day) / 50
+	const land = (MAKEUP.FULL - Math.min(MAKEUP.FULL, liquid)) / 20
+	return Math.min(0.99, Math.min(1, _seasons(params) + nights + land) / (1 + pressure))
+}
+
+function warm(params: WarmParams): Warmth {
+	const { luminosity, axis, eccentricity, heat, albedo, greenhouse, molten } = params
+	const kept = luminosity * (1 - albedo) * (1 + greenhouse)
+	const inside = _fourth(heat)
+	const at = (share: number, distance: number) => {
+		const surface = Math.sqrt(Math.sqrt(_fourth(ORBIT.kelvin({ luminosity: kept * share, axis: distance })) + inside))
+		return molten ? Math.max(MAGMA, surface) : surface
+	}
+	const change = swing(params)
+	return { kelvin: at(1, axis), hottest: at(1 + change, axis * (1 - eccentricity)), coldest: at(1 - change, axis * (1 + eccentricity)) }
+}
+
+export const CLIMATE = { BOILING_AWAY, FREEZING, form, swing, warm }

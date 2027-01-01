@@ -1,6 +1,8 @@
 import React, { useId, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import type { Stat } from "@/shared/stat/types"
+import { Swatch } from "@/ui/components/primitives/Swatch"
+import { STAT_COLOR } from "@/ui/components/stat-color"
 import "./tooltip.css"
 
 type Anchor = {
@@ -14,14 +16,14 @@ type Anchor = {
 type Side = "below" | "beside"
 
 type TooltipProps = {
-	stat: Pick<Stat, "inputs" | "note">
+	stat: Pick<Stat, "inputs">
 	side: Side
 	children: React.ReactElement<Anchor>
 }
 
 const GAP_PX = 8
 
-const Bubble: React.FC<{ id: string; anchor: Element; side: Side; stat: TooltipProps["stat"] }> = ({ id, anchor, side, stat: { inputs, note } }) => {
+const Bubble: React.FC<{ id: string; anchor: Element; side: Side; stat: TooltipProps["stat"] }> = ({ id, anchor, side, stat: { inputs } }) => {
 	const bubble = useRef<HTMLDivElement>(null)
 	useLayoutEffect(() => {
 		const { style, offsetWidth, offsetHeight } = bubble.current!
@@ -34,14 +36,17 @@ const Bubble: React.FC<{ id: string; anchor: Element; side: Side; stat: TooltipP
 		style.left = `${Math.max(GAP_PX, Math.min(beside ? at.right + GAP_PX : at.left, right))}px`
 		style.top = `${Math.max(GAP_PX, top)}px`
 	})
+	const tinted = inputs.some(({ tint }) => tint)
 	return createPortal(
 		<div role="tooltip" id={id} ref={bubble} className="tooltip">
-			{note && <p>{note}</p>}
 			<dl>
-				{inputs.map((input) => (
-					<div key={input.label}>
-						<dt>{input.label}</dt>
-						<dd>{input.value}</dd>
+				{inputs.map(({ label, value, tint }) => (
+					<div key={label}>
+						<dt>
+							{tinted && <Swatch color={tint ? STAT_COLOR.css(tint) : STAT_COLOR.neutral} shape="round" />}
+							{label}
+						</dt>
+						<dd>{value}</dd>
 					</div>
 				))}
 			</dl>

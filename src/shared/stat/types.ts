@@ -1,3 +1,26 @@
-export type StatInput = { label: string; value: string }
+export type Scale =
+	| "zone"
+	| "period"
+	| "lock"
+	| "rotation"
+	| "eccentricity"
+	| "tilt"
+	| "size"
+	| "mass"
+	| "material"
+	| "air"
+	| "temperature"
+	| "surface"
+	| "quakes"
+	| "life"
+	| "habitability"
+	| "benefit"
+	| "warming"
+	| "danger"
+	| "source"
 
-export type Stat = { label: string; value: string; inputs: StatInput[]; note?: string }
+export type Tint = { scale: Scale; at: number }
+
+export type StatInput = { label: string; value: string; tint?: Tint }
+
+export type Stat = StatInput & { inputs: StatInput[] }

@@ -7,8 +7,6 @@ import { SURVEY } from "@/model/system/survey"
 import type { Stat, StatInput, Tint } from "@/shared/stat/types"
 import { TEXT } from "@/shared/text"
 
-const MOST_ROLLED = 10
-
 function _factors({ labels, modifiers }: FactorParams): StatInput[] {
 	return labels
 		.map((label, factor): StatInput => ({ label, value: TEXT.signed(modifiers[factor]!), tint: { scale: "benefit", at: modifiers[factor]! } }))
@@ -20,6 +18,7 @@ function _life(ref: EntityRef): Stat {
 	const { age } = ENTITIES.sunOf(ref)
 	const ecology = worlds.ecology[row]!
 	const stage = worlds.life[row]!
+	const luck = worlds.luck[row]!
 	const tint: Tint = { scale: "life", at: stage }
 	const habitat = {
 		age,
@@ -40,7 +39,7 @@ function _life(ref: EntityRef): Stat {
 			...(ecology === BIOSPHERE.ENGINEERED || ecology === BIOSPHERE.HOMEWORLD
 				? []
 				: [
-						{ label: "Luck", value: `+ 0 to ${MOST_ROLLED}`, tint: { scale: "benefit" as const, at: MOST_ROLLED } },
+						{ label: "Luck", value: TEXT.signed(luck), tint: { scale: "benefit" as const, at: luck } },
 						..._factors({ labels: BIOSPHERE.FACTORS, modifiers: BIOSPHERE.modifiers(habitat) }),
 						{ label: "Chance of any life", value: TEXT.percent(BIOSPHERE.chance(habitat)) },
 					]),

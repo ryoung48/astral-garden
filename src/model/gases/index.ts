@@ -1,0 +1,209 @@
+import { ATMOSPHERE } from "@/model/atmosphere"
+import { MAKEUP } from "@/model/climate/makeup"
+import type { GasParams, HoldParams, LimitParams, VapourParams } from "@/model/gases/types"
+import { PLANET } from "@/model/planet"
+import { RANDOM } from "@/shared/random"
+
+const NAMES = [
+	"hydrogen",
+	"helium",
+	"methane",
+	"ammonia",
+	"water vapor",
+	"neon",
+	"nitrogen",
+	"carbon monoxide",
+	"oxygen",
+	"hydrogen sulfide",
+	"hydrogen chloride",
+	"argon",
+	"carbon dioxide",
+	"silicon monoxide",
+	"sulfur dioxide",
+	"chlorine",
+] as const
+const FORMULAS = ["H₂", "He", "CH₄", "NH₃", "H₂O", "Ne", "N₂", "CO", "O₂", "H₂S", "HCl", "Ar", "CO₂", "SiO", "SO₂", "Cl₂"] as const
+const HYDROGEN = 0
+const HELIUM = 1
+const METHANE = 2
+const AMMONIA = 3
+const STEAM = 4
+const NEON = 5
+const NITROGEN = 6
+const MONOXIDE = 7
+const OXYGEN = 8
+const SULFIDE = 9
+const CHLORIDE = 10
+const ARGON = 11
+const DIOXIDE = 12
+const SILICON = 13
+const SULFUR = 14
+const CHLORINE = 15
+const COUNT = NAMES.length
+
+const MOLAR = Float64Array.of(2, 4, 16, 17, 18, 20, 28, 28, 32, 34, 36.5, 40, 44, 44, 64, 71)
+const BOILS = Float64Array.of(20.3, 4.2, 111.7, 239.8, 373.2, 27.1, 77.4, 81.6, 90.2, 212.9, 188.1, 87.3, 194.7, 2150, 263.1, 239.1)
+const STEEPNESS = Float64Array.of(10.5, 10.5, 10.5, 11.7, 13, 10.5, 10.5, 10.5, 10.5, 10.5, 10.5, 10.5, 10.5, 10.5, 11.2, 10.5)
+
+const EARTH_ESCAPE = 11.19
+const THERMAL_SPEED = 0.158
+const UPPER_AIR = 2
+const HOLDING_RATIO = 6
+const HOLDING_SHARPNESS = 3
+const HUMIDITY = 0.6
+const WETTEST = 0.9
+const YOUNG_AGE = 0.1
+const SWELTERING = 350
+const MAGMA = 1000
+const MODEST_LIFE = 2
+const OXYGEN_BAR = { min: 0.1, max: 0.3, low: 0.07, high: 0.5 }
+const MOST_OXYGEN = 0.35
+const MOST_TOXIC_BAR = 0.005
+const TELLURIC = PLANET.type("telluric")
+const SEA_GAS = new Map<number, number>([
+	[MAKEUP.AMMONIA, AMMONIA],
+	[MAKEUP.METHANE, METHANE],
+])
+
+function escapeSpeed({ mass, diameter }: Pick<GasParams, "mass" | "diameter">): number {
+	return EARTH_ESCAPE * Math.sqrt(mass / (diameter / PLANET.EARTH_KM))
+}
+
+function _held({ gas, warmth, ...world }: HoldParams): number {
+	const ratio = escapeSpeed(world) / (THERMAL_SPEED * Math.sqrt((UPPER_AIR * warmth) / MOLAR[gas]!))
+	return 1 / (1 + Math.exp((HOLDING_RATIO - ratio) * HOLDING_SHARPNESS))
+}
+
+function _vapour({ gas, kelvin }: VapourParams): number {
+	return Math.exp(STEEPNESS[gas]! * (1 - BOILS[gas]! / kelvin))
+}
+
+function _limited({ weights, limits }: LimitParams): Float64Array {
+	const shares = new Float64Array(COUNT)
+	const full = new Uint8Array(COUNT)
+	let room = 1
+	for (let pass = 0; pass < COUNT; pass++) {
+		const total = weights.reduce((sum, weight, gas) => sum + (full[gas] ? 0 : weight), 0)
+		if (total === 0) break
+		let changed = false
+		for (let gas = 0; gas < COUNT; gas++) {
+			if (full[gas]) continue
+			shares[gas] = (weights[gas]! / total) * room
+			if (shares[gas]! > limits[gas]!) changed = true
+		}
+		if (!changed) break
+		for (let gas = 0; gas < COUNT; gas++) {
+			if (full[gas] || shares[gas]! <= limits[gas]!) continue
+			shares[gas] = limits[gas]!
+			full[gas] = 1
+			room -= limits[gas]!
+		}
+	}
+	const sum = shares.reduce((total, share) => total + share, 0)
+	return shares.map((share) => share / sum)
+}
+
+function _envelope({ air, thickness, warmth }: GasParams, vary: (weight: number) => number): Float64Array {
+	const weights = new Float64Array(COUNT)
+	const helium = air === ATMOSPHERE.GAS && thickness === ATMOSPHERE.HELIUM
+	weights[HYDROGEN] = helium ? vary(0.15) : 1
+	weights[HELIUM] = helium ? 1 : vary(0.14)
+	weights[METHANE] = warmth < SWELTERING * 2 ? vary(0.006) : 0
+	weights[MONOXIDE] = warmth < SWELTERING * 2 ? 0 : vary(0.004)
+	weights[STEAM] = warmth < SWELTERING ? 0 : vary(0.003)
+	weights[AMMONIA] = warmth < SWELTERING ? vary(0.0005) : 0
+	weights[NEON] = vary(0.0002)
+	return weights
+}
+
+function _outgassed(world: GasParams, vary: (weight: number) => number): Float64Array {
+	const { air, type, pressure, greenhouse, chemistry, liquid, water, kelvin, life, age } = world
+	const weights = new Float64Array(COUNT)
+	const harsh = air === ATMOSPHERE.CORROSIVE || air === ATMOSPHERE.INSIDIOUS
+	const blanket = greenhouse / (Math.sqrt(pressure) / 2)
+	const washed = chemistry === MAKEUP.WATER && liquid <= MAKEUP.DEEP ? 1 - 0.8 * water : 1
+	const choked = type === TELLURIC || (harsh && kelvin > SWELTERING)
+	weights[NITROGEN] = vary(choked ? 0.04 : 1)
+	weights[DIOXIDE] = vary(choked ? 1 : air === ATMOSPHERE.TRACE ? 4 : 0.25 * blanket * blanket * washed)
+	weights[ARGON] = vary(choked ? 0.001 : 0.015)
+	weights[OXYGEN] = vary(0.002)
+	weights[NEON] = vary(0.0005)
+	weights[HYDROGEN] = vary(age < YOUNG_AGE ? 2 : 0.05)
+	weights[HELIUM] = vary(age < YOUNG_AGE ? 0.3 : 0.02)
+	weights[MONOXIDE] = vary(kelvin < 150 || kelvin > MAGMA ? 0.02 : 0.002)
+	weights[METHANE] = kelvin < MAGMA ? vary(kelvin < 200 || life >= MODEST_LIFE ? 0.03 : 0.0005) : 0
+	weights[AMMONIA] = kelvin < SWELTERING && harsh ? vary(0.1) : 0
+	weights[SULFUR] = vary(harsh ? 0.03 : 0.001)
+	weights[CHLORIDE] = vary(harsh ? 0.01 : 0.0001)
+	if (chemistry === MAKEUP.SULFUR) {
+		weights[SULFUR]! += vary(0.08)
+		weights[SULFIDE]! += vary(0.05)
+	}
+	if (chemistry === MAKEUP.CHLORINE) {
+		weights[CHLORINE]! += vary(0.12)
+		weights[CHLORIDE]! += vary(0.04)
+	}
+	if (liquid === MAKEUP.MOLTEN) {
+		weights[STEAM] = vary(air === ATMOSPHERE.TRACE ? 0.02 : 0.5)
+		weights[SULFUR]! += vary(0.2)
+		weights[SILICON] = vary(0.3)
+	}
+	return weights
+}
+
+function _sea({ chemistry, liquid, water, oddity, pressure, kelvin }: GasParams): { gas: number; share: number } {
+	const gas = SEA_GAS.get(chemistry) ?? STEAM
+	if (oddity === ATMOSPHERE.STEAM) return { gas: STEAM, share: 0.7 }
+	if (water === 0 || liquid > MAKEUP.DEEP) return { gas, share: 0 }
+	return { gas, share: Math.min(WETTEST, (HUMIDITY * Math.sqrt(water) * _vapour({ gas, kelvin })) / pressure) }
+}
+
+function _oxygen({ hazards, pressure }: GasParams, roll: () => number): number {
+	const bar =
+		hazards & ATMOSPHERE.LOW_OXYGEN
+			? OXYGEN_BAR.low
+			: hazards & ATMOSPHERE.HIGH_OXYGEN
+				? OXYGEN_BAR.high
+				: OXYGEN_BAR.min + (OXYGEN_BAR.max - OXYGEN_BAR.min) * roll()
+	return Math.min(MOST_OXYGEN, bar / pressure)
+}
+
+function mix(world: GasParams): Float64Array {
+	const { air, diameter, mass, hazards, pressure, kelvin, warmth } = world
+	if (air === ATMOSPHERE.VACUUM) return new Float64Array(COUNT)
+	const rng = RANDOM.create(Math.floor(diameter * 97 + mass * 1e6))
+	const vary = (weight: number) => weight * Math.exp(rng.uniform({ min: -0.7, max: 0.7 }))
+	const limits = new Float64Array(COUNT).fill(1)
+	if (air === ATMOSPHERE.GAS) return _limited({ weights: _envelope(world, vary), limits })
+
+	const weights = _outgassed(world, vary)
+	const sea = _sea(world)
+	const breathable = air === ATMOSPHERE.BREATHABLE
+	const oxygen = breathable ? _oxygen(world, rng.random) : 0
+	if (hazards & ATMOSPHERE.GAS_MIX) weights[MONOXIDE]! += vary(0.01)
+	if (hazards & ATMOSPHERE.SULPHUR) weights[SULFUR]! += vary(0.02)
+	for (let gas = 0; gas < COUNT; gas++) {
+		weights[gas]! *= _held({ gas, warmth, diameter, mass })
+		limits[gas] = Math.min(1, _vapour({ gas, kelvin }) / pressure)
+	}
+	if (breathable) {
+		for (const gas of [DIOXIDE, MONOXIDE, SULFUR, SULFIDE, CHLORIDE, CHLORINE]) limits[gas] = Math.min(limits[gas]!, MOST_TOXIC_BAR / pressure)
+		for (const gas of [HYDROGEN, METHANE, OXYGEN]) weights[gas] = 0
+	}
+	weights[sea.gas] = sea.share > 0 ? 0 : weights[sea.gas]!
+	const rest = _limited({ weights, limits })
+	const safe = breathable && sea.gas !== STEAM ? MOST_TOXIC_BAR / pressure : WETTEST - oxygen
+	const wet = Math.min(sea.share, safe)
+	const shares = rest.map((share) => share * (1 - oxygen - wet))
+	shares[OXYGEN]! += oxygen
+	shares[sea.gas]! += wet
+	return shares
+}
+
+function ranked(shares: Float64Array): number[] {
+	return Array.from(shares, (_, gas) => gas)
+		.filter((gas) => shares[gas]! > 0)
+		.sort((a, b) => shares[b]! - shares[a]!)
+}
+
+export const GASES = { NAMES, FORMULAS, OXYGEN, escapeSpeed, mix, ranked }

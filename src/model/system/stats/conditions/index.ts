@@ -2,10 +2,11 @@ import { ATMOSPHERE } from "@/model/atmosphere"
 import { BIOSPHERE } from "@/model/biosphere"
 import { CLIMATE } from "@/model/climate"
 import { MAKEUP } from "@/model/climate/makeup"
+import { GASES } from "@/model/gases"
 import { ORBIT } from "@/model/orbit"
 import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
-import type { ConditionRow, DayParams, LifeParams, SpinParams, TemperatureParams } from "@/model/system/stats/conditions/types"
+import type { AirParams, ConditionRow, DayParams, LifeParams, SpinParams, TemperatureParams } from "@/model/system/stats/conditions/types"
 import { TIDES } from "@/model/tides"
 import type { Stat } from "@/shared/stat/types"
 import { TEXT } from "@/shared/text"
@@ -13,6 +14,9 @@ import { UNITS } from "@/shared/units"
 
 const RETROGRADE_DEGREES = 90
 const ENDLESS = 1e-9
+const MAIN_GASES = 2
+const LEAST_MAIN_SHARE = 0.005
+const LEAST_SHARE = 0.001
 const SPECIAL_SURFACES = { [MAKEUP.DEEP]: "Deep ocean", [MAKEUP.MOLTEN]: "Molten", [MAKEUP.CORE]: "No surface" }
 
 function _temperature({ worlds, row, kelvin }: TemperatureParams): Stat {
@@ -30,29 +34,65 @@ function _temperature({ worlds, row, kelvin }: TemperatureParams): Stat {
 	}
 }
 
-function _air({ worlds, row }: ConditionRow): Stat[] {
-	const air = worlds.air[row]!
-	const thickness = ATMOSPHERE.THICKNESSES[worlds.thickness[row]!]!
+function _air({ worlds, row, warmth, age }: AirParams): Stat[] {
+	const pressure = worlds.pressure[row]!
+	const thickness = { label: "Thickness", value: TEXT.capitalize(ATMOSPHERE.THICKNESSES[worlds.thickness[row]!]!) }
 	const hazards = ATMOSPHERE.hazardNames(worlds.hazards[row]!)
-	const name = TEXT.capitalize(ATMOSPHERE.AIRS[air]!)
+	const kind = TEXT.capitalize(ATMOSPHERE.AIRS[worlds.air[row]!]!)
+	const bulk = { diameter: worlds.diameter[row]!, mass: worlds.mass[row]! }
+	const shares = GASES.mix({
+		...bulk,
+		warmth,
+		age,
+		pressure,
+		type: worlds.type[row]!,
+		air: worlds.air[row]!,
+		thickness: worlds.thickness[row]!,
+		oddity: worlds.oddity[row]!,
+		hazards: worlds.hazards[row]!,
+		greenhouse: worlds.greenhouse[row]!,
+		chemistry: worlds.chemistry[row]!,
+		liquid: worlds.liquid[row]!,
+		water: worlds.water[row]!,
+		kelvin: worlds.kelvin[row]!,
+		life: worlds.life[row]!,
+	})
+	const gases = GASES.ranked(shares).filter((gas) => shares[gas]! >= LEAST_SHARE)
 	return [
 		{
 			label: "Air",
-			value: name,
+			value:
+				gases
+					.slice(0, MAIN_GASES)
+					.filter((gas) => shares[gas]! >= LEAST_MAIN_SHARE)
+					.map((gas) => `${GASES.FORMULAS[gas]} ${TEXT.percent(shares[gas]!)}`)
+					.join(", ") || "None",
 			inputs: [
-				{ label: "Thickness", value: TEXT.capitalize(thickness) },
+				...gases.map((gas) => ({ label: TEXT.capitalize(GASES.NAMES[gas]!), value: `${TEXT.figure(shares[gas]! * 100)}%` })),
+				{ label: "Type", value: kind },
+				{ label: "Escape speed", value: UNITS.kilometersPerSecond(GASES.escapeSpeed(bulk)) },
+				{ label: "Bare-rock warmth", value: UNITS.kelvin(warmth) },
+				{ label: "Temperature", value: UNITS.kelvin(worlds.kelvin[row]!) },
+				{ label: "Pressure", value: UNITS.bar(pressure) },
+				{ label: "Greenhouse", value: `× ${TEXT.figure(1 + worlds.greenhouse[row]!)}` },
+				{ label: "Sea cover", value: TEXT.percent(worlds.water[row]!) },
+				{ label: "Life", value: TEXT.capitalize(BIOSPHERE.STAGES[worlds.life[row]!]!) },
+				{ label: "System age", value: UNITS.billionYears(age) },
+			],
+		},
+		{
+			label: "Air type",
+			value: kind,
+			inputs: [
+				thickness,
 				...(worlds.oddity[row] ? [{ label: "Oddity", value: TEXT.capitalize(ATMOSPHERE.ODDITIES[worlds.oddity[row]!]!) }] : []),
 				{ label: "Hazards", value: hazards.length > 0 ? TEXT.capitalize(hazards.join(", ")) : "None" },
 			],
 		},
 		{
 			label: "Pressure",
-			value: UNITS.bar(worlds.pressure[row]!),
-			inputs: [
-				{ label: "Air", value: name },
-				{ label: "Thickness", value: TEXT.capitalize(thickness) },
-				{ label: "Earth", value: UNITS.bar(1) },
-			],
+			value: UNITS.bar(pressure),
+			inputs: [{ label: "Air type", value: kind }, thickness, { label: "Earth", value: UNITS.bar(1) }],
 		},
 	]
 }
@@ -152,9 +192,10 @@ function of(ref: EntityRef): Stat[] {
 	const planet = moon ? moons.body[at.row]! : at.row
 	const sun = ENTITIES.sunOf(ref)
 	const { age } = sun
+	const warmth = ORBIT.kelvin(sun)
 	return [
-		_temperature({ ...at, kelvin: ORBIT.kelvin(sun) }),
-		..._air(at),
+		_temperature({ ...at, kelvin: warmth }),
+		..._air({ ...at, age, warmth }),
 		_water(at),
 		_life({ ...at, age }),
 		..._spin({

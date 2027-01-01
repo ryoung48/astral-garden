@@ -9,6 +9,7 @@ import { HIERARCHY } from "@/model/system/hierarchy"
 import { CONDITION_STATS } from "@/model/system/stats/conditions"
 import { GROUND_STATS } from "@/model/system/stats/ground"
 import { LIFE_STATS } from "@/model/system/stats/life"
+import { RING_STATS } from "@/model/system/stats/rings"
 import { SPIN_STATS } from "@/model/system/stats/spin"
 import type { PathParams } from "@/model/system/stats/types"
 import type { System } from "@/model/system/types"
@@ -248,7 +249,7 @@ function _body(ref: EntityRef): Stat[] {
 	const { mass, luminosity } = ENTITIES.sunOf(ref)
 	const axis = bodies.axis[body]!
 	return [
-		...(ENTITIES.isBelt(ref) ? _belt(ref) : [..._world(ref), ..._surroundings(ref)]),
+		...(ENTITIES.isBelt(ref) ? _belt(ref) : [..._world(ref), ...RING_STATS.of(ref), ..._surroundings(ref)]),
 		_zone({ luminosity, axis }),
 		..._path({
 			around: ENTITIES.centerName(ref),

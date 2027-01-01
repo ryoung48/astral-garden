@@ -22,7 +22,6 @@ import "./system.css"
 export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index, naming, snapshot, transport, onBack }) => {
 	const system = useMemo(() => SYSTEM.generate({ seed, system: index }), [seed, index])
 	const layout = useMemo(() => LAYOUT.build({ system, index }), [system, index])
-	const names = useMemo(() => Array.from({ length: layout.count }, (_, entity) => ENTITIES.name({ system, entity })), [system, layout])
 	const [selected, setSelected] = useState(0)
 	const [tab, setTab] = useState<InspectorTab>("details")
 	const view = useCamera(layout)
@@ -30,6 +29,11 @@ export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index,
 	const rocks = useRocks()
 	const place = { naming, snapshot, system: index }
 	const title = NAMING.system(place)
+	const names = useMemo(() => {
+		const nameOf = (entity: number) =>
+			ENTITIES.isStar({ system, entity }) ? ENTITIES.designation({ system, entity, within: title }) : ENTITIES.name({ system, entity })
+		return Array.from({ length: layout.count }, (_, entity) => nameOf(entity))
+	}, [system, layout, title])
 	const scene = { system, seed: `${seed}:${index}`, surfaces, rocks, selected, names }
 	const pick = (entity: number) => {
 		setSelected(entity)

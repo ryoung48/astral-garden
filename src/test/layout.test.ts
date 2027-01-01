@@ -5,6 +5,7 @@ import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
 import { SYSTEM_STATS } from "@/model/system/stats"
 import { LAYOUT } from "@/ui/system/layout"
+import { TAGS } from "@/ui/system/tags"
 
 const seed = "starreach"
 const systems = Array.from({ length: 1000 }, (_, system) => SYSTEM.generate({ seed, system }))
@@ -68,4 +69,19 @@ test("arid, oceanic and tectonic worlds freeze only where even the hottest seaso
 	}
 	expect(wrong).toBe(0)
 	expect(frozen).toBeGreaterThan(0)
+})
+
+test("every star is labeled when the whole system is in view", () => {
+	let missing = 0
+	for (const [index, system] of systems.entries()) {
+		const layout = LAYOUT.build({ system, index })
+		const { left, right, top, bottom } = layout.bounds
+		const unit = Math.max(right - left, bottom - top) / 850
+		const names = Array.from({ length: layout.count }, (_, entity) =>
+			ENTITIES.isStar({ system, entity }) ? ENTITIES.designation({ system, entity, within: "AG 000-00" }) : ENTITIES.name({ system, entity }),
+		)
+		const tagged = new Set(TAGS.place({ system, layout, names, selected: 0, unit }).map(({ entity }) => entity))
+		for (let star = 0; star < system.stars.count; star++) if (!tagged.has(star)) missing++
+	}
+	expect(missing).toBe(0)
 })

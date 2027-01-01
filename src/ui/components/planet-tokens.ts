@@ -146,11 +146,27 @@ export const PLANET_TOKENS = {
 		air: { color: "#f2dca8", depth: 1 },
 		locked: false,
 		dials: { ...AIRLESS, scale: [1.3, 2], stretch: [2, 3.2], fold: [0.6, 1] },
-		colors: { stain: ["#000000"] },
+		colors: { stain: ["#000000"], glow: GLOW },
 		looks: [
 			{ color: "#dfc187", ramp: ["#9a7440", "#c29a5c", "#dfc187", "#f4e4ba"] },
 			{ color: "#d9b98f", ramp: ["#8f6444", "#ba8c62", "#d9b98f", "#f2dfc2"] },
 			{ color: "#d6cb8c", ramp: ["#8f8244", "#b9ab62", "#d6cb8c", "#f0eac0"] },
+		],
+		bands: [
+			{
+				above: 560,
+				looks: [
+					{ color: "#9c4a30", ramp: ["#4a1c12", "#74301e", "#9c4a30", "#c07050", "#dca084"] },
+					{ color: "#a65a3e", ramp: ["#52221a", "#803c2a", "#a65a3e", "#c47e5c", "#e2b090"] },
+				],
+			},
+			{
+				above: 344,
+				looks: [
+					{ color: "#c88c44", ramp: ["#7a4a1c", "#a66a2c", "#c88c44", "#e0b06c", "#f2d4a0"] },
+					{ color: "#cc9058", ramp: ["#84502a", "#ae7040", "#cc9058", "#e2b27c", "#f4d6ae"] },
+				],
+			},
 		],
 	},
 	acheronian: {
@@ -171,7 +187,7 @@ export const PLANET_TOKENS = {
 		air: { color: "#a8e0ea", depth: 1.1 },
 		locked: false,
 		dials: { ...AIRLESS, scale: [1, 1.7], stretch: [3.5, 6], fold: [0.35, 0.8] },
-		colors: { stain: ["#000000"] },
+		colors: { stain: ["#000000"], glow: GLOW },
 		looks: [
 			{ color: "#90c6cd", ramp: ["#3f7f95", "#64a5b5", "#90c6cd", "#d8eeec"] },
 			{ color: "#7f9fd0", ramp: ["#34508c", "#567ab4", "#7f9fd0", "#cbdcf0"] },
@@ -200,7 +216,7 @@ export const PLANET_TOKENS = {
 		air: { color: "#c9a8b8", depth: 0.8 },
 		locked: false,
 		dials: { ...AIRLESS, scale: [1.5, 2.2], stretch: [1.4, 2.4], fold: [0.8, 1.3] },
-		colors: { stain: ["#000000"] },
+		colors: { stain: ["#000000"], glow: GLOW },
 		looks: [
 			{ color: "#8d7080", ramp: ["#4a3a46", "#74596a", "#9c7f8c", "#c9b1b4"] },
 			{ color: "#80706a", ramp: ["#423834", "#6a5a54", "#92807a", "#c0b0a8"] },

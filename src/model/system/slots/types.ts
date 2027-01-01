@@ -39,3 +39,5 @@ export type LayoutParams = { rng: Rng; slots: Slots; zones: Bands; range: Range;
 export type AssignParams = { rng: Rng; slots: Slots; ordinary: number; kind: number; count: number; skip: number }
 
 export type PlaceParams = RegionRef & { rng: (stage: string) => Rng; stars: Stars; worlds: Worlds; anomalies: Anomalies }
+
+export type ReorderParams<T> = { from: T; to: T; order: Uint8Array }

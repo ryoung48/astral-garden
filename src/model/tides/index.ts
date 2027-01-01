@@ -40,8 +40,10 @@ function locks({ rng, modifier }: LockParams): boolean {
 }
 
 function heat({ planet, moon, distance, days, eccentricity }: HeatParams): number {
+	const reach = distance / 1e6
+	const squared = reach * reach
 	const pull = HEAT_SCALE * planet.mass ** 2 * (moon.diameter / PLANET.EARTH_KM) ** 2 * eccentricity ** 2
-	return pull / ((distance / 1e6) ** 5 * days * PLANET.densityOf(moon))
+	return pull / (squared * squared * reach * days * PLANET.densityOf(moon))
 }
 
 export const TIDES = { grip, starPull, moonPull, planetPull, locks, heat }

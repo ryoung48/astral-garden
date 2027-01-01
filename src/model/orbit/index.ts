@@ -32,7 +32,7 @@ function numberOf(axis: number): number {
 }
 
 function years({ axis, mass }: YearsParams): number {
-	return Math.sqrt(axis ** 3 / mass)
+	return Math.sqrt((axis * axis * axis) / mass)
 }
 
 function moonDays({ distance, mass }: MoonDaysParams): number {
@@ -44,7 +44,7 @@ function hillRadius({ axis, mass, hostMass }: HillParams): number {
 }
 
 function kelvin({ luminosity, axis }: WarmthParams): number {
-	return KELVIN_AT_ONE_AU * (luminosity / axis ** 2) ** 0.25
+	return KELVIN_AT_ONE_AU * Math.sqrt(Math.sqrt(luminosity) / axis)
 }
 
 function zone(params: WarmthParams): number {

@@ -1,7 +1,7 @@
 import { PLANET } from "@/model/planet"
 import type { World } from "@/model/system/entities/types"
 import { RANDOM } from "@/shared/random"
-import type { Climate, DrawParams, PlanetLook, RequestParams, Style } from "@/ui/art/surfaces/types"
+import type { Climate, DrawParams, Look, PlanetLook, RequestParams, Style } from "@/ui/art/surfaces/types"
 import { PLANET_TOKENS } from "@/ui/components/planet-tokens"
 import { TOKENS } from "@/ui/components/tokens"
 import type { Colors, SurfaceParams } from "@/ui/workers/surfaces/types"
@@ -18,8 +18,9 @@ function _seed(world: World): number {
 	return Math.floor(world.diameter * 97 + world.mass * 1e6) % SEEDS
 }
 
-function _look(world: World): Style["looks"][number] {
-	const { looks } = STYLES[PLANET.TYPES[world.type]!]
+function _look(world: World): Look {
+	const style = STYLES[PLANET.TYPES[world.type]!]
+	const looks = style.bands?.find(({ above }) => world.kelvin > above)?.looks ?? style.looks
 	return looks[Math.floor(world.diameter) % looks.length]!
 }
 
@@ -44,6 +45,7 @@ function request({ world, light, radius }: RequestParams): SurfaceParams {
 	const seed = _seed(world)
 	const rng = RANDOM.create(seed)
 	const rolled = Object.fromEntries(Object.entries(dials).map(([name, [min, max]]) => [name, rng.uniform({ min: min!, max: max! })]))
+	if (kind === "banded") rolled.heat = _share(STYLE.climate.ember.from, STYLE.climate.ember.to, world.kelvin)
 	const climate = frozen ? _climate(world) : null
 	if (climate) {
 		rolled.frost = Math.max(STYLE.climate.least, climate.frost)

@@ -15,6 +15,8 @@ Surface surface(vec3 p) {
 `
 
 const banded = `
+uniform float uHeat;
+uniform vec3 uGlow[4];
 uniform float uBands;
 uniform float uChurn;
 uniform float uStorms;
@@ -63,7 +65,9 @@ Surface surface(vec3 p) {
 	color = mix(color, uRamp[uRampCount - 1], ring * 0.45);
 	color = mix(color, uStain * (0.9 + 0.5 * streak + 0.25 * curl), eye * 0.85);
 	color *= 1.0 - 0.28 * smoothstep(0.7, 1.0, abs(p.y));
-	return Surface(color, 0.05 * (tone - 0.5), 0.0, 0.0);
+	float ember = uHeat * smoothstep(0.75, -0.15, tone + 0.45 * curl + 0.3 * streak);
+	color = mix(color, mix(mix(uGlow[0], uGlow[1], smoothstep(0.0, 0.5, ember)), uGlow[2], smoothstep(0.5, 1.0, ember)), smoothstep(0.0, 0.5, ember));
+	return Surface(color, 0.05 * (tone - 0.5), ember, 0.0);
 }
 `
 

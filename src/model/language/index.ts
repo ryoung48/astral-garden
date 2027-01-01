@@ -83,8 +83,9 @@ function _lead({ language: { rng, family, onsets, style }, endings, body }: Lead
 }
 
 function _isReadable({ word, longest }: ReadableParams): boolean {
+	if (word.length < SHORTEST || word.length > longest) return false
 	const plain = word.normalize("NFD").replace(ACCENTS, "")
-	return word.length >= SHORTEST && word.length <= longest && !MUDDLED.test(plain) && !RUDE.test(plain.replace(/[^a-z]/g, ""))
+	return !MUDDLED.test(plain) && !RUDE.test(plain.replace(/[^a-z]/g, ""))
 }
 
 function _isOwn({ language: { peers, share }, word }: OwnParams): boolean {
@@ -96,7 +97,7 @@ function _coin({ language, endings, taken, lead: led }: CoinParams): string {
 	const longest = LONGEST[LANGUAGE_FAMILIES.FAMILIES[family]!.length]!
 	for (let attempt = 0; ; attempt++) {
 		const body = _harmonize({ word: _stem(language) + endings[rng.randint({ min: 0, max: endings.length - 1 })]!, fronted: style.harmonies })
-		if (taken.has(body) || !_isReadable({ word: body, longest: longest + Math.floor(attempt / PATIENCE) }) || !_isOwn({ language, word: body })) continue
+		if (taken.has(body) || !_isOwn({ language, word: body }) || !_isReadable({ word: body, longest: longest + Math.floor(attempt / PATIENCE) })) continue
 		const lead = led ? _lead({ language, endings, body }) : ""
 		const isPart = style.particles.includes(lead)
 		const name = isPart ? lead + TEXT.capitalize(body) : _harmonize({ word: lead + body, fronted: style.harmonies })

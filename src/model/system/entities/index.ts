@@ -1,6 +1,8 @@
 import { CLIMATE } from "@/model/climate"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
+import { RINGS } from "@/model/rings"
+import type { Rings } from "@/model/rings/types"
 import { STAR } from "@/model/star"
 import type { Stars } from "@/model/star/types"
 import type { DesignationParams, EntityRef, Sun, World, WorldRow } from "@/model/system/entities/types"
@@ -86,12 +88,14 @@ function sunOf(ref: EntityRef): Sun {
 	const body = isMoon(ref) ? moons.body[moonOf(ref)]! : bodyOf(ref)
 	const regions = _regionsOf(stars)
 	const region = regions.center.indexOf(bodies.center[body]!)
+	const host = regions.host[region]!
 	return {
 		mass: regions.mass[region]!,
 		luminosity: regions.luminosity[region]!,
 		axis: bodies.axis[body]!,
 		eccentricity: bodies.eccentricity[body]!,
-		age: stars.age[regions.host[region]!]!,
+		age: stars.age[host]!,
+		protostar: STAR.isProtostar({ stars, star: host }),
 	}
 }
 
@@ -123,6 +127,11 @@ function worldOf(ref: EntityRef): World {
 		chemistry,
 		water: source.water[index]!,
 	}
+}
+
+function ringsOf(ref: EntityRef): Rings | null {
+	if (!_isBody(ref) || isBelt(ref)) return null
+	return RINGS.roll({ ...worldOf(ref), protostar: sunOf(ref).protostar })
 }
 
 function below(ref: EntityRef): number[] {
@@ -201,6 +210,7 @@ export const ENTITIES = {
 	sunOf,
 	rowOf,
 	worldOf,
+	ringsOf,
 	beltOf,
 	trojanHost,
 	trojansOf,

@@ -1,3 +1,4 @@
+import type { Atmosphere } from "@/model/atmosphere/types"
 import type { Climate, Sunlight } from "@/model/climate/types"
 import type { Stars } from "@/model/star/types"
 import type { Bodies } from "@/model/system/bodies/types"
@@ -36,7 +37,7 @@ export type SunlightParams = RegionRef & { stars: Stars }
 export type WriteParams = { worlds: Conditions; row: number; climate: Climate; spin: Spin; heat: number }
 
 export type SettleParams = {
-	worlds: Conditions & { kind: Uint8Array; type: Uint8Array }
+	worlds: Conditions & { kind: Uint8Array; type: Uint8Array; mass: Float64Array; diameter: Float64Array }
 	row: number
 	sun: Sunlight
 	axis: number
@@ -49,4 +50,18 @@ export type SettleParams = {
 
 export type TwinOfParams = { bodies: Bodies; moons: Moons; body: number; firstMoon: number }
 
-export type PlanetParams = { rng: Rng; sun: Sunlight; bodies: Bodies; moons: Moons; body: number; firstMoon: number; scorched: boolean; home?: boolean }
+export type PlanetParams = {
+	rng: Rng
+	sun: Sunlight
+	bodies: Bodies
+	moons: Moons
+	body: number
+	firstMoon: number
+	scorched: boolean
+	home?: boolean
+	envelope?: Atmosphere | undefined
+}
+
+export type BlanketOfParams = { worlds: Pick<Conditions, "air" | "pressure"> & Pick<Bodies, "kind" | "mass" | "diameter">; row: number; luminosity: number }
+
+export type SeismicOfParams = { worlds: Pick<Conditions, "heat" | "surge">; row: number }

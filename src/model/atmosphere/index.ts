@@ -1,6 +1,7 @@
 import type { Atmosphere, AtmosphereParams, CodeParams, Profile, YouthParams } from "@/model/atmosphere/types"
 import { PLANET } from "@/model/planet"
 import { DICE } from "@/shared/dice"
+import type { Rng } from "@/shared/random/types"
 
 const AIRS = ["vacuum", "trace", "breathable", "exotic", "corrosive", "insidious", "gas"] as const
 const VACUUM = 0
@@ -64,6 +65,8 @@ const CORROSIVE_MAX_ROLL = Float64Array.of(3, 5, 7, 10, Number.POSITIVE_INFINITY
 
 const MIN_BAR = Float64Array.of(0, 0.1, 0.43, 0.7, 1.5, 2.5, 0.7, 100, 1000)
 const MAX_BAR = Float64Array.of(0.0009, 0.42, 0.69, 1.49, 2.49, 10, 1.49, 1000, 5000)
+
+const PRIMORDIAL_BAR = { min: 10, max: 3000 }
 
 const SCORCHING = 473.15
 const HOT = 443.65
@@ -167,6 +170,11 @@ function roll(params: AtmosphereParams): Atmosphere {
 	return { air, thickness, oddity, hazards, pressure: _pressure(profile) }
 }
 
+function primordial(rng: Rng): Atmosphere {
+	const pressure = Math.exp(rng.uniform({ min: Math.log(PRIMORDIAL_BAR.min), max: Math.log(PRIMORDIAL_BAR.max) }))
+	return { air: GAS, thickness: HYDROGEN, oddity: 0, hazards: 0, pressure }
+}
+
 function youthCode({ rng, size, protostar }: YouthParams): number {
 	if (size < SMALLEST_WITH_AIR) return VACUUM
 	const rolled = DICE.two(rng) - 7 + size + (protostar ? 4 : 2)
@@ -212,6 +220,7 @@ export const ATMOSPHERE = {
 	SULPHUR,
 	CODES,
 	roll,
+	primordial,
 	youthCode,
 	codeOf,
 	hazardNames,

@@ -25,6 +25,7 @@ export type FormParams = {
 	diameter: number
 	mass: number
 	home?: boolean
+	envelope?: Atmosphere | undefined
 }
 
 export type AlbedoParams = { rng: Rng; crust: Makeup["crust"]; liquid: number; atmosphere: Atmosphere }
@@ -46,6 +47,8 @@ export type WarmParams = {
 	liquid: number
 	pressure: number
 }
+
+export type BlanketParams = { air: number; pressure: number; gravity: number }
 
 export type Seas = { chemistry: number; liquid: number; water: number }
 

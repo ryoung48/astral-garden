@@ -1,3 +1,4 @@
+import { ATMOSPHERE } from "@/model/atmosphere"
 import type { Sunlight } from "@/model/climate/types"
 import { MOON } from "@/model/moon"
 import { ORBIT } from "@/model/orbit"
@@ -16,6 +17,7 @@ import type { Rng } from "@/shared/random/types"
 const ROCKY = 3
 const ODDS = Float64Array.of(3, 2, 1, 4)
 const LARGE_ROCKY_SIZE = 9
+const ENVELOPE_CHANCE = 0.5
 const AGE = { min: 1, max: 13 }
 const NOWHERE = Number.POSITIVE_INFINITY
 
@@ -58,7 +60,9 @@ function generate({ stars, seed }: GenerateParams): System {
 	const around = stream("moons")
 	const count = MOON.rollCount({ rng: around, size, crowded: true })
 	MOONS.add({ rng: around, climates, moons, body: 0, parent, count, axis: NOWHERE, eccentricity: 0, sun, scorched: false })
-	CONDITIONS.planet({ rng: climates, sun, bodies, moons, body: 0, firstMoon: 0, scorched: false })
+	const skies = stream("envelope")
+	const envelope = kind !== PLANET.JOVIAN && skies.random() < ENVELOPE_CHANCE ? ATMOSPHERE.primordial(skies) : undefined
+	CONDITIONS.planet({ rng: climates, sun, bodies, moons, body: 0, firstMoon: 0, scorched: false, envelope })
 	return { stars, bodies, belts: BELTS.create(0), moons }
 }
 

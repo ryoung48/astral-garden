@@ -1,6 +1,17 @@
 import { ATMOSPHERE } from "@/model/atmosphere"
 import { MAKEUP } from "@/model/climate/makeup"
-import type { AlbedoParams, BoilingParams, Climate, FormParams, GreenhouseParams, Seas, SeasParams, WarmParams, Warmth } from "@/model/climate/types"
+import type {
+	AlbedoParams,
+	BlanketParams,
+	BoilingParams,
+	Climate,
+	FormParams,
+	GreenhouseParams,
+	Seas,
+	SeasParams,
+	WarmParams,
+	Warmth,
+} from "@/model/climate/types"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { YOUTH } from "@/model/youth"
@@ -15,6 +26,7 @@ const FREEZING = Float64Array.of(273.15, 273.15, 195.4, 90.7, 273.15, 273.15)
 const BOILING = Float64Array.of(373.15, 373.15, 239.8, 111.7, 373.15, 373.15)
 const BOILING_SHIFT = Float64Array.of(2.045e-4, 2.045e-4, 3.561e-4, 1.015e-3, 2.045e-4, 2.045e-4)
 const CRITICAL = Float64Array.of(647.1, 647.1, 405.4, 190.6, 647.1, 647.1)
+const BLANKET = { base: 1.47, pressure: 0.26, gravity: -0.12 }
 const SLOWEST_DAY = 2500
 const SHORT_YEAR = 0.1
 const LONG_YEAR = 2
@@ -52,7 +64,7 @@ function _greenhouse({ rng, kind, atmosphere: { air, thickness, pressure } }: Gr
 	return blanket * (die <= 5 ? die : DICE.roll({ rng, count: 3, sides: 6 }))
 }
 
-function form({ rng, sun, axis, type, kind, size, material, diameter, mass, home }: FormParams): Climate {
+function form({ rng, sun, axis, type, kind, size, material, diameter, mass, home, envelope }: FormParams): Climate {
 	const place = { luminosity: sun.luminosity, axis }
 	const warmth = ORBIT.kelvin(place)
 	const makeup = MAKEUP.roll({ rng, type, size, zone: ORBIT.zone(place), spectral: sun.spectral, home })
@@ -71,7 +83,7 @@ function form({ rng, sun, axis, type, kind, size, material, diameter, mass, home
 	}
 	const rolled = ATMOSPHERE.roll(setting)
 	const starved = material === PLANET.CARBON && rolled.air === ATMOSPHERE.BREATHABLE
-	const atmosphere = starved ? ATMOSPHERE.roll({ ...setting, code: ATMOSPHERE.CODES.EXOTIC }) : rolled
+	const atmosphere = envelope ?? (starved ? ATMOSPHERE.roll({ ...setting, code: ATMOSPHERE.CODES.EXOTIC }) : rolled)
 	return {
 		...atmosphere,
 		chemistry: makeup.chemistry,
@@ -100,6 +112,12 @@ function swing(params: Pick<WarmParams, "tilt" | "years" | "day" | "facesStar" |
 	return Math.min(0.99, Math.min(1, _seasons(params) + nights + land) / (1 + pressure))
 }
 
+// Fitted to published models of dark worlds under hydrogen air, as the surface temperature over the temperature of the heat leaking out.
+function blanket({ air, pressure, gravity }: BlanketParams): number {
+	if (air !== ATMOSPHERE.GAS) return 1
+	return Math.max(1, BLANKET.base * pressure ** BLANKET.pressure * gravity ** BLANKET.gravity)
+}
+
 function warm(params: WarmParams): Warmth {
 	const { luminosity, axis, eccentricity, heat, albedo, greenhouse, molten } = params
 	const kept = luminosity * (1 - albedo) * (1 + greenhouse)
@@ -125,4 +143,4 @@ function seas({ chemistry, liquid, water, pressure, kelvin }: SeasParams): Seas 
 	return lasting === undefined ? { chemistry, liquid: 0, water: 0 } : { chemistry: lasting, liquid, water }
 }
 
-export const CLIMATE = { BOILING_AWAY, FREEZING, BOILING, boiling, seas, form, swing, warm }
+export const CLIMATE = { BOILING_AWAY, FREEZING, BOILING, boiling, seas, form, swing, blanket, warm }

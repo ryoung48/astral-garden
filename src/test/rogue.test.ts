@@ -1,4 +1,7 @@
 import { expect, test } from "vitest"
+import { ATMOSPHERE } from "@/model/atmosphere"
+import { CLIMATE } from "@/model/climate"
+import { MAKEUP } from "@/model/climate/makeup"
 import { GALAXY } from "@/model/galaxy"
 import { NAMING } from "@/model/naming"
 import { ORBIT } from "@/model/orbit"
@@ -102,4 +105,37 @@ test("a claimed rogue carries the system's name and its moons get names of their
 	expect(moons.some((name) => /^[IVXL]+$/.test(name))).toBe(false)
 	const orbit = SYSTEM_STATS.entity({ system, entity: 1, within: "Home" }).find(({ label }) => label === "Orbit")!
 	expect(orbit.inputs[0]!.value).toBe("Home (planet)")
+})
+
+test("about half the rocky rogues keep hydrogen air, which makes many of them warm enough for liquid water", () => {
+	const rocky = rogues.filter(({ bodies }) => bodies.kind[0] !== PLANET.JOVIAN)
+	const covered = rocky.filter(({ bodies }) => bodies.air[0] === ATMOSPHERE.GAS)
+	const bare = rocky.filter((system) => !covered.includes(system))
+	inRange({ value: covered.length / rocky.length, from: 0.38, to: 0.62 })
+	const thawed = (systems: typeof rogues) => systems.filter(({ bodies }) => bodies.kelvin[0]! > 273).length / systems.length
+	expect(thawed(covered)).toBeGreaterThan(0.25)
+	expect(thawed(bare)).toBeLessThan(0.1)
+	for (const { bodies } of covered) expect(bodies.liquid[0] === MAKEUP.MOLTEN).toBe(PLANET.TYPES[bodies.type[0]!] === "telluric")
+	expect(covered.some(({ bodies }) => bodies.chemistry[0] === MAKEUP.WATER && bodies.water[0]! > 0 && bodies.kelvin[0]! > 273)).toBe(true)
+})
+
+test("hydrogen air holds in heat as published models of dark worlds found", () => {
+	for (const [pressure, leaking] of [
+		[1, 185],
+		[10, 104],
+		[100, 56],
+	] as const) {
+		const surface = leaking * CLIMATE.blanket({ air: ATMOSPHERE.GAS, pressure, gravity: 1 })
+		inRange({ value: surface, from: 250, to: 300 })
+	}
+	expect(CLIMATE.blanket({ air: ATMOSPHERE.EXOTIC, pressure: 100, gravity: 1 })).toBe(1)
+})
+
+test("the temperature tooltip adds up to the average", () => {
+	for (const system of rogues) {
+		const { inputs } = SYSTEM_STATS.entity({ system, entity: 0, within: "AG" }).find(({ label }) => label === "Temperature")!
+		const figures = inputs.map(({ value }) => Number(value.replace("−", "-").replace(/[^\d.-]/g, "")))
+		const average = figures.pop()!
+		expect(Math.abs(figures.reduce((sum, figure) => sum + figure, 0) - average)).toBeLessThanOrEqual(3)
+	}
 })

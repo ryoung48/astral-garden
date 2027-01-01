@@ -1,0 +1,7 @@
+export type Request<T> = { id: number; params: T }
+
+export type Response<T> = { id: number; result: T; error: null } | { id: number; result: null; error: string }
+
+export type ServeParams<P, R> = { scope: Worker; run: (params: P) => R | Promise<R>; transfer: (result: R) => Transferable[] }
+
+export type Pending<R> = { resolve: (result: R) => void; reject: (error: Error) => void }

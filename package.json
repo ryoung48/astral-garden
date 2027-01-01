@@ -1,0 +1,41 @@
+{
+	"name": "star-narratives",
+	"private": true,
+	"license": "GPL-3.0-only",
+	"version": "0.0.0",
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"typecheck": "tsgo -b",
+		"build": "pnpm typecheck && vite build",
+		"lint": "biome check",
+		"test": "vitest run",
+		"preview": "vite preview"
+	},
+	"dependencies": {
+		"@fontsource-variable/jura": "^6.0.1",
+		"@fontsource-variable/orbitron": "^6.0.0",
+		"d3-delaunay": "^6.0.4",
+		"react": "^19.2.0",
+		"react-dom": "^19.2.0",
+		"three": "^0.183.2"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.3.11",
+		"@types/d3-delaunay": "^6.0.4",
+		"@types/node": "^24.10.1",
+		"@types/react": "^19.2.5",
+		"@types/react-dom": "^19.2.3",
+		"@types/three": "^0.183.1",
+		"@typescript/native-preview": "7.0.0-dev.20260707.2",
+		"@vitejs/plugin-react": "^5.1.1",
+		"typescript": "~5.9.3",
+		"vite": "npm:rolldown-vite@7.2.5",
+		"vitest": "^4.0.17"
+	},
+	"pnpm": {
+		"overrides": {
+			"vite": "npm:rolldown-vite@7.2.5"
+		}
+	}
+}

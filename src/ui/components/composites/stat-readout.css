@@ -1,0 +1,13 @@
+.stat-readout {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: var(--size-readout);
+	padding: var(--space-2) var(--space-3);
+	border: 0;
+	border-left: var(--rule);
+	background: transparent;
+	color: var(--color-ink);
+	font: var(--text-stat) / 1.2 var(--font-mono);
+	cursor: help;
+}

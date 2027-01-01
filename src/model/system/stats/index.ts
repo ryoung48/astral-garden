@@ -46,15 +46,15 @@ function _path({ around, axis, eccentricity, inclination, years, length, tint, z
 		value: length(axis),
 		tint,
 		inputs: [
-			{ heading: "Orbit", label: "Around", value: around },
+			{ label: "Around", value: around },
 			...zone,
 			{ label: "Year", value: UNITS.years(years), tint: period },
-			{ label: "Nearest", value: length(axis * (1 - eccentricity)) },
-			{ label: "Farthest", value: length(axis * (1 + eccentricity)) },
+			...spin.day,
 			{ label: "Eccentricity", value: TEXT.figure(eccentricity), tint: { scale: "eccentricity", at: eccentricity } },
+			...spin.tilt,
 			{ label: "Inclination", value: `${UNITS.degrees(inclination)}, ${direction}`, tint: { scale: "tilt", at: inclination } },
+			...spin.lock,
 			...setting,
-			...spin,
 		],
 	}
 }
@@ -108,7 +108,7 @@ function _star(ref: DesignationParams): Stat[] {
 			tint: { scale: "period", at: stars.years[star]! * UNITS.DAYS_PER_YEAR },
 			zone: [],
 			setting: [],
-			spin: [],
+			spin: SPIN_STATS.NONE,
 		}),
 	]
 }
@@ -219,7 +219,7 @@ function _body(ref: DesignationParams): Stat[] {
 			tint: zone.tint,
 			zone: [zone],
 			setting: [...(belt ? [_width(ref)] : []), ..._rings(ref)],
-			spin: belt ? [] : SPIN_STATS.of(ref),
+			spin: belt ? SPIN_STATS.NONE : SPIN_STATS.of(ref),
 		}),
 		...(belt ? _belt(ref) : _world(ref)),
 	]

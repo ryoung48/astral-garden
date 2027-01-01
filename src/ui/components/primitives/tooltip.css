@@ -30,19 +30,6 @@
 	color: var(--color-muted);
 }
 
-.tooltip dt.tooltip-heading {
-	flex-basis: 100%;
-	padding-bottom: calc(var(--space-1) / 2);
-	border-bottom: var(--rule);
-	margin-bottom: calc(var(--space-1) / 2);
-	color: var(--color-primary);
-	font-family: var(--font-display);
-}
-
-.tooltip dl > div + div > dt.tooltip-heading {
-	margin-top: var(--space-2);
-}
-
 .tooltip dd {
 	display: flex;
 	align-items: baseline;

@@ -1,5 +1,7 @@
 import type { StatInput, Tint } from "@/shared/stat/types"
 
+export type SpinStats = { day: StatInput[]; tilt: StatInput[]; lock: StatInput[] }
+
 export type PathParams = {
 	around: string
 	axis: number
@@ -10,5 +12,5 @@ export type PathParams = {
 	tint: Tint
 	zone: StatInput[]
 	setting: StatInput[]
-	spin: StatInput[]
+	spin: SpinStats
 }

@@ -1,8 +1,9 @@
 import type React from "react"
 import { useState } from "react"
 import { CLAIM } from "@/model/claim"
+import { NAMING } from "@/model/naming"
+import type { Naming } from "@/model/naming/types"
 import { NATION } from "@/model/nation"
-import { SYSTEM } from "@/model/system"
 import { WORLD } from "@/model/world"
 import { WORLD_STATS } from "@/model/world/stats"
 import type { Snapshot } from "@/model/world/types"
@@ -16,10 +17,15 @@ import { Tooltip } from "@/ui/components/primitives/Tooltip"
 import { VirtualList } from "@/ui/components/primitives/VirtualList"
 import "./world-rail.css"
 
-type WorldRailProps = { snapshot: Snapshot; onLocate: (nation: number) => void; onOpen: (system: number) => void }
+type WorldRailProps = { naming: Naming; snapshot: Snapshot; onLocate: (nation: number) => void; onOpen: (system: number) => void }
 
-const NationRow: React.FC<{ snapshot: Snapshot; nation: number; onLocate: (nation: number) => void }> = ({ snapshot, nation, onLocate }) => {
-	const stat = WORLD_STATS.nation({ snapshot, nation })
+const NationRow: React.FC<{ naming: Naming; snapshot: Snapshot; nation: number; onLocate: (nation: number) => void }> = ({
+	naming,
+	snapshot,
+	nation,
+	onLocate,
+}) => {
+	const stat = WORLD_STATS.nation({ naming, snapshot, nation })
 	const target = snapshot.target[nation]!
 	const progress = target === CLAIM.NONE ? null : CLAIM.progress({ elapsed: snapshot.day - snapshot.began[nation]!, bodies: snapshot.bodies[target]! })
 	const color = NATION_COLOR.css(nation)
@@ -35,7 +41,7 @@ const NationRow: React.FC<{ snapshot: Snapshot; nation: number; onLocate: (natio
 	)
 }
 
-export const WorldRail: React.FC<WorldRailProps> = ({ snapshot, onLocate, onOpen }) => {
+export const WorldRail: React.FC<WorldRailProps> = ({ naming, snapshot, onLocate, onOpen }) => {
 	const [tab, setTab] = useState<"nations" | "claims">("nations")
 	const ranked = NATION.ranked(snapshot.held)
 	const claims = WORLD.claimCount(snapshot)
@@ -58,11 +64,12 @@ export const WorldRail: React.FC<WorldRailProps> = ({ snapshot, onLocate, onOpen
 					row={(back) => {
 						const system = WORLD.latestClaim({ snapshot, back })
 						const nation = snapshot.owner[system]!
+						const name = NAMING.system({ naming, snapshot, system })
 						return (
-							<Row layout="claim" title={`Open ${SYSTEM.name(system)}`} onClick={() => onOpen(system)}>
+							<Row layout="claim" title={`Open ${name}`} onClick={() => onOpen(system)}>
 								<Swatch color={NATION_COLOR.css(nation)} shape="area" />
-								<span>{NATION.name(nation)}</span>
-								<small>{SYSTEM.name(system)}</small>
+								<span>{NAMING.nation({ naming, nation })}</span>
+								<small>{name}</small>
 							</Row>
 						)
 					}}
@@ -72,7 +79,7 @@ export const WorldRail: React.FC<WorldRailProps> = ({ snapshot, onLocate, onOpen
 					key="nations"
 					label="Nations by power"
 					count={ranked.length}
-					row={(index) => <NationRow snapshot={snapshot} nation={ranked[index]!} onLocate={onLocate} />}
+					row={(index) => <NationRow naming={naming} snapshot={snapshot} nation={ranked[index]!} onLocate={onLocate} />}
 				/>
 			)}
 		</>

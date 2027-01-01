@@ -12,7 +12,7 @@ let owed = 0
 let published = 0
 let last = performance.now()
 
-function publish({ day, held, target, source, began, owner, log, logged, bodies }: World): void {
+function publish({ day, held, target, source, began, owner, order, log, logged, bodies }: World): void {
 	const gained = log.slice(published, logged)
 	const message: SimulationMessage = {
 		day,
@@ -23,6 +23,7 @@ function publish({ day, held, target, source, began, owner, log, logged, bodies 
 		bodies: published === 0 ? bodies : null,
 		gained,
 		gainedBy: Int16Array.from(gained, (system) => owner[system]!),
+		gainedOrder: Uint32Array.from(gained, (system) => order[system]!),
 	}
 	published = logged
 	scope.postMessage(message)

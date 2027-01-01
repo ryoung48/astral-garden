@@ -216,7 +216,7 @@ function _body(ref: EntityRef): Stat[] {
 		...(ENTITIES.isBelt(ref) ? _belt(ref) : _world(ref)),
 		_zone({ luminosity, axis }),
 		..._path({
-			around: `Star ${ENTITIES.centerName(ref)}`,
+			around: ENTITIES.centerName(ref),
 			axis,
 			eccentricity: bodies.eccentricity[body]!,
 			inclination: bodies.inclination[body]!,
@@ -235,7 +235,7 @@ function _moon(ref: EntityRef): Stat[] {
 		..._world(ref),
 		_zone({ luminosity: _region(planet).luminosity, axis: ref.system.bodies.axis[ENTITIES.bodyOf(planet)]! }),
 		..._path({
-			around: ENTITIES.name(planet),
+			around: `Planet ${ENTITIES.name(planet)}`,
 			axis: moons.distance[moon]!,
 			eccentricity: moons.eccentricity[moon]!,
 			inclination: moons.inclination[moon]!,

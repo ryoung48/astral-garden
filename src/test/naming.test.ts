@@ -1,0 +1,71 @@
+import { expect, test } from "vitest"
+import { CATALOG } from "@/model/catalog"
+import { CLAIM } from "@/model/claim"
+import { GALAXY } from "@/model/galaxy"
+import type { SizeId } from "@/model/galaxy/sizes/types"
+import { LANGUAGE } from "@/model/language"
+import { LANGUAGE_FAMILIES } from "@/model/language/families"
+import { NAMING } from "@/model/naming"
+import { WORLD } from "@/model/world"
+
+const seed = "starreach"
+const build = (size: SizeId) => {
+	const galaxy = GALAXY.generate({ seed, shape: "spiral_2", size })
+	return { galaxy, naming: NAMING.create({ galaxy, seed }), world: WORLD.create({ galaxy, seed }) }
+}
+const { galaxy, naming, world } = build("huge")
+const systems = Array.from({ length: galaxy.systemCount }, (_, system) => system)
+
+test("every system has its own designation", () => {
+	expect(new Set(systems.map((system) => CATALOG.designation({ catalog: naming.catalog, system }))).size).toBe(systems.length)
+})
+
+test("a system keeps its designation until a nation owns it, then keeps its name", () => {
+	const target = world.target[0]!
+	expect(NAMING.system({ naming, snapshot: world, system: target })).toBe(CATALOG.designation({ catalog: naming.catalog, system: target }))
+	WORLD.advance({ world, days: CLAIM.totalDays(CLAIM.MAX_BODIES) })
+	const name = NAMING.system({ naming, snapshot: world, system: target })
+	expect(name).not.toMatch(/\d/)
+	WORLD.advance({ world, days: 200_000 })
+	expect(world.logged).toBe(systems.length)
+	expect(NAMING.system({ naming, snapshot: world, system: target })).toBe(name)
+	expect(new Set(systems.map((system) => NAMING.system({ naming, snapshot: world, system }))).size).toBe(systems.length)
+})
+
+test("a name does not depend on which names were read first", () => {
+	const again = NAMING.create({ galaxy, seed })
+	const names = systems.map((system) => NAMING.system({ naming, snapshot: world, system }))
+	for (const system of systems.toReversed()) expect(NAMING.system({ naming: again, snapshot: world, system })).toBe(names[system])
+})
+
+test("every language can name its nation and a hundred systems", () => {
+	const taken = new Set<string>()
+	for (const family of LANGUAGE_FAMILIES.FAMILIES.keys()) {
+		for (let nation = 0; nation < 8; nation++) {
+			const language = LANGUAGE.create({ seed, nation: family * 8 + nation, family, peers: 8, share: nation })
+			expect(LANGUAGE.realm({ language, taken })).toBeTruthy()
+			expect(LANGUAGE.word({ language, index: 100 })).toBeTruthy()
+		}
+	}
+})
+
+const trigrams = (word: string) => Array.from({ length: word.length }, (_, at) => `^${word.toLowerCase()}$`.slice(at, at + 3))
+
+test("an unseen name can be traced to its language", () => {
+	const known = 30
+	const unseen = 30
+	const counts = naming.languages.map((language) => {
+		const seen = new Map<string, number>()
+		for (let index = 0; index < known; index++) for (const part of trigrams(LANGUAGE.word({ language, index }))) seen.set(part, (seen.get(part) ?? 0) + 1)
+		return seen
+	})
+	const score = (word: string, seen: Map<string, number>) => trigrams(word).reduce((sum, part) => sum + Math.log((seen.get(part) ?? 0) + 0.1), 0)
+	let traced = 0
+	for (const [nation, language] of naming.languages.entries()) {
+		for (let index = known; index < known + unseen; index++) {
+			const scores = counts.map((seen) => score(LANGUAGE.word({ language, index }), seen))
+			if (scores.indexOf(Math.max(...scores)) === nation) traced++
+		}
+	}
+	expect(traced / (unseen * naming.languages.length)).toBeGreaterThan(0.97)
+})

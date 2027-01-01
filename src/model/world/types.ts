@@ -7,6 +7,7 @@ export type Snapshot = {
 	log: Int32Array
 	logged: number
 	held: Uint32Array
+	order: Uint32Array
 	target: Int32Array
 	source: Int32Array
 	began: Int32Array

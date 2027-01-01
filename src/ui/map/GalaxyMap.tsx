@@ -1,8 +1,7 @@
 import type React from "react"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { GALAXY_STATS } from "@/model/galaxy/stats"
-import { NATION } from "@/model/nation"
-import { SYSTEM } from "@/model/system"
+import { NAMING } from "@/model/naming"
 import { WORLD_STATS } from "@/model/world/stats"
 import { Shell } from "@/ui/components/composites/Shell"
 import { StatReadout } from "@/ui/components/composites/StatReadout"
@@ -25,6 +24,7 @@ export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) 
 	const sceneRef = useRef<SceneHandle | null>(null)
 	const [system, setSystem] = useState<number | null>(null)
 	const [hovered, setHovered] = useState<number | null>(null)
+	const naming = useMemo(() => NAMING.create({ galaxy, seed: params.seed }), [galaxy, params.seed])
 	const leaveSystem = useCallback(() => setSystem(null), [])
 	const { snapshot, speed, paused, run, toggle } = useSimulation({ galaxy, seed: params.seed })
 	const transport = <Transport speed={speed} paused={paused} run={run} toggle={toggle} />
@@ -78,14 +78,22 @@ export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) 
 				title={shapeTitle(params.shape)}
 				subtitle={`Seed ${params.seed}`}
 				readings={stats.map((stat) => <StatReadout key={stat.label} stat={stat} side="below" />)}
-				rail={snapshot && <WorldRail snapshot={snapshot} onLocate={(nation) => sceneRef.current?.focus(galaxy.homes[nation]!)} onOpen={setSystem} />}
+				rail={
+					snapshot && <WorldRail naming={naming} snapshot={snapshot} onLocate={(nation) => sceneRef.current?.focus(galaxy.homes[nation]!)} onOpen={setSystem} />
+				}
 				transport={transport}
-				status={hovered === null || !snapshot ? "Click a star to open its system" : `${SYSTEM.name(hovered)}, ${NATION.owner(snapshot.owner[hovered]!)}`}
+				status={
+					hovered === null || !snapshot
+						? "Click a star to open its system"
+						: `${NAMING.system({ naming, snapshot, system: hovered })}, ${NAMING.owner({ naming, snapshot, system: hovered })}`
+				}
 				tools={<ViewTools onZoom={(direction) => sceneRef.current?.zoomBy(direction)} onFit={() => sceneRef.current?.fit()} />}
 			>
 				<canvas ref={canvasRef} className="map-canvas" aria-label="Galaxy map. Drag to pan, scroll to zoom, click a star to open its system." />
 			</Shell>
-			{system !== null && <SystemScreen key={system} seed={params.seed} system={system} snapshot={snapshot} transport={transport} onBack={leaveSystem} />}
+			{system !== null && (
+				<SystemScreen key={system} seed={params.seed} system={system} naming={naming} snapshot={snapshot} transport={transport} onBack={leaveSystem} />
+			)}
 		</>
 	)
 }

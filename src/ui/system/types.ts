@@ -5,7 +5,7 @@ import type { Atlas } from "@/ui/art/rocks/types"
 import type { Surfaces } from "@/ui/art/surfaces/types"
 import type { Layout } from "@/ui/system/layout/types"
 
-export type SystemScreenProps = SystemRef & { naming: Naming; snapshot: Snapshot | null; transport: React.ReactNode; onBack: () => void }
+export type SystemScreenProps = SystemRef & { entity: number; naming: Naming; snapshot: Snapshot | null; transport: React.ReactNode; onBack: () => void }
 
 export type SceneProps = {
 	system: System

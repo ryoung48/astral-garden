@@ -1,4 +1,6 @@
-import type { Client, Pending, Request, Response, ServeParams } from "@/ui/workers/client/types"
+import type { Client, Pending, Pool, PoolParams, Request, Response, ServeParams } from "@/ui/workers/client/types"
+
+const SPARED_CORES = 1
 
 function create<P, R>(spawn: () => Worker): Client<P, R> {
 	const pending = new Map<number, Pending<R>>()
@@ -43,4 +45,31 @@ function serve<P, R>({ scope, run, transfer }: ServeParams<P, R>): void {
 	}
 }
 
-export const WORKER = { create, serve }
+function pool<P, R>({ spawn, jobs, onDone }: PoolParams<P, R>): Pool<R> {
+	const results: R[] = new Array(jobs.length)
+	const workers: Worker[] = []
+	let next = 0
+	let done = 0
+	const stop = () => {
+		next = jobs.length
+		for (const worker of workers) worker.terminate()
+	}
+	const work = async () => {
+		const run = create<P, R>(() => {
+			const worker = spawn()
+			workers.push(worker)
+			return worker
+		})
+		while (next < jobs.length) {
+			const index = next++
+			const result = await run(jobs[index]!)
+			results[index] = result
+			onDone?.({ result, share: ++done / jobs.length })
+		}
+	}
+	const cores = Math.max(1, navigator.hardwareConcurrency - SPARED_CORES)
+	const finished = Promise.all(Array.from({ length: Math.min(cores, jobs.length) }, work))
+	return { results: finished.then(() => results).finally(stop), stop }
+}
+
+export const WORKER = { create, serve, pool }

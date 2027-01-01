@@ -234,7 +234,7 @@ export const PLANET_TOKENS = {
 			},
 			{
 				above: 344,
-				patterns: [SMOOTH, SMOOTH, SMOOTH, SMOOTH, LANED, STORMY],
+				patterns: [SMOOTH, SMOOTH, SMOOTH, SMOOTH, LANED],
 				looks: [
 					{ color: "#d4b48c", air: "#ecd2ac", stain: ["#a88058"], ramp: ["#b08c64", "#c4a27a", "#d4b48c", "#e2c8a4", "#eedcc0"] },
 					{ color: "#e0ac8c", air: "#f4ccb0", stain: ["#b87858"], ramp: ["#bc8464", "#d09878", "#e0ac8c", "#ecc2a8", "#f6d8c6"] },
@@ -265,7 +265,7 @@ export const PLANET_TOKENS = {
 			},
 			{
 				above: 80,
-				patterns: [LANED, LANED, LANED, SMOOTH, SMOOTH, STORMY],
+				patterns: [LANED, LANED, LANED, SMOOTH, SMOOTH, STORMY, STORMY],
 				looks: [
 					{ color: "#4c9cb0", air: "#88d4e4", stain: ["#1c5c74"], ramp: ["#246c84", "#38849c", "#4c9cb0", "#74b8c6", "#a8d8de"] },
 					{ color: "#4484c0", air: "#84bcf0", stain: ["#18488c"], ramp: ["#205498", "#306cac", "#4484c0", "#70a4d4", "#a8cce8"] },
@@ -275,7 +275,7 @@ export const PLANET_TOKENS = {
 			},
 			{
 				above: 0,
-				patterns: [LANED, LANED, LANED, SMOOTH, SMOOTH, STORMY],
+				patterns: [LANED, LANED, LANED, SMOOTH, SMOOTH, STORMY, STORMY],
 				looks: [
 					{ color: "#3464b4", air: "#6c9cec", stain: ["#102c74"], ramp: ["#143480", "#244c9c", "#3464b4", "#5c88cc", "#94b4e4"] },
 					{ color: "#98d0d4", air: "#bcecf0", stain: ["#609ca8"], ramp: ["#74b0b8", "#88c2c8", "#98d0d4", "#b0dee0", "#ccecec"] },

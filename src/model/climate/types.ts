@@ -36,4 +36,10 @@ export type WarmParams = {
 	pressure: number
 }
 
+export type Seas = { chemistry: number; liquid: number; water: number }
+
+export type BoilingParams = { chemistry: number; pressure: number }
+
+export type SeasParams = Seas & { pressure: number; kelvin: number }
+
 export type Warmth = { kelvin: number; hottest: number; coldest: number }

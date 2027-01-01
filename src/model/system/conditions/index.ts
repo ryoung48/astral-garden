@@ -16,6 +16,12 @@ const ACHERONIAN = PLANET.type("acheronian")
 const JANI_LITHIC = PLANET.type("jani-lithic")
 const VESPERIAN = PLANET.type("vesperian")
 const PROTO_TERRESTRIAL = PLANET.type("proto-terrestrial")
+const ARID = PLANET.type("arid")
+const DRIED = new Map([
+	[PLANET.type("oceanic"), ARID],
+	[PLANET.type("tectonic"), ARID],
+	[PLANET.type("panthalassic"), PLANET.type("helian")],
+])
 const DAY_STEP = 4
 const JOVIAN_DAY_STEP = 2
 
@@ -94,6 +100,15 @@ function _settle({ worlds, row, sun, axis, eccentricity, years, rng, scorched }:
 		warmth = CLIMATE.warm({ ...place, molten: true })
 		worlds.liquid[row] = MAKEUP.MOLTEN
 		worlds.water[row] = 0
+	}
+	const before = worlds.liquid[row]!
+	const seas = CLIMATE.seas({ chemistry: worlds.chemistry[row]!, liquid: before, water: worlds.water[row]!, pressure: place.pressure, kelvin: warmth.kelvin })
+	worlds.chemistry[row] = seas.chemistry
+	worlds.liquid[row] = seas.liquid
+	worlds.water[row] = seas.water
+	if (seas.liquid !== before) {
+		warmth = CLIMATE.warm({ ...place, liquid: seas.liquid, molten: false })
+		worlds.type[row] = DRIED.get(worlds.type[row]!) ?? worlds.type[row]!
 	}
 	worlds.kelvin[row] = warmth.kelvin
 	worlds.hottest[row] = warmth.hottest

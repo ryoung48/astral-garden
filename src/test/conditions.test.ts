@@ -88,3 +88,37 @@ test("breathable air is mostly found on living worlds", () => {
 	expect(misplaced).toBe(0)
 	expect(living).toBeGreaterThan(sterile)
 })
+
+test("liquids boil at their known temperatures, and later under more pressure", () => {
+	expect(CLIMATE.boiling({ chemistry: MAKEUP.WATER, pressure: 1 })).toBeCloseTo(373.15, 1)
+	expect(CLIMATE.boiling({ chemistry: MAKEUP.WATER, pressure: 10 })).toBeCloseTo(453, -1)
+	expect(CLIMATE.boiling({ chemistry: MAKEUP.METHANE, pressure: 1 })).toBeCloseTo(111.7, 1)
+	expect(CLIMATE.boiling({ chemistry: MAKEUP.WATER, pressure: 0.0001 })).toBe(CLIMATE.FREEZING[MAKEUP.WATER])
+	expect(CLIMATE.boiling({ chemistry: MAKEUP.AMMONIA, pressure: 5000 })).toBe(405.4)
+})
+
+test("seas too warm for their liquid turn to a hardier one or boil away", () => {
+	const sea = { chemistry: MAKEUP.METHANE, liquid: 7, water: 0.7, pressure: 1 }
+	expect(CLIMATE.seas({ ...sea, kelvin: 100 })).toMatchObject({ chemistry: MAKEUP.METHANE, water: 0.7 })
+	expect(CLIMATE.seas({ ...sea, kelvin: 200 })).toMatchObject({ chemistry: MAKEUP.AMMONIA, water: 0.7 })
+	expect(CLIMATE.seas({ ...sea, kelvin: 344 })).toMatchObject({ chemistry: MAKEUP.WATER, water: 0.7 })
+	expect(CLIMATE.seas({ ...sea, kelvin: 500 })).toMatchObject({ liquid: 0, water: 0 })
+})
+
+test("no world keeps seas above their boiling point, and ocean types keep their seas", () => {
+	const wet = [PLANET.type("oceanic"), PLANET.type("panthalassic"), PLANET.type("tectonic")]
+	let boiling = 0
+	let dry = 0
+	for (const { bodies, moons } of systems) {
+		for (const worlds of [bodies, moons]) {
+			for (let row = 0; row < worlds.count; row++) {
+				if (worlds.kind[row] === PLANET.BELT || worlds.liquid[row]! > MAKEUP.DEEP) continue
+				const limit = CLIMATE.boiling({ chemistry: worlds.chemistry[row]!, pressure: worlds.pressure[row]! })
+				if (worlds.water[row]! > 0 && worlds.kelvin[row]! > limit + 0.01) boiling++
+				if (worlds.water[row] === 0 && wet.includes(worlds.type[row]!)) dry++
+			}
+		}
+	}
+	expect(boiling).toBe(0)
+	expect(dry).toBe(0)
+})

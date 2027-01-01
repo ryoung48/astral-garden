@@ -121,4 +121,4 @@ function roll({ rng, type, size, zone, spectral }: MakeupParams): Makeup {
 	}
 }
 
-export const MAKEUP = { CHEMISTRIES, AMMONIA, METHANE, ICE, GAS, FULL, DEEP, MOLTEN, CORE, roll }
+export const MAKEUP = { CHEMISTRIES, WATER, AMMONIA, METHANE, ICE, GAS, FULL, DEEP, MOLTEN, CORE, roll }

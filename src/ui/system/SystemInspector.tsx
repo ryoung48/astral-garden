@@ -12,11 +12,11 @@ import type { SceneProps } from "@/ui/system/types"
 
 const PORTRAIT_PIXELS = 192
 
-export const SystemInspector: React.FC<Omit<SceneProps, "layout"> & { names: string[] }> = ({ system, seed, giants, selected, onSelect, names }) => {
+export const SystemInspector: React.FC<Omit<SceneProps, "layout"> & { names: string[] }> = ({ system, seed, surfaces, selected, onSelect, names }) => {
 	const portrait = useRef<HTMLCanvasElement>(null)
 	const list = useRef<HTMLUListElement>(null)
 	const listed = useMemo(() => ENTITIES.listed({ system, entity: STAR.PRIMARY }), [system])
-	useLayoutEffect(() => SYSTEM_PAINT.portrait({ canvas: portrait.current!, system, entity: selected, seed, giants }), [system, selected, seed, giants])
+	useLayoutEffect(() => SYSTEM_PAINT.portrait({ canvas: portrait.current!, system, entity: selected, seed, surfaces }), [system, selected, seed, surfaces])
 
 	useEffect(() => {
 		list.current!.children[listed.indexOf(selected)]!.scrollIntoView({ block: "nearest" })

@@ -14,7 +14,7 @@ import { TOKENS } from "@/ui/components/tokens"
 import { LAYOUT } from "@/ui/system/layout"
 import { SystemInspector } from "@/ui/system/SystemInspector"
 import { SystemPlot } from "@/ui/system/SystemPlot"
-import type { SystemScreenProps } from "@/ui/system/types"
+import type { InspectorTab, SystemScreenProps } from "@/ui/system/types"
 import { useCamera } from "@/ui/system/useCamera"
 import { useSurfaces } from "@/ui/system/useSurfaces"
 import "./system.css"
@@ -24,10 +24,15 @@ export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index,
 	const layout = useMemo(() => LAYOUT.build({ system, index }), [system, index])
 	const names = useMemo(() => Array.from({ length: layout.count }, (_, entity) => ENTITIES.name({ system, entity })), [system, layout])
 	const [selected, setSelected] = useState(0)
+	const [tab, setTab] = useState<InspectorTab>("details")
 	const view = useCamera(layout)
 	const surfaces = useSurfaces({ system, layout })
 	const owner = snapshot?.owner[index] ?? CLAIM.NONE
 	const scene = { system, seed: `${seed}:${index}`, surfaces, selected, names }
+	const pick = (entity: number) => {
+		setSelected(entity)
+		setTab("details")
+	}
 	const inspect = (entity: number) => {
 		setSelected(entity)
 		if (ENTITIES.isBelt({ system, entity })) view.reset()
@@ -46,11 +51,11 @@ export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index,
 			title={SYSTEM.name(index)}
 			subtitle={NATION.owner(owner)}
 			readings={SYSTEM_STATS.overview(system).map((stat) => <StatReadout key={stat.label} stat={stat} side="below" />)}
-			rail={<SystemInspector {...scene} onSelect={inspect} />}
-			status="Double-click a body to zoom in"
+			rail={<SystemInspector {...scene} tab={tab} onTab={setTab} onSelect={inspect} />}
+			status="Click a body for details, double-click to zoom in"
 			tools={<ViewTools onZoom={view.zoomBy} onFit={view.reset} atFarthest={view.camera.zoom <= 1} atNearest={view.camera.zoom >= TOKENS.system.zoomMax} />}
 		>
-			<SystemPlot {...scene} layout={layout} view={view} onSelect={setSelected} />
+			<SystemPlot {...scene} layout={layout} view={view} onSelect={pick} />
 		</Shell>
 	)
 }

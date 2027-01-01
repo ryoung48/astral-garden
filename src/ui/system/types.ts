@@ -23,3 +23,5 @@ export type CameraHandle = {
 	focus: (entity: number) => void
 	reset: () => void
 }
+
+export type InspectorTab = "details" | "bodies"

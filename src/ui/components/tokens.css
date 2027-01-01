@@ -50,11 +50,12 @@
 	--size-control: 2.25rem;
 	--size-field: 2.75rem;
 	--size-line: 2.25rem;
+	--size-line-compact: 1.75rem;
 	--size-icon: 1rem;
 	--size-mark: 2rem;
 	--size-swatch: 0.625rem;
 	--size-meter: 0.25rem;
-	--size-portrait: 4.5rem;
+	--size-portrait: 2.75rem;
 	--size-thumbnail: 3.5rem;
 	--size-reading: 6rem;
 	--size-tooltip: 17.5rem;

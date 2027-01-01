@@ -1,0 +1,8 @@
+.tabs {
+	display: grid;
+	flex: none;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--space-1);
+	margin-bottom: var(--space-2);
+	font-family: var(--font-display);
+}

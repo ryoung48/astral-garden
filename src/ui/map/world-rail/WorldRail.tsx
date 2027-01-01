@@ -7,8 +7,8 @@ import { WORLD } from "@/model/world"
 import { WORLD_STATS } from "@/model/world/stats"
 import type { Snapshot } from "@/model/world/types"
 import { TEXT } from "@/shared/text"
+import { Tabs } from "@/ui/components/composites/Tabs"
 import { NATION_COLOR } from "@/ui/components/nation-color"
-import { Button } from "@/ui/components/primitives/Button"
 import { Meter } from "@/ui/components/primitives/Meter"
 import { Row } from "@/ui/components/primitives/Row"
 import { Swatch } from "@/ui/components/primitives/Swatch"
@@ -36,20 +36,21 @@ const NationRow: React.FC<{ snapshot: Snapshot; nation: number; onLocate: (natio
 }
 
 export const WorldRail: React.FC<WorldRailProps> = ({ snapshot, onLocate, onOpen }) => {
-	const [showClaims, setShowClaims] = useState(false)
+	const [tab, setTab] = useState<"nations" | "claims">("nations")
 	const ranked = NATION.ranked(snapshot.held)
 	const claims = WORLD.claimCount(snapshot)
 	return (
 		<>
-			<fieldset className="world-tabs" aria-label="Show in this list">
-				<Button variant="plain" aria-pressed={!showClaims} onClick={() => setShowClaims(false)}>
-					Nations <small>{TEXT.figure(ranked.length)}</small>
-				</Button>
-				<Button variant="plain" aria-pressed={showClaims} onClick={() => setShowClaims(true)}>
-					Claims <small>{TEXT.figure(claims)}</small>
-				</Button>
-			</fieldset>
-			{showClaims ? (
+			<Tabs
+				label="Show in this list"
+				tabs={[
+					{ id: "nations", title: "Nations", count: TEXT.figure(ranked.length) },
+					{ id: "claims", title: "Claims", count: TEXT.figure(claims) },
+				]}
+				active={tab}
+				onSelect={setTab}
+			/>
+			{tab === "claims" ? (
 				<VirtualList
 					key="claims"
 					label="Latest claims"

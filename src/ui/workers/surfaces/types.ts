@@ -1,4 +1,4 @@
-export type Kind = "rocky" | "icy" | "molten" | "living" | "veil" | "banded" | "envelope"
+export type Kind = "rocky" | "icy" | "molten" | "baked" | "volcanic" | "living" | "veil" | "banded" | "envelope"
 
 export type ShaderParams = { kind: Kind; cloudy: boolean }
 

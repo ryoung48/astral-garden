@@ -59,3 +59,14 @@ test("warm haze hides helian storms, which are most common on cold ones", () => 
 	expect(stormy(300)).toBeGreaterThan(0)
 	expect(stormy(100)).toBeGreaterThan(stormy(300))
 })
+
+test("lava follows day side heat on jani-lithics and tidal heat on hebeans", () => {
+	const heat = (look: string, change: Partial<(typeof worlds)[number]>) => {
+		const world = worlds.find(({ type }) => PLANET.TYPES[type] === look)!
+		return SURFACES.request({ world: { ...world, ...change }, light: 0, radius: 10 }).dials.heat!
+	}
+	expect(heat("jani-lithic", { hottest: 800 })).toBe(0)
+	expect(heat("jani-lithic", { hottest: 2000 })).toBe(1)
+	expect(heat("hebean", { heat: 5 })).toBe(0)
+	expect(heat("hebean", { heat: 50 })).toBeLessThan(heat("hebean", { heat: 500 }))
+})

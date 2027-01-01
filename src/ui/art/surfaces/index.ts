@@ -61,7 +61,7 @@ function _lanes({ day }: World): number {
 
 function request({ world, light, radius }: RequestParams): SurfaceParams {
 	const { kind, relief, clouds, air, dials, colors, bands } = STYLES[PLANET.TYPES[world.type]!]
-	const { cold, ember, hazy, breath } = STYLE.climate
+	const { cold, ember, melt, kneaded, hazy, breath } = STYLE.climate
 	const { color: _, air: tint, ...look } = _look(world)
 	const seed = _seed(world)
 	const rng = RANDOM.create(seed)
@@ -69,6 +69,8 @@ function request({ world, light, radius }: RequestParams): SurfaceParams {
 	const ranges = { ...dials, ...patterns?.[rng.randint({ min: 0, max: (patterns?.length ?? 1) - 1 })] }
 	const rolled = Object.fromEntries(Object.entries(ranges).map(([name, [min, max]]) => [name, rng.uniform({ min: min!, max: max! })]))
 	rolled.heat ??= bands ? _share(ember.from, ember.to, world.kelvin) : 0
+	if (kind === "baked") rolled.heat = _share(melt.from, melt.to, world.hottest)
+	if (kind === "volcanic") rolled.heat = _share(Math.log(kneaded.from), Math.log(kneaded.to), Math.log(world.heat))
 	if (kind === "envelope") rolled.bands = _lanes(world)
 	const living = kind === "living"
 	const thickness = CLOUDED.has(kind) ? 1 : _thickness(world)

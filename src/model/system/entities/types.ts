@@ -9,6 +9,8 @@ export type World = {
 	mass: number
 	kelvin: number
 	surface: number
+	hottest: number
+	heat: number
 	thaw: number
 	frozen: boolean
 	lock: number

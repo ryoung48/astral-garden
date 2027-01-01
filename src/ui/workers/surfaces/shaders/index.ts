@@ -1,3 +1,4 @@
+import { BAKED } from "@/ui/workers/surfaces/shaders/baked"
 import { CLOUDY } from "@/ui/workers/surfaces/shaders/cloudy"
 import { ENVELOPE } from "@/ui/workers/surfaces/shaders/envelope"
 import { ICY } from "@/ui/workers/surfaces/shaders/icy"
@@ -6,9 +7,20 @@ import { LIVING } from "@/ui/workers/surfaces/shaders/living"
 import { MOLTEN } from "@/ui/workers/surfaces/shaders/molten"
 import { NOISE } from "@/ui/workers/surfaces/shaders/noise"
 import { ROCKY } from "@/ui/workers/surfaces/shaders/rocky"
+import { VOLCANIC } from "@/ui/workers/surfaces/shaders/volcanic"
 import type { Kind, ShaderParams, Sketch } from "@/ui/workers/surfaces/types"
 
-const KINDS: Record<Kind, Sketch> = { rocky: ROCKY, icy: ICY, molten: MOLTEN, living: LIVING, veil: CLOUDY.veil, banded: CLOUDY.banded, envelope: ENVELOPE }
+const KINDS: Record<Kind, Sketch> = {
+	rocky: ROCKY,
+	icy: ICY,
+	molten: MOLTEN,
+	baked: BAKED,
+	volcanic: VOLCANIC,
+	living: LIVING,
+	veil: CLOUDY.veil,
+	banded: CLOUDY.banded,
+	envelope: ENVELOPE,
+}
 
 const vertex = `#version 300 es
 void main() {

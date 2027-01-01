@@ -11,7 +11,7 @@ type Anchor = {
 	onBlur?: React.FocusEventHandler
 }
 
-type Side = "below" | "beside" | "beside-group"
+type Side = "below" | "beside"
 
 type TooltipProps = {
 	stat: Pick<Stat, "inputs">
@@ -28,11 +28,10 @@ const Bubble: React.FC<{ id: string; anchor: Element; side: Side; stat: TooltipP
 		const at = anchor.getBoundingClientRect()
 		const right = window.innerWidth - offsetWidth - GAP_PX
 		const bottom = window.innerHeight - offsetHeight - GAP_PX
-		const edge = (side === "beside-group" && anchor.closest("fieldset")?.getBoundingClientRect().right) || at.right
-		const beside = side !== "below" && edge + GAP_PX <= right
+		const beside = side === "beside" && at.right + GAP_PX <= right
 		const below = at.bottom + GAP_PX
 		const top = beside ? Math.min(at.top, bottom) : below <= bottom ? below : at.top - offsetHeight - GAP_PX
-		style.left = `${Math.max(GAP_PX, Math.min(beside ? edge + GAP_PX : at.left, right))}px`
+		style.left = `${Math.max(GAP_PX, Math.min(beside ? at.right + GAP_PX : at.left, right))}px`
 		style.top = `${Math.max(GAP_PX, top)}px`
 	})
 	return createPortal(

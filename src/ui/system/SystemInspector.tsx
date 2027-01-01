@@ -3,11 +3,8 @@ import { useLayoutEffect, useMemo, useRef } from "react"
 import { STAR } from "@/model/star"
 import { ENTITIES } from "@/model/system/entities"
 import { SYSTEM_STATS } from "@/model/system/stats"
-import { CLIMATE_STATS } from "@/model/system/stats/climates"
 import type { Stat } from "@/shared/stat/types"
 import { TEXT } from "@/shared/text"
-import { CLIMATE_TOKENS } from "@/ui/components/climate-tokens"
-import { Distribution } from "@/ui/components/composites/Distribution"
 import { StatReadout } from "@/ui/components/composites/StatReadout"
 import { Tabs } from "@/ui/components/composites/Tabs"
 import { Disclosure } from "@/ui/components/primitives/Disclosure"
@@ -92,7 +89,6 @@ export const SystemInspector: React.FC<SystemInspectorProps> = ({
 	)
 
 	const stats = useMemo(() => SYSTEM_STATS.entity({ system, entity: selected, within }), [system, selected, within])
-	const climates = useMemo(() => CLIMATE_STATS.of({ system, entity: selected }), [system, selected])
 
 	return (
 		<>
@@ -120,9 +116,6 @@ export const SystemInspector: React.FC<SystemInspectorProps> = ({
 				<div className="system-stats">
 					{stats.map((stat) => (
 						<StatReadout key={stat.label} stat={stat} side="beside" />
-					))}
-					{climates.map(({ label, shares }) => (
-						<Distribution key={label} label={label} parts={shares.map((share) => ({ ...share, color: CLIMATE_TOKENS[label][share.zone]! }))} />
 					))}
 				</div>
 			) : (

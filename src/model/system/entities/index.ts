@@ -95,6 +95,7 @@ function worldOf(ref: EntityRef): World {
 		frozen: PLANET.freezes(type) && source.hottest[index]! < CLIMATE.FREEZING[chemistry]!,
 		lock: source.lock[index]!,
 		tilt: source.tilt[index]!,
+		day: source.day[index]!,
 		air: source.air[index]!,
 		pressure: source.pressure[index]!,
 		chemistry,

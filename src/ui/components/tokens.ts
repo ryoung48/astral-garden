@@ -153,6 +153,7 @@ export const TOKENS = {
 				breath: { from: 60, to: 230, least: 0.3 },
 			},
 			nod: 0.5,
+			spin: { fast: 12, slow: 240, most: 7, least: 1.6 },
 		},
 	},
 }

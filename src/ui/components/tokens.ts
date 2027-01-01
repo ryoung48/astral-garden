@@ -82,7 +82,7 @@ export const TOKENS = {
 		orbitGap: 22,
 		moonOrbitGap: 9,
 		beltWidth: 36,
-		beltPatch: { length: 48, rocks: 120, variants: 8, pixelsPerUnit: 4, pad: 3 },
+		beltPatch: { length: 48, rocks: 120, variants: 8, pixelsPerUnit: 6, pad: 3 },
 		beltRock: { min: 0.6, max: 2.6 },
 		beltGlow: "#a08c7826",
 		rocks: {

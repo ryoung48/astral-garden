@@ -83,15 +83,13 @@ function worldOf(ref: EntityRef): World {
 	const index = isMoon(ref) ? moonOf(ref) : bodyOf(ref)
 	const type = source.type[index]!
 	const sun = sunOf(ref)
-	const zone = ORBIT.zone(sun)
 	return {
 		type,
 		kind: source.kind[index]!,
 		diameter: source.diameter[index]!,
 		mass: source.mass[index]!,
 		kelvin: ORBIT.kelvin(sun),
-		zone,
-		frozen: PLANET.freezes(type) && zone === ORBIT.OUTER,
+		frozen: PLANET.freezes(type) && ORBIT.zone(sun) === ORBIT.OUTER,
 	}
 }
 

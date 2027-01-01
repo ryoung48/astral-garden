@@ -215,34 +215,62 @@ export const PLANET_TOKENS = {
 		dials: { ...AIRLESS, bands: [4, 9], churn: [0.5, 1.4], storms: [0, 0.9] },
 		colors: { glow: GLOW },
 		looks: [],
-		zones: [
-			[
-				{ color: "#453430", stain: ["#5a2a2c"], ramp: ["#17120f", "#2c211d", "#453430", "#64504a", "#8c766c"] },
-				{ color: "#2c3850", stain: ["#3a2c5c"], ramp: ["#0e1220", "#1a2236", "#2c3850", "#465670", "#6c7e94"] },
-				{ color: "#5a2e28", stain: ["#6a2418"], ramp: ["#1e0f0e", "#3a1c19", "#5a2e28", "#7e4a3e", "#a87464"] },
-				{ color: "#423e34", stain: ["#4a3a20"], ramp: ["#161512", "#2a2822", "#423e34", "#605a4c", "#8a8270"] },
-				{ color: "#46304a", stain: ["#5a2050"], ramp: ["#180f1a", "#2c1c30", "#46304a", "#66496a", "#907290"] },
-			],
-			[
-				{ color: "#ccd7dc", stain: ["#a8b8c4"], ramp: ["#8fa3b2", "#b0c0ca", "#ccd7dc", "#e2e8ea", "#f7f8f6"] },
-				{ color: "#3f74bc", stain: ["#244a8c"], ramp: ["#16336a", "#25529a", "#3f74bc", "#74a0d4", "#c4d8ec"] },
-				{ color: "#7cb2b8", stain: ["#3c8a94"], ramp: ["#2c6674", "#4c8c98", "#7cb2b8", "#b0d2d2", "#e8f4f0"] },
-				{ color: "#d6ccbe", stain: ["#b89a78"], ramp: ["#9a8a7c", "#bcaea0", "#d6ccbe", "#e8e2d6", "#faf6ee"] },
-				{ color: "#7890b0", stain: ["#35507c"], ramp: ["#2a4066", "#4a6690", "#7890b0", "#acbcd0", "#e4eaf0"] },
-			],
-			[
-				{ color: "#cfa882", stain: ["#a8552e"], ramp: ["#6e4a34", "#a8764e", "#cfa882", "#e6d2b4", "#f4ead8"] },
-				{ color: "#d8c090", stain: ["#b08a50"], ramp: ["#94784c", "#bc9c68", "#d8c090", "#ead9b2", "#f6edd4"] },
-				{ color: "#c48a5a", stain: ["#8a3420"], ramp: ["#5c2e1e", "#945434", "#c48a5a", "#e0b98a", "#f6e2c0"] },
-				{ color: "#a89e94", stain: ["#8a5a3c"], ramp: ["#4f4842", "#7d736a", "#a89e94", "#cdc5ba", "#eee9e0"] },
-				{ color: "#c8b690", stain: ["#b87c4c"], ramp: ["#7c6a50", "#a8946e", "#c8b690", "#e0d4b4", "#f4eeda"] },
-			],
-			[
-				{ color: "#8fb0c4", stain: ["#4f6f9a"], ramp: ["#3c5a78", "#64879f", "#8fb0c4", "#bcd3dc", "#e6f0f0"] },
-				{ color: "#9cc6cc", stain: ["#6a9cae"], ramp: ["#5c8c9a", "#7eacb6", "#9cc6cc", "#bcdcde", "#def0ee"] },
-				{ color: "#6484c0", stain: ["#34508c"], ramp: ["#2e4880", "#4866a2", "#6484c0", "#96b0d8", "#d0def0"] },
-				{ color: "#8f8ab8", stain: ["#4c4488"], ramp: ["#3c3868", "#645e92", "#8f8ab8", "#bab6d4", "#e6e2f0"] },
-			],
+		bands: [
+			{
+				above: 800,
+				looks: [
+					{ color: "#453430", stain: ["#5a2a2c"], ramp: ["#17120f", "#2c211d", "#453430", "#64504a", "#8c766c"] },
+					{ color: "#2c3850", stain: ["#3a2c5c"], ramp: ["#0e1220", "#1a2236", "#2c3850", "#465670", "#6c7e94"] },
+					{ color: "#5a2e28", stain: ["#6a2418"], ramp: ["#1e0f0e", "#3a1c19", "#5a2e28", "#7e4a3e", "#a87464"] },
+					{ color: "#423e34", stain: ["#4a3a20"], ramp: ["#161512", "#2a2822", "#423e34", "#605a4c", "#8a8270"] },
+					{ color: "#46304a", stain: ["#5a2050"], ramp: ["#180f1a", "#2c1c30", "#46304a", "#66496a", "#907290"] },
+					{ color: "#1f4cae", stain: ["#142c7a"], ramp: ["#0a1a52", "#12307e", "#1f4cae", "#3c72cc", "#7ca6e0"] },
+				],
+			},
+			{
+				above: 344,
+				looks: [
+					{ color: "#5c9cd4", stain: ["#3a78bc"], ramp: ["#2f6cb0", "#4484c4", "#5c9cd4", "#7cb4e0", "#a8d0ec"] },
+					{ color: "#4c88c8", stain: ["#2c62ac"], ramp: ["#24569c", "#366eb4", "#4c88c8", "#6ca2d6", "#98c2e6"] },
+					{ color: "#70b0d4", stain: ["#4890c0"], ramp: ["#3c86b4", "#549cc6", "#70b0d4", "#92c6e0", "#bcdcec"] },
+				],
+			},
+			{
+				above: 232,
+				looks: [
+					{ color: "#ccd7dc", stain: ["#a8b8c4"], ramp: ["#8fa3b2", "#b0c0ca", "#ccd7dc", "#e2e8ea", "#f7f8f6"] },
+					{ color: "#3f74bc", stain: ["#244a8c"], ramp: ["#16336a", "#25529a", "#3f74bc", "#74a0d4", "#c4d8ec"] },
+					{ color: "#7cb2b8", stain: ["#3c8a94"], ramp: ["#2c6674", "#4c8c98", "#7cb2b8", "#b0d2d2", "#e8f4f0"] },
+					{ color: "#d6ccbe", stain: ["#b89a78"], ramp: ["#9a8a7c", "#bcaea0", "#d6ccbe", "#e8e2d6", "#faf6ee"] },
+					{ color: "#7890b0", stain: ["#35507c"], ramp: ["#2a4066", "#4a6690", "#7890b0", "#acbcd0", "#e4eaf0"] },
+				],
+			},
+			{
+				above: 150,
+				looks: [
+					{ color: "#dad7d0", stain: ["#c0b8a8"], ramp: ["#a8a49c", "#c4c0b8", "#dad7d0", "#ebe9e4", "#fafaf7"] },
+					{ color: "#d2d8dc", stain: ["#b4bcc4"], ramp: ["#9ca6ae", "#bac2c8", "#d2d8dc", "#e6eaec", "#f8fafa"] },
+					{ color: "#e0d8c4", stain: ["#ccb894"], ramp: ["#b0a488", "#ccc2a8", "#e0d8c4", "#eee9dc", "#fbf9f2"] },
+				],
+			},
+			{
+				above: 80,
+				looks: [
+					{ color: "#cfa882", stain: ["#a8552e"], ramp: ["#6e4a34", "#a8764e", "#cfa882", "#e6d2b4", "#f4ead8"] },
+					{ color: "#d8c090", stain: ["#b08a50"], ramp: ["#94784c", "#bc9c68", "#d8c090", "#ead9b2", "#f6edd4"] },
+					{ color: "#c48a5a", stain: ["#8a3420"], ramp: ["#5c2e1e", "#945434", "#c48a5a", "#e0b98a", "#f6e2c0"] },
+					{ color: "#a89e94", stain: ["#8a5a3c"], ramp: ["#4f4842", "#7d736a", "#a89e94", "#cdc5ba", "#eee9e0"] },
+					{ color: "#c8b690", stain: ["#b87c4c"], ramp: ["#7c6a50", "#a8946e", "#c8b690", "#e0d4b4", "#f4eeda"] },
+				],
+			},
+			{
+				above: 0,
+				looks: [
+					{ color: "#a4d0d4", stain: ["#7cb4c0"], ramp: ["#6ca4b0", "#88bcc4", "#a4d0d4", "#c0e0e0", "#dcf0ee"] },
+					{ color: "#8cbccf", stain: ["#5c94b8"], ramp: ["#5088a8", "#6ca2bc", "#8cbccf", "#b0d4de", "#d8ecf0"] },
+					{ color: "#7eacd0", stain: ["#4c7cb8"], ramp: ["#4474ac", "#5e90c0", "#7eacd0", "#a4c8e0", "#d0e4f0"] },
+				],
+			},
 		],
 	},
 	chthonian: {

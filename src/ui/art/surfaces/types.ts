@@ -15,7 +15,7 @@ export type Style = {
 	dials: Record<string, number[]>
 	colors: Colors
 	looks: Look[]
-	zones?: Look[][]
+	bands?: { above: number; looks: Look[] }[]
 	frozen?: { color: string }
 }
 

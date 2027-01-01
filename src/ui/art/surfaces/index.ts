@@ -20,7 +20,7 @@ function _seed(world: World): number {
 
 function _look(world: World): Look {
 	const style = STYLES[PLANET.TYPES[world.type]!]
-	const looks = style.zones?.[world.zone + Number(world.kelvin < STYLE.climate.chill)] ?? style.looks
+	const looks = style.bands?.find(({ above }) => world.kelvin > above)?.looks ?? style.looks
 	return looks[Math.floor(world.diameter) % looks.length]!
 }
 

@@ -2,7 +2,7 @@ import type { AssignParams, Family, FamilySource, LengthId } from "@/model/langu
 import { RANDOM } from "@/shared/random"
 
 const LENGTHS: readonly LengthId[] = ["short", "medium", "long"]
-const NO_STOP = "_"
+const NONE = "_"
 
 const SOURCES: FamilySource[] = [
 	{
@@ -12,6 +12,7 @@ const SOURCES: FamilySource[] = [
 		endings: "ara asha eva eth ashi elle",
 		realms: "ari eshi",
 		stops: "_ '",
+		accents: "_ a:ae,e:ea a:á,e:é",
 		length: "medium",
 	},
 	{
@@ -21,6 +22,7 @@ const SOURCES: FamilySource[] = [
 		endings: "akh oq uzd agh urz okh",
 		realms: "akhar uzgar",
 		stops: "_ '",
+		accents: "_ a:aa,u:uu a:â,u:û",
 		length: "short",
 	},
 	{
@@ -30,6 +32,7 @@ const SOURCES: FamilySource[] = [
 		endings: "oa ea ani ui aloa anui",
 		realms: "aiki anoa",
 		stops: "_ '",
+		accents: "a:ā,o:ō,u:ū _",
 		length: "long",
 	},
 	{
@@ -39,6 +42,7 @@ const SOURCES: FamilySource[] = [
 		endings: "und olm varg ald eim orn",
 		realms: "ungar aldir",
 		stops: "_",
+		accents: "a:å,o:ö a:æ _",
 		length: "short",
 	},
 	{
@@ -48,6 +52,7 @@ const SOURCES: FamilySource[] = [
 		endings: "ium entia anus ora atrix icum",
 		realms: "antium erium",
 		stops: "_",
+		accents: "_ a:ae,o:oe",
 		length: "medium",
 	},
 	{
@@ -57,6 +62,7 @@ const SOURCES: FamilySource[] = [
 		endings: "os eia ion ys aris ope",
 		realms: "iades eionai",
 		stops: "_",
+		accents: "_ e:é,o:ó",
 		length: "medium",
 	},
 	{
@@ -66,6 +72,7 @@ const SOURCES: FamilySource[] = [
 		endings: "ori uki aze ima ato ugi",
 		realms: "ogawa omoto",
 		stops: "_",
+		accents: "_ o:ō,u:ū",
 		length: "medium",
 	},
 	{
@@ -75,6 +82,7 @@ const SOURCES: FamilySource[] = [
 		endings: "wyn edd ygg awr och yr",
 		realms: "ydion wyddan",
 		stops: "_",
+		accents: "_ y:ý,a:â",
 		length: "medium",
 	},
 	{
@@ -84,6 +92,7 @@ const SOURCES: FamilySource[] = [
 		endings: "ovka insk orad itsa avol enko",
 		realms: "ovia evnik",
 		stops: "_",
+		accents: "_ a:á,o:ó",
 		length: "medium",
 	},
 	{
@@ -93,6 +102,7 @@ const SOURCES: FamilySource[] = [
 		endings: "otl itlan epec alli uac itl",
 		realms: "ecah ica",
 		stops: "_",
+		accents: "_",
 		length: "long",
 	},
 	{
@@ -102,6 +112,7 @@ const SOURCES: FamilySource[] = [
 		endings: "ou iang ao en uan ei",
 		realms: "uang ong",
 		stops: "_",
+		accents: "a:á,e:è,i:ī,u:ū _",
 		length: "medium",
 	},
 	{
@@ -111,6 +122,7 @@ const SOURCES: FamilySource[] = [
 		endings: "ul aab ok im uun il",
 		realms: "iche akan",
 		stops: "_",
+		accents: "_ a:aa,o:oo,u:uu",
 		length: "medium",
 	},
 	{
@@ -120,6 +132,7 @@ const SOURCES: FamilySource[] = [
 		endings: "iel orn indel arion uil enor",
 		realms: "indrim elorn",
 		stops: "_",
+		accents: "_ a:á,e:ë,i:í a:ae,o:ó",
 		length: "long",
 	},
 	{
@@ -129,6 +142,7 @@ const SOURCES: FamilySource[] = [
 		endings: "ela inen ola usto ämä io",
 		realms: "omaa ainen",
 		stops: "_",
+		accents: "_",
 		length: "medium",
 	},
 	{
@@ -138,6 +152,7 @@ const SOURCES: FamilySource[] = [
 		endings: "ikk izz ix ekt itz ekzi",
 		realms: "ikkit ixxin",
 		stops: "' -",
+		accents: "_ i:ii i:ï,e:ë",
 		length: "short",
 	},
 	{
@@ -147,6 +162,7 @@ const SOURCES: FamilySource[] = [
 		endings: "anga undu ombe izi ungo ala",
 		realms: "abwe andi",
 		stops: "_",
+		accents: "_",
 		length: "medium",
 	},
 	{
@@ -156,6 +172,7 @@ const SOURCES: FamilySource[] = [
 		endings: "adeh oush avar aniz ahan oun",
 		realms: "aran ishah",
 		stops: "_ -",
+		accents: "_ a:â,i:î a:aa",
 		length: "medium",
 	},
 	{
@@ -165,6 +182,7 @@ const SOURCES: FamilySource[] = [
 		endings: "ati eshwar iya akar ayana una",
 		realms: "avarta adesha",
 		stops: "_",
+		accents: "_ a:ā,i:ī,u:ū",
 		length: "long",
 	},
 	{
@@ -174,6 +192,7 @@ const SOURCES: FamilySource[] = [
 		endings: "arri egi ondo eta ain uz",
 		realms: "eskal izkaya",
 		stops: "_",
+		accents: "_",
 		length: "medium",
 	},
 	{
@@ -183,6 +202,7 @@ const SOURCES: FamilySource[] = [
 		endings: "aire oux enne elot ais euse",
 		realms: "aine ogne",
 		stops: "_",
+		accents: "e:é,a:â,i:î _",
 		length: "medium",
 	},
 	{
@@ -192,9 +212,19 @@ const SOURCES: FamilySource[] = [
 		endings: "aluk iuq avik uaq arjuk iit",
 		realms: "aamiut ivut",
 		stops: "_",
+		accents: "_ i:ii,a:aa",
 		length: "long",
 	},
-	{ onsets: "k g b d y s t ç", vowels: "a ö ü", middles: "r v l z y ld rk", endings: "öl ür an ak üz en", realms: "eli ovlu", stops: "_", length: "short" },
+	{
+		onsets: "k g b d y s t ç",
+		vowels: "a ö ü",
+		middles: "r v l z y ld rk",
+		endings: "öl ür an ak üz en",
+		realms: "eli ovlu",
+		stops: "_",
+		accents: "_",
+		length: "short",
+	},
 	{
 		onsets: "ph ch r kh s n th w",
 		vowels: "a o ai u",
@@ -202,6 +232,7 @@ const SOURCES: FamilySource[] = [
 		endings: "aburi athon anai okrat ong aphum",
 		realms: "athai ayut",
 		stops: "_",
+		accents: "_ a:aa,u:ue",
 		length: "long",
 	},
 	{
@@ -211,6 +242,7 @@ const SOURCES: FamilySource[] = [
 		endings: "iss assa ith yss ess ilis",
 		realms: "issari essian",
 		stops: "_ '",
+		accents: "_ i:í,e:ê",
 		length: "short",
 	},
 	{
@@ -220,6 +252,7 @@ const SOURCES: FamilySource[] = [
 		endings: "og um oth uld ogar umm",
 		realms: "uldom ogath",
 		stops: "_",
+		accents: "_ u:uu o:ô,u:û",
 		length: "short",
 	},
 	{
@@ -229,6 +262,7 @@ const SOURCES: FamilySource[] = [
 		endings: "isp ew innow illow eaf ither",
 		realms: "ennary indle",
 		stops: "_",
+		accents: "_ e:ee,a:ae",
 		length: "medium",
 	},
 	{
@@ -238,6 +272,7 @@ const SOURCES: FamilySource[] = [
 		endings: "wazi ele isa uthu eni",
 		realms: "wane elezi",
 		stops: "'",
+		accents: "_",
 		length: "medium",
 	},
 	{
@@ -247,6 +282,7 @@ const SOURCES: FamilySource[] = [
 		endings: "eong ul an eok im ae",
 		realms: "eoguk eosan",
 		stops: "_ -",
+		accents: "_",
 		length: "short",
 	},
 	{
@@ -256,6 +292,7 @@ const SOURCES: FamilySource[] = [
 		endings: "avan ashen akert uni atsor",
 		realms: "astan atsi",
 		stops: "_",
+		accents: "_ o:ö,a:ä",
 		length: "medium",
 	},
 	{
@@ -265,6 +302,7 @@ const SOURCES: FamilySource[] = [
 		endings: "iel aim oth on iah",
 		realms: "ael eshem",
 		stops: "_ -",
+		accents: "_ e:é,a:â",
 		length: "medium",
 	},
 	{
@@ -274,9 +312,19 @@ const SOURCES: FamilySource[] = [
 		endings: "oon ooloo une oolm ou",
 		realms: "oolan uloo",
 		stops: "_",
+		accents: "_",
 		length: "short",
 	},
-	{ onsets: "v z k d r t n c", vowels: "e a o i", middles: "x kt v z rx dr", endings: "ex on ax ar ix eron", realms: "axis exar", stops: "-", length: "short" },
+	{
+		onsets: "v z k d r t n c",
+		vowels: "e a o i",
+		middles: "x kt v z rx dr",
+		endings: "ex on ax ar ix eron",
+		realms: "axis exar",
+		stops: "-",
+		accents: "_ e:ë,o:ö",
+		length: "short",
+	},
 	{
 		onsets: "kh b t ts d m ch",
 		vowels: "uu a aa u",
@@ -284,6 +332,7 @@ const SOURCES: FamilySource[] = [
 		endings: "aatar uun agai ulan iin",
 		realms: "ogol aate",
 		stops: "_",
+		accents: "_",
 		length: "medium",
 	},
 	{
@@ -293,6 +342,7 @@ const SOURCES: FamilySource[] = [
 		endings: "eti uri isi adze",
 		realms: "elebi ulia",
 		stops: "_ '",
+		accents: "_",
 		length: "medium",
 	},
 	{
@@ -302,6 +352,7 @@ const SOURCES: FamilySource[] = [
 		endings: "iškis ava uva enai upe",
 		realms: "ija uvos",
 		stops: "_",
+		accents: "_ u:ū",
 		length: "medium",
 	},
 	{
@@ -311,6 +362,7 @@ const SOURCES: FamilySource[] = [
 		endings: "ur ukh ip adu esh",
 		realms: "ugal umer",
 		stops: "_ -",
+		accents: "_ a:á,u:ú",
 		length: "medium",
 	},
 	{
@@ -320,6 +372,7 @@ const SOURCES: FamilySource[] = [
 		endings: "eko osho adan un ebi",
 		realms: "uba oruwa",
 		stops: "_",
+		accents: "a:à,o:ó,e:é _",
 		length: "medium",
 	},
 	{
@@ -329,6 +382,7 @@ const SOURCES: FamilySource[] = [
 		endings: "ash ulk arr usk ang",
 		realms: "uskar arrash",
 		stops: "'",
+		accents: "_ u:ü a:aa",
 		length: "short",
 	},
 	{
@@ -338,6 +392,7 @@ const SOURCES: FamilySource[] = [
 		endings: "amba ucco aypa asqa umarca",
 		realms: "asuyu untur",
 		stops: "_",
+		accents: "_ a:á,i:í,u:ú",
 		length: "long",
 	},
 	{
@@ -347,9 +402,19 @@ const SOURCES: FamilySource[] = [
 		endings: "aigh ach ish ock uin",
 		realms: "annach irinn",
 		stops: "_",
+		accents: "a:á,o:ó _",
 		length: "medium",
 	},
-	{ onsets: "m n hum om um l b", vowels: "u o", middles: "r n ln mb l dr", endings: "umun om oon omnu", realms: "ommu unom", stops: "- _", length: "medium" },
+	{
+		onsets: "m n hum om um l b",
+		vowels: "u o",
+		middles: "r n ln mb l dr",
+		endings: "umun om oon omnu",
+		realms: "ommu unom",
+		stops: "- _",
+		accents: "_ o:ō,u:ū",
+		length: "medium",
+	},
 	{
 		onsets: "ts f m an r s v",
 		vowels: "a o i",
@@ -357,17 +422,23 @@ const SOURCES: FamilySource[] = [
 		endings: "anivo arivo otsy ina avato",
 		realms: "akivo asina",
 		stops: "_",
+		accents: "_ o:ô,a:à",
 		length: "long",
 	},
 ]
 
-const FAMILIES: Family[] = SOURCES.map(({ onsets, vowels, middles, endings, realms, stops, length }) => ({
+function _accent(source: string): Map<string, string> {
+	return new Map(source === NONE ? [] : source.split(",").map((pair) => pair.split(":") as [string, string]))
+}
+
+const FAMILIES: Family[] = SOURCES.map(({ onsets, vowels, middles, endings, realms, stops, accents, length }) => ({
 	onsets: onsets.split(" "),
 	vowels: vowels.split(" "),
 	middles: middles.split(" "),
 	endings: endings.split(" "),
 	realms: realms.split(" "),
-	stops: stops.split(" ").map((stop) => stop.replace(NO_STOP, "")),
+	stops: stops.split(" ").map((stop) => stop.replace(NONE, "")),
+	accents: accents.split(" ").map(_accent),
 	length: LENGTHS.indexOf(length),
 }))
 

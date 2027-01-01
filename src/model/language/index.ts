@@ -15,26 +15,31 @@ const HYPHENATED_FROM = 3
 const PATIENCE = 200
 const SHORTEST = 3
 const LONGEST = Uint8Array.of(7, 10, 13)
-const MUDDLED = /(.)\1\1|[aeiouäöüø]{4}/
+const ACCENTS = /\p{M}/gu
+const MUDDLED = /(.)\1\1|[aeiouæø]{4}/
 const RUDE = /fuck|shit|cunt|nig+[aeiu]|fag|rape|slut|cock|dick|piss|anus|anal|nazi|cum|sex|kike|coon|porn|puta|wank|twat|homo|gook|whore|bitch|phall/
 
 function _pick({ rng, from, most }: PickParams): Int32Array {
 	return rng.shuffle(Int32Array.from(from.keys())).slice(0, most)
 }
 
-function _stem({ rng, family, onsets, vowels, middles, stop }: Language): string {
+function _stem({ rng, family, onsets, vowels, middles, stop, accent }: Language): string {
 	const sounds = LANGUAGE_FAMILIES.FAMILIES[family]!
-	const syllable = () => sounds.vowels[rng.choice(vowels)]! + sounds.middles[rng.choice(middles)]!
+	const accents = sounds.accents[accent]!
+	const extra = EXTRA_SYLLABLE[sounds.length]!
 	let stem = sounds.onsets[rng.choice(onsets)]!
-	for (let count = 0; count < SYLLABLES[sounds.length]!; count++) stem += syllable()
-	while (rng.random() < EXTRA_SYLLABLE[sounds.length]!) stem += syllable()
+	for (let count = 0; count < SYLLABLES[sounds.length]! || rng.random() < extra; count++) {
+		const vowel = sounds.vowels[rng.choice(vowels)]!
+		stem += (count === 0 ? (accents.get(vowel) ?? vowel) : vowel) + sounds.middles[rng.choice(middles)]!
+	}
 	const mark = sounds.stops[stop]!
 	if (rng.random() >= STOPPED || (mark === HYPHEN && stem.length < HYPHENATED_FROM)) return stem
 	return stem + mark
 }
 
 function _isReadable({ word, longest }: ReadableParams): boolean {
-	return word.length >= SHORTEST && word.length <= longest && !MUDDLED.test(word) && !RUDE.test(word.replace(/[^a-z]/g, ""))
+	const plain = word.normalize("NFD").replace(ACCENTS, "")
+	return word.length >= SHORTEST && word.length <= longest && !MUDDLED.test(plain) && !RUDE.test(plain.replace(/[^a-z]/g, ""))
 }
 
 function _isOwn({ language: { peers, share }, word }: OwnParams): boolean {
@@ -64,6 +69,7 @@ function create({ seed, nation, family, peers, share }: CreateParams): Language 
 		middles: _pick({ rng, from: sounds.middles, most: MIDDLES }),
 		endings: _pick({ rng, from: sounds.endings, most: ENDINGS[sounds.length]! }),
 		stop: rng.randint({ min: 0, max: sounds.stops.length - 1 }),
+		accent: rng.randint({ min: 0, max: sounds.accents.length - 1 }),
 		words: [],
 		taken: new Set(),
 	}

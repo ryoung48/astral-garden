@@ -71,11 +71,14 @@ test("an unseen name can be traced to its language", () => {
 	expect(traced / (unseen * languages.length)).toBeGreaterThan(0.95)
 })
 
-test("languages differ in length and in their stops", () => {
+test("languages differ in length, stops and accents", () => {
 	const average = (words: string[]) => words.join("").length / words.length
 	const spoken = naming.languages.map((language) => Array.from({ length: 50 }, (_, index) => LANGUAGE.word({ language, index })))
 	const lengths = spoken.map(average)
 	expect(Math.max(...lengths) - Math.min(...lengths)).toBeGreaterThan(3)
 	expect(spoken.some((words) => words.some((word) => word.includes("'")))).toBe(true)
 	expect(spoken.some((words) => words.some((word) => word.includes("-")))).toBe(true)
+	const accented = spoken.filter((words) => words.some((word) => /[^a-z'-]/i.test(word))).length
+	expect(accented).toBeGreaterThan(0)
+	expect(accented).toBeLessThan(spoken.length)
 })

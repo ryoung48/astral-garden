@@ -10,6 +10,7 @@ export type Language = {
 	middles: Int32Array
 	endings: Int32Array
 	stop: number
+	accent: number
 	words: string[]
 	taken: Set<string>
 }

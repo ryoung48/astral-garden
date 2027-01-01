@@ -1,12 +1,15 @@
-import type { EccentricityParams, HeatedAxisParams, SpacingParams, WarmthParams, YearsParams } from "@/model/orbit/types"
+import type { EccentricityParams, HeatedAxisParams, HillParams, MoonDaysParams, SpacingParams, WarmthParams, YearsParams } from "@/model/orbit/types"
 import { DICE } from "@/shared/dice"
 import type { Rng } from "@/shared/random/types"
 
 const AXIS = Float64Array.of(0, 0.4, 0.7, 1, 1.6, 2.8, 5.2, 10, 20, 40, 77, 154, 308, 615, 1230, 2500, 4900, 9800, 19500, 39500, 78700)
+const AU_KM = 149_600_000
+const DAYS_PER_YEAR = 365.25
 const MAX_NUMBER = AXIS.length - 1
 const EARTHS_PER_SUN = 332_949
 const MIN_HILL_SPACING = 7.5
 const KELVIN_AT_ONE_AU = 279
+const ZONES = ["epistellar", "inner", "outer"] as const
 const EPISTELLAR = 0
 const INNER = 1
 const OUTER = 2
@@ -32,14 +35,26 @@ function years({ axis, mass }: YearsParams): number {
 	return Math.sqrt(axis ** 3 / mass)
 }
 
-function zone({ luminosity, axis }: WarmthParams): number {
-	const kelvin = KELVIN_AT_ONE_AU * (luminosity / axis ** 2) ** 0.25
-	if (kelvin > EPISTELLAR_KELVIN) return EPISTELLAR
-	return kelvin > OUTER_KELVIN ? INNER : OUTER
+function moonDays({ distance, mass }: MoonDaysParams): number {
+	return years({ axis: distance / AU_KM, mass: mass / EARTHS_PER_SUN }) * DAYS_PER_YEAR
 }
 
-function heatedAxis({ luminosity, kelvin }: HeatedAxisParams): number {
-	return Math.sqrt(luminosity) * (KELVIN_AT_ONE_AU / kelvin) ** 2
+function hillRadius({ axis, mass, hostMass }: HillParams): number {
+	return axis * AU_KM * Math.cbrt(mass / (3 * hostMass * EARTHS_PER_SUN))
+}
+
+function kelvin({ luminosity, axis }: WarmthParams): number {
+	return KELVIN_AT_ONE_AU * (luminosity / axis ** 2) ** 0.25
+}
+
+function zone(params: WarmthParams): number {
+	const warmth = kelvin(params)
+	if (warmth > EPISTELLAR_KELVIN) return EPISTELLAR
+	return warmth > OUTER_KELVIN ? INNER : OUTER
+}
+
+function heatedAxis({ luminosity, kelvin: wanted }: HeatedAxisParams): number {
+	return Math.sqrt(luminosity) * (KELVIN_AT_ONE_AU / wanted) ** 2
 }
 
 function habitableAxis(luminosity: number): number {
@@ -72,16 +87,39 @@ function inclination(rng: Rng): number {
 	return 180 - inclination(rng)
 }
 
+function tilt(rng: Rng): number {
+	const roll = DICE.two(rng)
+	if (roll <= 4) return rng.uniform({ min: 0.01, max: 0.1 })
+	if (roll <= 5) return rng.uniform({ min: 0.2, max: 1.2 })
+	if (roll <= 6) return rng.uniform({ min: 1, max: 6 })
+	if (roll <= 7) return rng.uniform({ min: 7, max: 12 })
+	if (roll <= 9) return rng.uniform({ min: 10, max: 35 })
+	const extreme = DICE.one(rng)
+	if (extreme <= 2) return rng.uniform({ min: 20, max: 70 })
+	if (extreme <= 4) return rng.uniform({ min: 40, max: 90 })
+	if (extreme <= 5) return rng.uniform({ min: 91, max: 126 })
+	return rng.uniform({ min: 144, max: 180 })
+}
+
 export const ORBIT = {
 	MAX_NUMBER,
 	EPISTELLAR,
+	INNER,
+	OUTER,
+	ZONES,
+	EPISTELLAR_KELVIN,
+	OUTER_KELVIN,
 	axisOf,
 	numberOf,
 	years,
+	moonDays,
+	hillRadius,
+	kelvin,
 	zone,
 	heatedAxis,
 	habitableAxis,
 	nextClearAxis,
 	eccentricity,
 	inclination,
+	tilt,
 }

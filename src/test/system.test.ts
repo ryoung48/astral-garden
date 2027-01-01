@@ -75,3 +75,38 @@ test("a companion is never heavier than the living star it orbits", () => {
 	}
 	expect(heavier).toBe(0)
 })
+
+test("moons sit in order between their planet's surface and the edge of its pull", () => {
+	let broken = 0
+	let total = 0
+	for (const { stars, bodies, moons } of systems) {
+		total += moons.count
+		for (let moon = 0; moon < moons.count; moon++) {
+			const body = moons.body[moon]!
+			const center = bodies.center[body]!
+			const hostMass = center === REGIONS.BARYCENTER ? HIERARCHY.pairMass({ stars, star: 0 }) : stars.mass[center]!
+			const distance = moons.distance[moon]!
+			const eccentricity = moons.eccentricity[moon]!
+			const edge = ORBIT.hillRadius({ axis: bodies.axis[body]!, mass: bodies.mass[body]!, hostMass })
+			if (body >= bodies.count || bodies.kind[body] === PLANET.BELT || bodies.trojanOf[body] !== -1) broken++
+			if (!(eccentricity >= 0 && distance * (1 - eccentricity) > bodies.diameter[body]! / 2 && distance * (1 + eccentricity) < edge)) broken++
+			if (!(moons.days[moon]! > 0 && moons.mass[moon]! > 0 && moons.diameter[moon]! <= bodies.diameter[body]! / 2)) broken++
+			if (moon > 0 && moons.body[moon - 1] === body && moons.distance[moon - 1]! >= distance) broken++
+		}
+	}
+	expect(broken).toBe(0)
+	expect(total).toBeGreaterThan(systems.length)
+})
+
+test("every planet type turns up", () => {
+	const seen = new Set<number>()
+	const note = ({ type, count }: { type: Uint8Array; count: number }) => {
+		for (const id of type.subarray(0, count)) seen.add(id)
+	}
+	for (let system = 0; system < 8000 && seen.size < PLANET.TYPES.length; system++) {
+		const { bodies, moons } = SYSTEM.generate({ seed, system })
+		note(bodies)
+		note(moons)
+	}
+	expect(PLANET.TYPES.filter((_, type) => !seen.has(type))).toEqual([])
+})

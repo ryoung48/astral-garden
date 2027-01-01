@@ -1,125 +1,111 @@
 import type React from "react"
 import { useState } from "react"
 import { SHAPES } from "@/model/galaxy/shapes"
-import type { ShapeId } from "@/model/galaxy/shapes/types"
 import { SIZES } from "@/model/galaxy/sizes"
 import { GALAXY_STATS } from "@/model/galaxy/stats"
+import { TEXT } from "@/shared/text"
+import { Shell } from "@/ui/components/composites/Shell"
+import { StatReadout } from "@/ui/components/composites/StatReadout"
 import { Button } from "@/ui/components/primitives/Button"
-import { Sky } from "@/ui/components/primitives/Sky"
-import { Tooltip } from "@/ui/components/primitives/Tooltip"
-import { SHAPE_LABELS } from "@/ui/start/labels"
+import { Icon } from "@/ui/components/primitives/Icon"
+import { SectionHead } from "@/ui/components/primitives/SectionHead"
+import { SHAPE_LABELS, shapeTitle } from "@/ui/start/labels"
 import { Preview } from "@/ui/start/Preview"
 import type { StartScreenProps } from "@/ui/start/types"
 import "./start.css"
-
-const CONTROLS = [
-	["Pan map", "Drag"],
-	["Zoom", "Scroll"],
-	["Pause or resume", "Space"],
-	["Back", "Esc"],
-]
-
-const title = (shape: ShapeId) => (shape.startsWith("spiral") ? SHAPE_LABELS[shape].replace(" arms", "-arm spiral") : SHAPE_LABELS[shape])
 
 export const StartScreen: React.FC<StartScreenProps> = ({ initial, busy, error, onStart }) => {
 	const [seed, setSeed] = useState(initial.seed)
 	const [shape, setShape] = useState(initial.shape)
 	const [size, setSize] = useState(initial.size)
+	const systems = GALAXY_STATS.systems(size)
 	const cycle = (step: number) => setShape(SHAPES.IDS[(SHAPES.IDS.indexOf(shape) + step + SHAPES.IDS.length) % SHAPES.IDS.length]!)
 	return (
-		<main className="sr-start">
-			<Sky />
-			<header>
-				<div className="sr-brand">
-					<svg viewBox="0 0 44 44" aria-hidden="true">
-						<path fill="currentColor" d="M22 0l4 17 15 5-15 4-4 18-4-18L3 22l15-5z" />
-						<ellipse cx="22" cy="22" rx="22" ry="10" transform="rotate(-42 22 22)" stroke="currentColor" strokeWidth="1.6" fill="none" />
-					</svg>
-					Astral Garden
-				</div>
-				<details>
-					<summary>
-						Controls <span>?</span>
-					</summary>
-					<div>
-						{CONTROLS.map(([label, key]) => (
-							<p key={label}>
-								{label}
-								<kbd>{key}</kbd>
-							</p>
-						))}
-					</div>
-				</details>
-			</header>
-			<form
-				onSubmit={(event) => {
-					event.preventDefault()
-					if (!busy && seed.trim()) onStart({ seed: seed.trim(), shape, size })
-				}}
-			>
-				<fieldset disabled={busy}>
-					<div className="sr-kicker">Observer mode</div>
-					<h1>New galaxy</h1>
-					<p>Watch nations claim the galaxy one system at a time.</p>
-					<h2 id="shape-title">Galaxy shape</h2>
-					<fieldset className="sr-choices sr-shapes" aria-labelledby="shape-title">
-						{SHAPES.IDS.map((id) => (
-							<Button variant="cell" key={id} aria-pressed={id === shape} onClick={() => setShape(id)}>
-								<Preview compact shape={id} seed="thumbnail" />
-								{SHAPE_LABELS[id]}
+		<Shell
+			lead={
+				<svg viewBox="0 0 44 44" aria-hidden="true">
+					<path fill="currentColor" d="M22 0l4 17 15 5-15 4-4 18-4-18L3 22l15-5z" />
+					<ellipse cx="22" cy="22" rx="22" ry="10" transform="rotate(-42 22 22)" stroke="currentColor" strokeWidth="1.6" fill="none" />
+				</svg>
+			}
+			title="Astral Garden"
+			subtitle="Watch nations claim a galaxy"
+			rail={
+				<form
+					className="start-form"
+					onSubmit={(event) => {
+						event.preventDefault()
+						if (!busy && seed.trim()) onStart({ seed: seed.trim(), shape, size })
+					}}
+				>
+					<fieldset className="start-fields" disabled={busy}>
+						<div className="start-options">
+							<SectionHead id="shape-title" title="Galaxy shape" />
+							<fieldset className="start-shapes" aria-labelledby="shape-title">
+								{SHAPES.IDS.map((id) => (
+									<Button variant="plain" key={id} aria-pressed={id === shape} onClick={() => setShape(id)}>
+										<Preview compact shape={id} seed="thumbnail" />
+										{SHAPE_LABELS[id]}
+									</Button>
+								))}
+							</fieldset>
+							<div className="start-size">
+								<label className="display" htmlFor="galaxy-size">
+									Galaxy size
+								</label>
+								<input
+									id="galaxy-size"
+									type="range"
+									min={0}
+									max={SIZES.IDS.length - 1}
+									value={SIZES.indexOf(size)}
+									aria-valuetext={`${TEXT.capitalize(size)}, ${systems.value} systems`}
+									onChange={(event) => setSize(SIZES.IDS[event.target.valueAsNumber]!)}
+								/>
+								<div>
+									<StatReadout stat={systems} side="beside" />
+									<StatReadout stat={GALAXY_STATS.empires(size)} side="beside" />
+								</div>
+							</div>
+						</div>
+						<div className="start-seed">
+							<label className="display" htmlFor="galaxy-seed">
+								Seed
+							</label>
+							<input id="galaxy-seed" value={seed} onChange={(event) => setSeed(event.target.value)} autoComplete="off" spellCheck={false} />
+							<Button variant="plain" title="Random seed" aria-label="Random seed" onClick={() => setSeed(crypto.randomUUID().slice(0, 8))}>
+								<Icon name="shuffle" />
 							</Button>
-						))}
+						</div>
+						{error && (
+							<p className="start-error" role="alert">
+								{error}
+							</p>
+						)}
+						<div className="start-submit">
+							<Button variant="primary" type="submit" disabled={busy || !seed.trim()}>
+								<span aria-live="polite">{busy ? "Generating galaxy…" : "Start simulation"}</span>
+								<Icon name="forward" />
+							</Button>
+						</div>
 					</fieldset>
-					<h2 id="size-title">Number of systems</h2>
-					<fieldset className="sr-choices sr-sizes" aria-labelledby="size-title">
-						{SIZES.IDS.map((id) => (
-							<Tooltip key={id} inputs={GALAXY_STATS.systems(id).inputs} side="above">
-								<Button variant="cell" aria-pressed={id === size} onClick={() => setSize(id)}>
-									<strong>{GALAXY_STATS.systems(id).value}</strong>
-									{SIZES.START_COUNT[SIZES.indexOf(id)]} empires
-								</Button>
-							</Tooltip>
-						))}
-					</fieldset>
-					<label htmlFor="galaxy-seed">Galaxy seed</label>
-					<div className="sr-seed">
-						<input id="galaxy-seed" value={seed} onChange={(event) => setSeed(event.target.value)} autoComplete="off" spellCheck={false} />
-						<Button variant="plain" title="Randomize seed" aria-label="Randomize seed" onClick={() => setSeed(crypto.randomUUID().slice(0, 8))}>
-							<svg viewBox="0 0 24 24" aria-hidden="true">
-								<path d="M3 6h3c5 0 6 12 11 12h4m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q1.5-3 3-3h4m-3-3 3 3-3 3" />
-							</svg>
-						</Button>
-					</div>
-					{error && <p role="alert">{error}</p>}
-					{busy ? (
-						<output className="sr-loading">Generating galaxy…</output>
-					) : (
-						<Button variant="primary" type="submit" disabled={!seed.trim()}>
-							Start simulation
-							<svg viewBox="0 0 24 24" aria-hidden="true">
-								<path d="M3 12h17m-7-7 7 7-7 7" />
-							</svg>
-						</Button>
-					)}
-				</fieldset>
-			</form>
-			<figure>
-				<div className="sr-disc" key={shape}>
-					<Preview compact={false} shape={shape} seed={seed.trim()} />
-				</div>
-				<figcaption>
-					<Button variant="plain" disabled={busy} aria-label="Previous shape" onClick={() => cycle(-1)}>
-						‹
+				</form>
+			}
+			status={`${shapeTitle(shape)}, ${systems.value} systems`}
+			tools={
+				<>
+					<Button variant="plain" disabled={busy} title="Previous shape" aria-label="Previous shape" onClick={() => cycle(-1)}>
+						<Icon name="back" />
 					</Button>
-					<div aria-live="polite">
-						<small>Galaxy preview</small>
-						{title(shape)}
-					</div>
-					<Button variant="plain" disabled={busy} aria-label="Next shape" onClick={() => cycle(1)}>
-						›
+					<Button variant="plain" disabled={busy} title="Next shape" aria-label="Next shape" onClick={() => cycle(1)}>
+						<Icon name="forward" />
 					</Button>
-				</figcaption>
-			</figure>
-		</main>
+				</>
+			}
+		>
+			<div className="start-preview" key={shape}>
+				<Preview compact={false} shape={shape} seed={seed.trim()} />
+			</div>
+		</Shell>
 	)
 }

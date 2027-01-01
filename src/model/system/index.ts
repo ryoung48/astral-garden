@@ -1,5 +1,7 @@
+import { MOON } from "@/model/moon"
 import { BELTS } from "@/model/system/belts"
 import { BODIES } from "@/model/system/bodies"
+import { MOONS } from "@/model/system/moons"
 import { REGIONS } from "@/model/system/regions"
 import { SLOTS } from "@/model/system/slots"
 import { SYSTEM_STARS } from "@/model/system/stars"
@@ -22,8 +24,13 @@ function generate(ref: SystemRef): System {
 	const capacity = placed.reduce((sum, { slots }) => sum + slots.count + slots.trojans.reduce((total, count) => total + count, 0), 0)
 	const bodies = BODIES.create(capacity)
 	const belts = BELTS.create(capacity)
-	for (const { rng, region, slots } of placed) BODIES.fill({ rng, stars, regions, region, slots, bodies, belts })
-	return { stars, bodies, belts }
+	const moons = MOONS.create(capacity * MOON.MOST_PER_PLANET)
+	for (const { rng, region, slots } of placed) BODIES.fill({ rng, stars, regions, region, slots, bodies, belts, moons })
+	return { stars, bodies, belts, moons }
 }
 
-export const SYSTEM = { generate }
+function name(system: number): string {
+	return `System ${system + 1}`
+}
+
+export const SYSTEM = { generate, name }

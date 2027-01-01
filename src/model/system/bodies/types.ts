@@ -1,6 +1,7 @@
 import type { Planet } from "@/model/planet/types"
 import type { Stars } from "@/model/star/types"
 import type { Belts } from "@/model/system/belts/types"
+import type { Moons } from "@/model/system/moons/types"
 import type { Bands, RegionRef } from "@/model/system/regions/types"
 import type { Slots } from "@/model/system/slots/types"
 import type { Rng } from "@/shared/random/types"
@@ -21,7 +22,7 @@ export type Bodies = {
 	trojanAngle: Int8Array
 }
 
-export type FillParams = RegionRef & { rng: (stage: string) => Rng; stars: Stars; slots: Slots; bodies: Bodies; belts: Belts }
+export type FillParams = RegionRef & { rng: (stage: string) => Rng; stars: Stars; slots: Slots; bodies: Bodies; belts: Belts; moons: Moons }
 
 export type SettleParams = RegionRef & {
 	rng: () => Rng
@@ -39,5 +40,11 @@ export type SettleParams = RegionRef & {
 export type Settled = Planet & { axis: number }
 
 export type OrbitParams = { rng: Rng; stars: Stars; bodies: Bodies; body: number; host: number; anomaly: number }
+
+export type CrowdedParams = RegionRef & { bands: Bands; axis: number; spread: number }
+
+export type SurroundParams = FillParams & { stream: Rng; body: number; bands: Bands; spread: number; scorched: boolean }
+
+export type MatureParams = RegionRef & { rng: Rng; stars: Stars; bodies: Bodies; body: number; moonSizes: number }
 
 export type TrojanParams = FillParams & { stream: Rng; body: number }

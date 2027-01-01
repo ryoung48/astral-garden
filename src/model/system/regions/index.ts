@@ -116,4 +116,4 @@ function width({ regions, region }: RegionRef): number {
 	return ORBIT.numberOf(regions.outermost[region]!) - ORBIT.numberOf(regions.innermost[region]!)
 }
 
-export const REGIONS = { BARYCENTER, TOUCHING_BANDS, of, bands, width }
+export const REGIONS = { BARYCENTER, FARTHEST, TOUCHING_BANDS, of, bands, width }

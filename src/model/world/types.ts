@@ -29,3 +29,5 @@ export type AdvanceParams = { world: World; days: number }
 export type NationRef = { world: World; nation: number }
 
 export type GainParams = NationRef & { system: number }
+
+export type LatestParams = { snapshot: Snapshot; back: number }

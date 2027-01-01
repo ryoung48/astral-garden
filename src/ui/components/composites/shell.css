@@ -1,0 +1,169 @@
+.shell {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	grid-template:
+		"title readings" var(--size-bar)
+		"rail view" minmax(0, 1fr)
+		"rail dock" var(--size-dock)
+		/ var(--size-rail) minmax(0, 1fr);
+	gap: var(--space-3);
+	padding: var(--space-4);
+	background: var(--color-space);
+	pointer-events: none;
+}
+
+.shell[data-covered] {
+	visibility: hidden;
+}
+
+.shell > .panel,
+.shell-dock {
+	z-index: var(--layer-panel);
+}
+
+.shell-stage,
+.shell .panel {
+	pointer-events: auto;
+}
+
+.shell-stage {
+	position: absolute;
+	inset: 0;
+	isolation: isolate;
+	overflow: hidden;
+}
+
+.shell-frame {
+	grid-area: view;
+}
+
+.shell-title {
+	grid-area: title;
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	min-width: 0;
+	padding: 0 var(--space-3);
+}
+
+.shell-title > svg {
+	flex: none;
+	width: var(--size-mark);
+	color: var(--color-primary);
+}
+
+.shell-title > div {
+	min-width: 0;
+}
+
+.shell-title h1,
+.shell-title small {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.shell-title h1 {
+	font: var(--weight-strong) var(--text-title) / var(--leading-tight) var(--font-display);
+}
+
+.shell-readings {
+	grid-area: readings;
+	display: flex;
+	justify-self: start;
+	align-items: center;
+	gap: var(--space-2);
+	padding: 0 var(--space-2);
+}
+
+.shell-readings > .reading {
+	min-width: var(--size-reading);
+}
+
+.shell-rail {
+	grid-area: rail;
+	display: flex;
+	flex-direction: column;
+	align-self: start;
+	min-height: 0;
+	max-height: 100%;
+	padding: var(--space-2);
+}
+
+.shell-dock {
+	grid-area: dock;
+	display: flex;
+	align-items: center;
+	gap: var(--space-4);
+	min-width: 0;
+}
+
+.shell-dock > .panel {
+	display: flex;
+	flex: none;
+	align-items: center;
+	height: 100%;
+	padding: 0 var(--space-2);
+}
+
+.shell-dock > p {
+	flex: 1;
+	overflow: hidden;
+	color: var(--color-muted);
+	text-align: center;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+@media (max-width: 780px) {
+	.shell {
+		grid-template:
+			"title" var(--size-bar)
+			"readings" auto
+			"view" var(--size-stacked-view)
+			"dock" auto
+			"rail" auto
+			/ minmax(0, 1fr);
+		align-content: start;
+		overflow-y: auto;
+		padding: var(--space-2);
+		pointer-events: auto;
+	}
+
+	.shell-stage {
+		position: relative;
+		inset: auto;
+		grid-area: view;
+	}
+
+	.shell-frame {
+		pointer-events: none;
+	}
+
+	.shell-readings {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		justify-self: stretch;
+	}
+
+	.shell-rail {
+		max-height: none;
+	}
+
+	.shell-dock {
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--space-2);
+	}
+
+	.shell-dock > .panel {
+		height: var(--size-dock);
+	}
+
+	.shell-dock > p {
+		order: -1;
+		flex-basis: 100%;
+	}
+}

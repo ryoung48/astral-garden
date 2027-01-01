@@ -11,12 +11,12 @@ importers:
 
   .:
     dependencies:
-      '@fontsource-variable/jura':
+      '@fontsource-variable/geist':
+        specifier: ^6.0.2
+        version: 6.0.2
+      '@fontsource-variable/oxanium':
         specifier: ^6.0.1
         version: 6.0.1
-      '@fontsource-variable/orbitron':
-        specifier: ^6.0.0
-        version: 6.0.0
       d3-delaunay:
         specifier: ^6.0.4
         version: 6.0.6
@@ -214,11 +214,11 @@ packages:
   '@emnapi/wasi-threads@1.2.3':
     resolution: {integrity: sha512-ELEBe8PsLvvJ6QMr0zLt8ffvOHW/dc1m3CEzNMg7aJUv3bMaoDtw2TXyDAwkYBuroxxuHEwhRTLJSe5sya547g==}
 
-  '@fontsource-variable/jura@6.0.1':
-    resolution: {integrity: sha512-E6FO6VP7NHJDarPJnfeY/MJo4dRUJdse4PoNmkYMY/o878vtiIoje2OokqB530PANOl+15Bu0mZshT5kt19ETA==}
+  '@fontsource-variable/geist@6.0.2':
+    resolution: {integrity: sha512-3yIXCMJPy8zaLUpfw8CryHR5iM+QsVJ56BkYwpU603p3d/9m8IigayEo14uWswYzgs13+pZ3Z22BHyWCj/AdXA==}
 
-  '@fontsource-variable/orbitron@6.0.0':
-    resolution: {integrity: sha512-+UZRab4WcCS1KEVASOpaBU9czWyIfHEDYhV54Ny57rY6cCfKrg+Ko2m6ljJNN8MiHG8SKxoFKz6NAZQ5tv6aiQ==}
+  '@fontsource-variable/oxanium@6.0.1':
+    resolution: {integrity: sha512-8h56h+7b7G/Sr5Oku6rFjyEShMSNwdgbzO1hvG6Rp/HqGj7d5oYZzcFhkN9a9loo1BteLVWhSeDzPBEUkle1Uw==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -1017,9 +1017,9 @@ snapshots:
       tslib: 2.9.1
     optional: true
 
-  '@fontsource-variable/jura@6.0.1': {}
+  '@fontsource-variable/geist@6.0.2': {}
 
-  '@fontsource-variable/orbitron@6.0.0': {}
+  '@fontsource-variable/oxanium@6.0.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

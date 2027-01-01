@@ -1,0 +1,21 @@
+.virtual-list {
+	position: relative;
+	flex: 0 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	list-style: none;
+	scrollbar-width: thin;
+}
+
+.virtual-list-probe {
+	position: absolute;
+	visibility: hidden;
+	height: var(--size-line);
+}
+
+@media (max-width: 780px) {
+	.virtual-list {
+		flex: none;
+		max-height: var(--size-stacked-list);
+	}
+}

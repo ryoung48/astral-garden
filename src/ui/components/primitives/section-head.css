@@ -1,0 +1,11 @@
+.section-head {
+	display: flex;
+	flex: none;
+	align-items: baseline;
+	justify-content: space-between;
+	padding: var(--space-3) var(--space-3) var(--space-2);
+}
+
+.section-head > h2 {
+	font: var(--weight-strong) var(--text-body) var(--font-display);
+}

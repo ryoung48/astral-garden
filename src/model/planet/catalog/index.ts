@@ -1,0 +1,28 @@
+const TYPES = [
+	"asteroid belt",
+	"rockball",
+	"snowball",
+	"meltball",
+	"hebean",
+	"geo-tidal",
+	"stygian",
+	"arid",
+	"oceanic",
+	"tectonic",
+	"telluric",
+	"acheronian",
+	"helian",
+	"panthalassic",
+	"asphodelian",
+	"jovian",
+	"chthonian",
+	"asteroid",
+	"geo-cyclic",
+	"vesperian",
+	"jani-lithic",
+	"proto-dwarf",
+	"proto-terrestrial",
+	"proto-helian",
+] as const
+
+export const CATALOG = { TYPES }

@@ -1,0 +1,112 @@
+.system-plot {
+	position: absolute;
+	inset: 0;
+}
+
+.system-plot > canvas,
+.system-plot > svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.system-plot > svg {
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+}
+
+.system-plot > svg:active {
+	cursor: grabbing;
+}
+
+.system-plot [data-entity] {
+	fill: transparent;
+	vector-effect: non-scaling-stroke;
+	cursor: pointer;
+}
+
+.system-plot .system-belt {
+	fill: none;
+	stroke: transparent;
+	vector-effect: none;
+	pointer-events: stroke;
+}
+
+.system-plot .system-hit:hover,
+.system-plot .system-target {
+	stroke: var(--color-primary);
+	stroke-width: var(--stroke-strong);
+}
+
+.system-plot .system-target {
+	stroke-dasharray: 5 3;
+}
+
+.system-plot text {
+	fill: var(--color-ink);
+	stroke: var(--color-space);
+	paint-order: stroke;
+	text-anchor: middle;
+	dominant-baseline: central;
+	font-family: var(--font-sans);
+	pointer-events: none;
+}
+
+.system-identity {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: var(--space-2);
+	padding: 0 var(--space-2) var(--space-2);
+}
+
+.system-identity > canvas {
+	width: var(--size-portrait);
+	height: var(--size-portrait);
+}
+
+.system-identity h2 {
+	font: var(--weight-strong) var(--text-reading) / var(--leading-tight) var(--font-display);
+}
+
+.system-stats {
+	flex: none;
+}
+
+.system-stats > .reading {
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	height: var(--size-line-compact);
+	padding: 0 var(--space-3);
+}
+
+.system-stats > .reading > strong {
+	font-size: var(--text-body);
+}
+
+.system-bodies {
+	--size-line: var(--size-line-compact);
+	min-height: 0;
+	overflow-y: auto;
+	list-style: none;
+	scrollbar-width: thin;
+}
+
+.row-body {
+	grid-template-columns: auto minmax(0, 1fr);
+}
+
+.row-body > span {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+}
+
+.row-body > small {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}

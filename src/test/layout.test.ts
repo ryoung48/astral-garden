@@ -1,0 +1,50 @@
+import { expect, test } from "vitest"
+import { SYSTEM } from "@/model/system"
+import { ENTITIES } from "@/model/system/entities"
+import { SYSTEM_STATS } from "@/model/system/stats"
+import { LAYOUT } from "@/ui/system/layout"
+
+const seed = "starreach"
+const systems = Array.from({ length: 1000 }, (_, system) => SYSTEM.generate({ seed, system }))
+
+test("no two bodies in a system diagram overlap", () => {
+	let overlapping = 0
+	for (const [index, system] of systems.entries()) {
+		const { count, x, y, radius } = LAYOUT.build({ system, index })
+		const discs = Array.from({ length: count }, (_, entity) => entity).filter((entity) => !ENTITIES.isBelt({ system, entity }))
+		for (const a of discs) {
+			for (const b of discs) if (a < b && Math.hypot(x[a]! - x[b]!, y[a]! - y[b]!) < radius[a]! + radius[b]!) overlapping++
+		}
+	}
+	expect(overlapping).toBe(0)
+})
+
+test("no planet or moon sits on a belt", () => {
+	let crossing = 0
+	for (const [index, system] of systems.entries()) {
+		const { count, x, y, radius, orbit } = LAYOUT.build({ system, index })
+		for (let belt = 0; belt < count; belt++) {
+			if (!ENTITIES.isBelt({ system, entity: belt })) continue
+			for (let entity = 0; entity < count; entity++) {
+				if (ENTITIES.isBelt({ system, entity })) continue
+				const distance = Math.hypot(x[entity]! - x[belt]!, y[entity]! - y[belt]!)
+				if (Math.abs(distance - orbit[belt]!) < radius[entity]! + radius[belt]!) crossing++
+			}
+		}
+	}
+	expect(crossing).toBe(0)
+})
+
+test("every body has its own name and readable stats", () => {
+	let broken = 0
+	for (const system of systems) {
+		const entities = Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity }))
+		if (new Set(entities.map(ENTITIES.name)).size !== entities.length) broken++
+		if (ENTITIES.listed({ system, entity: 0 }).length !== entities.length) broken++
+		const stats = [...SYSTEM_STATS.overview(system), ...entities.flatMap(SYSTEM_STATS.entity)]
+		for (const stat of stats) {
+			if (stat.inputs.length === 0 || /NaN|undefined|Infinity/.test(JSON.stringify(stat))) broken++
+		}
+	}
+	expect(broken).toBe(0)
+})

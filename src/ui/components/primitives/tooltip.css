@@ -1,45 +1,26 @@
 .tooltip {
-	position: relative;
-	display: flex;
-}
-
-.tooltip > [role="tooltip"] {
-	position: absolute;
-	z-index: 10;
-	left: 0;
+	position: fixed;
+	z-index: var(--layer-tooltip);
 	width: var(--size-tooltip);
-	padding: var(--space-2) var(--space-3);
-	border: var(--rule-strong);
-	background: var(--color-paper);
-	font: var(--text-micro) / var(--leading-tooltip) var(--font-mono);
-	display: none;
-}
-
-.tooltip-above > [role="tooltip"] {
-	bottom: calc(100% + var(--space-1));
-}
-
-.tooltip-below > [role="tooltip"] {
-	top: calc(100% + var(--space-1));
-}
-
-.tooltip-left > [role="tooltip"] {
-	top: 0;
-	left: auto;
-	right: calc(100% + var(--space-3));
-}
-
-.tooltip:hover > [role="tooltip"],
-.tooltip:focus-within > [role="tooltip"] {
-	display: block;
+	padding: var(--space-3);
+	border: var(--rule);
+	border-radius: var(--radius-control);
+	background: var(--color-panel-solid);
+	font-size: var(--text-small);
+	pointer-events: none;
 }
 
 .tooltip dl > div {
 	display: flex;
 	justify-content: space-between;
 	gap: var(--space-3);
+	padding: calc(var(--space-1) / 2) 0;
 }
 
 .tooltip dt {
 	color: var(--color-muted);
+}
+
+.tooltip dd {
+	text-align: right;
 }

@@ -1,0 +1,7 @@
+.row-nation {
+	grid-template-columns: var(--size-swatch) minmax(0, 1fr) 5rem 3rem;
+}
+
+.row-claim {
+	grid-template-columns: var(--size-swatch) minmax(0, 1fr) auto;
+}

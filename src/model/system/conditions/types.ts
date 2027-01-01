@@ -46,4 +46,6 @@ export type SettleParams = {
 	scorched: boolean
 }
 
+export type TwinOfParams = { bodies: Bodies; moons: Moons; body: number; firstMoon: number }
+
 export type PlanetParams = { rng: Rng; sun: Sunlight; bodies: Bodies; moons: Moons; body: number; firstMoon: number; scorched: boolean; home?: boolean }

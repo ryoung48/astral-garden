@@ -8,11 +8,11 @@ import "./reading.css"
 export const StatReadout: React.FC<{ stat: Stat; side: "below" | "beside" }> = ({ stat, side }) => (
 	<Tooltip stat={stat} side={side}>
 		<button type="button" className="reading">
-			<small>
+			<small>{stat.label}</small>
+			<strong>
 				{stat.tint && <Swatch color={STAT_COLOR.css(stat.tint)} shape="square" />}
-				{stat.label}
-			</small>
-			<strong>{stat.value}</strong>
+				{stat.value}
+			</strong>
 		</button>
 	</Tooltip>
 )

@@ -17,12 +17,9 @@
 	background: var(--color-hover);
 }
 
-.reading > small {
+.reading > strong {
 	display: flex;
 	align-items: center;
 	gap: var(--space-2);
-}
-
-.reading > strong {
 	font: var(--weight-medium) var(--text-reading) / var(--leading-tight) var(--font-display);
 }

@@ -2,6 +2,10 @@ export type Kind = "rocky" | "icy" | "molten" | "living" | "veil" | "banded"
 
 export type ShaderParams = { kind: Kind; cloudy: boolean }
 
+export type Layer = { scale: number; octaves: number; rough: number; salt: number; mode?: "plain" | "ridged" | "eroded" }
+
+export type Sketch = { layers: Record<string, Layer>; glsl: string }
+
 export type Dials = Record<string, number>
 
 export type Colors = Record<string, string[]>

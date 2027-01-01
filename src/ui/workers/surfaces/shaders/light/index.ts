@@ -1,7 +1,6 @@
 const glsl = `#version 300 es
 precision highp float;
-uniform sampler2D uColors;
-uniform sampler2D uShapes;
+uniform highp usampler2D uGround;
 uniform float uPixels;
 uniform float uReach;
 uniform float uRelief;
@@ -15,7 +14,7 @@ uniform float uPower;
 out vec4 pixel;
 
 vec2 shape(ivec2 at) {
-	return texelFetch(uShapes, clamp(at, ivec2(0), ivec2(uPixels) - 1), 0).rg;
+	return uintBitsToFloat(texelFetch(uGround, clamp(at, ivec2(0), ivec2(uPixels) - 1), 0).ba);
 }
 
 vec3 linear(vec3 color) {
@@ -42,7 +41,8 @@ void main() {
 	}
 	if (away > 1.0) disc /= away;
 	vec3 p = vec3(disc, sqrt(max(0.0, 1.0 - dot(disc, disc))));
-	vec4 ground = texelFetch(uColors, at, 0);
+	uvec4 packed_ = texelFetch(uGround, at, 0);
+	vec4 ground = vec4(unpackUnorm2x16(packed_.r), unpackUnorm2x16(packed_.g));
 	vec2 here = shape(at);
 	vec3 slope = vec3(shape(at + ivec2(1, 0)).r - shape(at - ivec2(1, 0)).r, shape(at - ivec2(0, 1)).r - shape(at + ivec2(0, 1)).r, 0.0) * perUnit * 0.5 * uRelief;
 	slope *= smoothstep(0.0, 0.25, p.z);

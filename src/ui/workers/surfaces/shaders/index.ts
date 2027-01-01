@@ -5,16 +5,9 @@ import { LIVING } from "@/ui/workers/surfaces/shaders/living"
 import { MOLTEN } from "@/ui/workers/surfaces/shaders/molten"
 import { NOISE } from "@/ui/workers/surfaces/shaders/noise"
 import { ROCKY } from "@/ui/workers/surfaces/shaders/rocky"
-import type { Kind, ShaderParams } from "@/ui/workers/surfaces/types"
+import type { Kind, ShaderParams, Sketch } from "@/ui/workers/surfaces/types"
 
-const KINDS: Record<Kind, string> = {
-	rocky: ROCKY.glsl,
-	icy: ICY.glsl,
-	molten: MOLTEN.glsl,
-	living: LIVING.glsl,
-	veil: CLOUDY.veil,
-	banded: CLOUDY.banded,
-}
+const KINDS: Record<Kind, Sketch> = { rocky: ROCKY, icy: ICY, molten: MOLTEN, living: LIVING, veil: CLOUDY.veil, banded: CLOUDY.banded }
 
 const vertex = `#version 300 es
 void main() {
@@ -33,8 +26,7 @@ uniform float uLocked;
 uniform vec3 uRamp[6];
 uniform int uRampCount;
 uniform vec3 uStain;
-layout(location = 0) out vec4 colors;
-layout(location = 1) out vec4 shapes;
+out uvec4 ground;
 
 vec3 ramp(float share) {
 	float at = clamp(share, 0.0, 1.0) * float(uRampCount - 1);
@@ -42,24 +34,28 @@ vec3 ramp(float share) {
 	return mix(uRamp[low], uRamp[low + 1], at - float(low));
 }
 ${NOISE.glsl}
-${KINDS[kind]}
-${cloudy ? CLOUDY.weather : ""}
+${NOISE.survey({ ...KINDS[kind].layers, ...(cloudy ? CLOUDY.weather.layers : {}) })}
+${KINDS[kind].glsl}
+${cloudy ? CLOUDY.weather.glsl : ""}
 void main() {
-	vec2 share = gl_FragCoord.xy / uSize;
+	vec2 part = gl_FragCoord.xy / uSize;
 	vec3 p;
 	if (uUnrolled) {
-		float high = share.y * 2.0 - 1.0;
-		p = vec3(vec2(cos(share.x * 6.2831853), sin(share.x * 6.2831853)) * sqrt(1.0 - high * high), high).xzy;
+		float high = part.y * 2.0 - 1.0;
+		p = vec3(vec2(cos(part.x * 6.2831853), sin(part.x * 6.2831853)) * sqrt(1.0 - high * high), high).xzy;
 	} else {
-		vec2 disc = (share * 2.0 - 1.0) * uReach * vec2(1.0, -1.0);
+		vec2 disc = (part * 2.0 - 1.0) * uReach * vec2(1.0, -1.0);
 		float away = length(disc);
 		if (away > uReach) discard;
 		if (away > 1.0) disc /= away;
 		p = uGlobe * vec3(disc, sqrt(max(0.0, 1.0 - dot(disc, disc))));
 	}
+	place(p);
+	${cloudy ? "gather(p);" : ""}
+	survey();
 	Surface found = surface(p);
-	colors = uUnrolled ? vec4(found.raw) : vec4(found.color, found.mask);
-	shapes = vec4(found.height, ${cloudy ? "uUnrolled ? 0.0 : weather(p)" : "0.0"}, 0.0, 1.0);
+	float cloud = ${cloudy ? "weather(p)" : "0.0"};
+	ground = uvec4(packUnorm2x16(found.color.rg), packUnorm2x16(vec2(found.color.b, found.mask)), floatBitsToUint(uUnrolled ? found.raw : found.height), floatBitsToUint(cloud));
 }
 `
 

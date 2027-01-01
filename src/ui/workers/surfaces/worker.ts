@@ -8,6 +8,7 @@ import type { GlobeParams, SurfaceParams, Vector } from "@/ui/workers/surfaces/t
 const { reach, star: starLight } = TOKENS.system.surface
 const SAMPLES = { width: 128, height: 64 }
 const SHORE_PASSES = 2
+const HEIGHT_CHANNEL = 2
 const TEXELS_PER_WAVE = 4
 const programs = new Map<string, Promise<Program>>()
 let gpu: Gpu | null = null
@@ -68,7 +69,7 @@ async function _shore(program: Program, uniforms: Record<string, Uniform>): Prom
 			height,
 			uniforms: { ...uniforms, uShore: shore, uUnrolled: true, uSize: Float32Array.of(width, height), uFinest: width / TEXELS_PER_WAVE },
 		})
-		const heights = (await gpu!.read(target)).filter((_, index) => index % 4 === 0).sort()
+		const heights = (await gpu!.read(target)).filter((_, index) => index % 4 === HEIGHT_CHANNEL).sort()
 		shore = heights[Math.min(heights.length - 1, Math.floor((uniforms.uSea as number) * heights.length))]!
 	}
 	gpu!.release(target)
@@ -106,8 +107,7 @@ async function _draw({ pixels, kind, seed, dials, colors, relief, air, light, ..
 		width: pixels,
 		height: pixels,
 		uniforms: {
-			uColors: 0,
-			uShapes: 1,
+			uGround: 0,
 			uPixels: pixels,
 			uReach: reach,
 			uRelief: relief,

@@ -1,4 +1,6 @@
 import { expect, test } from "vitest"
+import { ORBIT } from "@/model/orbit"
+import { PLANET } from "@/model/planet"
 import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
 import { SYSTEM_STATS } from "@/model/system/stats"
@@ -47,4 +49,20 @@ test("every body has its own name and readable stats", () => {
 		}
 	}
 	expect(broken).toBe(0)
+})
+
+test("arid, oceanic and tectonic worlds freeze only in the outer zone", () => {
+	let frozen = 0
+	let wrong = 0
+	for (const system of systems) {
+		for (let entity = system.stars.count; entity < ENTITIES.count(system); entity++) {
+			const ref = { system, entity }
+			const world = ENTITIES.worldOf(ref)
+			const expected = ["arid", "oceanic", "tectonic"].includes(PLANET.TYPES[world.type]!) && world.kelvin <= ORBIT.OUTER_KELVIN
+			if (world.frozen !== expected || SYSTEM_STATS.kind(ref).startsWith("Frozen ") !== expected) wrong++
+			if (world.frozen) frozen++
+		}
+	}
+	expect(wrong).toBe(0)
+	expect(frozen).toBeGreaterThan(0)
 })

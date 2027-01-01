@@ -25,3 +25,5 @@ export type CameraHandle = {
 }
 
 export type InspectorTab = "details" | "bodies"
+
+export type SurfacesParams = Pick<SceneProps, "system" | "layout" | "selected">

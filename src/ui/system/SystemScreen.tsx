@@ -26,7 +26,7 @@ export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index,
 	const [selected, setSelected] = useState(0)
 	const [tab, setTab] = useState<InspectorTab>("details")
 	const view = useCamera(layout)
-	const surfaces = useSurfaces({ system, layout })
+	const surfaces = useSurfaces({ system, layout, selected })
 	const owner = snapshot?.owner[index] ?? CLAIM.NONE
 	const scene = { system, seed: `${seed}:${index}`, surfaces, selected, names }
 	const pick = (entity: number) => {

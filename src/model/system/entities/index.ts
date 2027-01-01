@@ -1,6 +1,7 @@
+import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { STAR } from "@/model/star"
-import type { EntityRef, World } from "@/model/system/entities/types"
+import type { EntityRef, Sun, World } from "@/model/system/entities/types"
 import { REGIONS } from "@/model/system/regions"
 import type { System } from "@/model/system/types"
 import { TEXT } from "@/shared/text"
@@ -68,11 +69,28 @@ function trojansOf({ system, entity }: EntityRef): number[] {
 	return Array.from({ length: count(system) }, (_, other) => other).filter((other) => trojanHost({ system, entity: other }) === entity)
 }
 
+function sunOf(ref: EntityRef): Sun {
+	const { stars, bodies, moons } = ref.system
+	const body = isMoon(ref) ? moons.body[moonOf(ref)]! : bodyOf(ref)
+	const regions = REGIONS.of(stars)
+	const region = regions.center.indexOf(bodies.center[body]!)
+	return { mass: regions.mass[region]!, luminosity: regions.luminosity[region]!, axis: bodies.axis[body]! }
+}
+
 function worldOf(ref: EntityRef): World {
 	const { moons, bodies } = ref.system
 	const source = isMoon(ref) ? moons : bodies
 	const index = isMoon(ref) ? moonOf(ref) : bodyOf(ref)
-	return { type: source.type[index]!, kind: source.kind[index]!, diameter: source.diameter[index]!, mass: source.mass[index]! }
+	const type = source.type[index]!
+	const sun = sunOf(ref)
+	return {
+		type,
+		kind: source.kind[index]!,
+		diameter: source.diameter[index]!,
+		mass: source.mass[index]!,
+		kelvin: ORBIT.kelvin(sun),
+		frozen: PLANET.freezes(type) && ORBIT.zone(sun) === ORBIT.OUTER,
+	}
 }
 
 function listed({ system, entity }: EntityRef): number[] {
@@ -128,6 +146,7 @@ export const ENTITIES = {
 	isBelt,
 	bodyOf,
 	moonOf,
+	sunOf,
 	worldOf,
 	beltOf,
 	trojanHost,

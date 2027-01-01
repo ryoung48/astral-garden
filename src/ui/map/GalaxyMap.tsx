@@ -36,8 +36,8 @@ export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) 
 	}, [galaxy, params.seed])
 
 	useEffect(() => {
-		if (snapshot) sceneRef.current?.update(snapshot)
-	}, [snapshot])
+		if (snapshot && system === null) sceneRef.current?.update(snapshot)
+	}, [snapshot, system])
 
 	useEffect(() => {
 		const press = (event: KeyboardEvent) => {

@@ -27,6 +27,7 @@ const JOVIAN = 4
 const type = (id: PlanetType) => CATALOG.TYPES.indexOf(id)
 const ANY_TYPE = -1
 const MELTBALL = type("meltball")
+const FREEZING = Uint8Array.of(type("arid"), type("oceanic"), type("tectonic"))
 const CHTHONIAN = type("chthonian")
 
 const mix = (...rows: [PlanetType, number][]): Mix => ({
@@ -105,6 +106,10 @@ function rollSize({ rng, kind }: SizeParams): number {
 	return kind === JOVIAN ? SMALL_JOVIAN + rng.weighted(JOVIAN_ODDS) : rng.randint({ min: SMALLEST[kind]!, max: LARGEST[kind]! })
 }
 
+function freezes(id: number): boolean {
+	return FREEZING.includes(id)
+}
+
 function pick({ rng, mix: { types, weights } }: PickParams): number {
 	return types[rng.weighted(weights)]!
 }
@@ -181,6 +186,7 @@ export const PLANET = {
 	EARTH_KM,
 	type,
 	mix,
+	freezes,
 	pick,
 	kindOf,
 	sizeWithin,

@@ -1,9 +1,10 @@
+import type { Naming } from "@/model/naming/types"
 import type { System, SystemRef } from "@/model/system/types"
 import type { Snapshot } from "@/model/world/types"
 import type { Surfaces } from "@/ui/art/surfaces/types"
 import type { Layout } from "@/ui/system/layout/types"
 
-export type SystemScreenProps = SystemRef & { snapshot: Snapshot | null; transport: React.ReactNode; onBack: () => void }
+export type SystemScreenProps = SystemRef & { naming: Naming; snapshot: Snapshot | null; transport: React.ReactNode; onBack: () => void }
 
 export type SceneProps = { system: System; layout: Layout; seed: string; surfaces: Surfaces; selected: number; onSelect: (entity: number) => void }
 
@@ -25,3 +26,5 @@ export type CameraHandle = {
 }
 
 export type InspectorTab = "details" | "bodies"
+
+export type SurfacesParams = Pick<SceneProps, "system" | "layout" | "selected">

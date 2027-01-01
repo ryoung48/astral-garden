@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react"
 import { STAR } from "@/model/star"
 import { ENTITIES } from "@/model/system/entities"
 import { SYSTEM_STATS } from "@/model/system/stats"
+import type { Stat } from "@/shared/stat/types"
 import { TEXT } from "@/shared/text"
 import { StatReadout } from "@/ui/components/composites/StatReadout"
 import { Tabs } from "@/ui/components/composites/Tabs"
@@ -40,9 +41,15 @@ const Bodies: React.FC<BodiesProps> = ({ system, selected, onSelect, names }) =>
 	)
 }
 
-type SystemInspectorProps = Omit<SceneProps, "layout"> & { names: string[]; tab: InspectorTab; onTab: (tab: InspectorTab) => void }
+type SystemInspectorProps = Omit<SceneProps, "layout"> & {
+	names: string[]
+	title: string
+	catalog: Stat
+	tab: InspectorTab
+	onTab: (tab: InspectorTab) => void
+}
 
-export const SystemInspector: React.FC<SystemInspectorProps> = ({ system, seed, surfaces, selected, onSelect, names, tab, onTab }) => {
+export const SystemInspector: React.FC<SystemInspectorProps> = ({ system, seed, surfaces, selected, onSelect, names, title, catalog, tab, onTab }) => {
 	const portrait = useRef<HTMLCanvasElement>(null)
 	useLayoutEffect(() => SYSTEM_PAINT.portrait({ canvas: portrait.current!, system, entity: selected, seed, surfaces }), [system, selected, seed, surfaces])
 
@@ -60,13 +67,13 @@ export const SystemInspector: React.FC<SystemInspectorProps> = ({ system, seed, 
 			<div className="system-identity">
 				<canvas ref={portrait} width={PORTRAIT_PIXELS} height={PORTRAIT_PIXELS} />
 				<div>
-					<h2>{names[selected]}</h2>
+					<h2>{title}</h2>
 					<small>{SYSTEM_STATS.kind({ system, entity: selected })}</small>
 				</div>
 			</div>
 			{tab === "details" ? (
 				<div className="system-stats">
-					{SYSTEM_STATS.entity({ system, entity: selected }).map((stat) => (
+					{[catalog, ...SYSTEM_STATS.entity({ system, entity: selected })].map((stat) => (
 						<StatReadout key={stat.label} stat={stat} side="beside" />
 					))}
 				</div>

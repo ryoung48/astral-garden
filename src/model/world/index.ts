@@ -8,7 +8,7 @@ const DUE_SLOTS = CLAIM.totalDays(CLAIM.MAX_BODIES) + 1
 function _gain({ world, nation, system }: GainParams): void {
 	world.owner[system] = nation
 	world.reserved[system] = 0
-	world.held[nation]!++
+	world.order[system] = world.held[nation]!++
 	world.log[world.logged++] = system
 	world.borderNext[system] = world.borderHead[nation]!
 	world.borderHead[nation] = system
@@ -39,6 +39,7 @@ function create({ galaxy, seed }: CreateParams): World {
 		log: new Int32Array(galaxy.systemCount),
 		logged: 0,
 		held: new Uint32Array(nationCount),
+		order: new Uint32Array(galaxy.systemCount),
 		target: new Int32Array(nationCount),
 		source: new Int32Array(nationCount),
 		began: new Int32Array(nationCount),

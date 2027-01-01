@@ -1,5 +1,6 @@
 import { CALENDAR } from "@/model/calendar"
 import { CLAIM } from "@/model/claim"
+import { NAMING } from "@/model/naming"
 import { NATION } from "@/model/nation"
 import type { NationStatParams } from "@/model/world/stats/types"
 import type { Snapshot } from "@/model/world/types"
@@ -35,7 +36,7 @@ function claimed({ owner, held, target }: Snapshot): Stat {
 	}
 }
 
-function nation({ snapshot, nation: index }: NationStatParams): Stat {
+function nation({ naming, snapshot, nation: index }: NationStatParams): Stat {
 	const held = snapshot.held[index]!
 	const target = snapshot.target[index]!
 	const inputs = [
@@ -56,7 +57,7 @@ function nation({ snapshot, nation: index }: NationStatParams): Stat {
 			{ label: "Elapsed", value: `${elapsed} / ${CLAIM.totalDays(bodies)}` },
 		)
 	}
-	return { label: NATION.name(index), value: TEXT.figure(NATION.power(held)), inputs }
+	return { label: NAMING.nation({ naming, nation: index }), value: TEXT.figure(NATION.power(held)), inputs }
 }
 
 export const WORLD_STATS = { date, claimed, nation }

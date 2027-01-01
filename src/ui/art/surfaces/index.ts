@@ -1,42 +1,68 @@
 import { PLANET } from "@/model/planet"
 import type { World } from "@/model/system/entities/types"
 import { RANDOM } from "@/shared/random"
-import type { DrawParams, PlanetLook, RequestParams, Style } from "@/ui/art/surfaces/types"
+import type { Climate, DrawParams, PlanetLook, RequestParams, Style } from "@/ui/art/surfaces/types"
+import { PLANET_TOKENS } from "@/ui/components/planet-tokens"
 import { TOKENS } from "@/ui/components/tokens"
-import type { SurfaceParams } from "@/ui/workers/surfaces/types"
+import type { Colors, SurfaceParams } from "@/ui/workers/surfaces/types"
 
-const { planets, giants, surface: STYLE, planetShadow } = TOKENS.system
-const STYLES = planets satisfies Record<PlanetLook, object> as Record<PlanetLook, Style>
-const CLOUD_MAPS = 2
+const { surface: STYLE, planetShadow } = TOKENS.system
+const STYLES = PLANET_TOKENS satisfies Record<PlanetLook, object> as Record<PlanetLook, object> as Record<PlanetLook, Style>
 const TAU = 2 * Math.PI
+const ARID = PLANET.type("arid")
+const SEEDS = 2 ** 31
 
-function _variant(world: World): number {
-	return Math.floor(world.diameter) % STYLES[PLANET.TYPES[world.type]!].maps
+const _share = (from: number, to: number, value: number) => Math.max(0, Math.min(1, (value - from) / (to - from)))
+
+function _seed(world: World): number {
+	return Math.floor(world.diameter * 97 + world.mass * 1e6) % SEEDS
+}
+
+function _look(world: World): Style["looks"][number] {
+	const { looks } = STYLES[PLANET.TYPES[world.type]!]
+	return looks[Math.floor(world.diameter) % looks.length]!
 }
 
 function colorOf(world: World): string {
-	const look = PLANET.TYPES[world.type]!
-	return look === "jovian" ? giants[_variant(world)]! : STYLES[look].color
+	const { frozen } = STYLES[PLANET.TYPES[world.type]!]
+	return world.frozen ? frozen!.color : _look(world).color
+}
+
+function _climate({ type, kelvin }: World): Climate {
+	const { polar, arid, cold, breath } = STYLE.climate
+	const caps = type === ARID ? arid : polar
+	return {
+		frost: caps.edge.min + (caps.edge.max - caps.edge.min) * ((kelvin - caps.kelvin.min) / (caps.kelvin.max - caps.kelvin.min)),
+		cold: _share(cold.from, cold.to, kelvin),
+		breath: breath.least + (1 - breath.least) * _share(breath.from, breath.to, kelvin),
+	}
 }
 
 function request({ world, light, radius }: RequestParams): SurfaceParams {
-	const look = PLANET.TYPES[world.type]!
-	const { maps, finish, relief, clouds, air, depth, locked } = STYLES[look]
-	const rng = RANDOM.create(Math.floor(world.diameter * 97 + world.mass * 1e6))
-	const vary = () => 1 + (rng.random() - 0.5) * STYLE.variety
+	const { kind, relief, clouds, air, locked, dials, colors, frozen } = STYLES[PLANET.TYPES[world.type]!]
+	const { color: _, ...look } = _look(world)
+	const seed = _seed(world)
+	const rng = RANDOM.create(seed)
+	const rolled = Object.fromEntries(Object.entries(dials).map(([name, [min, max]]) => [name, rng.uniform({ min: min!, max: max! })]))
+	const climate = frozen ? _climate(world) : null
+	if (climate) {
+		rolled.frost = Math.max(STYLE.climate.least, climate.frost)
+		rolled.cold = climate.cold
+		rolled.cover! *= climate.breath
+	}
 	return {
 		pixels: STYLE.pixels.find(({ upTo }) => radius <= upTo)!.size,
-		map: maps > 1 ? `${look}-${_variant(world)}` : look,
-		finish,
+		kind,
+		seed,
+		dials: { ...rolled, thick: clouds, iced: Number(world.frozen) },
+		colors: { ...colors, ...look } as Colors,
 		relief,
-		clouds: clouds > 0 ? { map: `clouds-${rng.randint({ min: 0, max: CLOUD_MAPS - 1 })}`, cover: clouds, spin: rng.random() * TAU } : null,
-		air: air ? { color: air, depth } : null,
+		air: air && { color: air.color, depth: air.depth * (climate?.breath ?? 1) },
 		locked,
 		light,
 		spin: rng.random() * TAU,
 		lean: (rng.random() - 0.5) * STYLE.lean,
 		nod: (rng.random() - 0.5) * STYLE.nod,
-		tint: [vary(), vary(), vary()],
 	}
 }
 

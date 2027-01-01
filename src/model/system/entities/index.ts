@@ -1,13 +1,14 @@
+import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { STAR } from "@/model/star"
-import type { EntityRef, World } from "@/model/system/entities/types"
+import type { DesignationParams, EntityRef, Sun, World } from "@/model/system/entities/types"
 import { REGIONS } from "@/model/system/regions"
 import type { System } from "@/model/system/types"
 import { TEXT } from "@/shared/text"
 
 const NONE = -1
 const FIRST_LETTER = 65
-const FIRST_MOON_LETTER = 97
+const FIRST_PLANET_LETTER = 98
 
 function count({ stars, bodies, moons }: System): number {
 	return stars.count + bodies.count + moons.count
@@ -68,11 +69,28 @@ function trojansOf({ system, entity }: EntityRef): number[] {
 	return Array.from({ length: count(system) }, (_, other) => other).filter((other) => trojanHost({ system, entity: other }) === entity)
 }
 
+function sunOf(ref: EntityRef): Sun {
+	const { stars, bodies, moons } = ref.system
+	const body = isMoon(ref) ? moons.body[moonOf(ref)]! : bodyOf(ref)
+	const regions = REGIONS.of(stars)
+	const region = regions.center.indexOf(bodies.center[body]!)
+	return { mass: regions.mass[region]!, luminosity: regions.luminosity[region]!, axis: bodies.axis[body]! }
+}
+
 function worldOf(ref: EntityRef): World {
 	const { moons, bodies } = ref.system
 	const source = isMoon(ref) ? moons : bodies
 	const index = isMoon(ref) ? moonOf(ref) : bodyOf(ref)
-	return { type: source.type[index]!, kind: source.kind[index]!, diameter: source.diameter[index]!, mass: source.mass[index]! }
+	const type = source.type[index]!
+	const sun = sunOf(ref)
+	return {
+		type,
+		kind: source.kind[index]!,
+		diameter: source.diameter[index]!,
+		mass: source.mass[index]!,
+		kelvin: ORBIT.kelvin(sun),
+		frozen: PLANET.freezes(type) && ORBIT.zone(sun) === ORBIT.OUTER,
+	}
 }
 
 function listed({ system, entity }: EntityRef): number[] {
@@ -90,17 +108,27 @@ function _letter(star: number): string {
 	return String.fromCharCode(FIRST_LETTER + star)
 }
 
+function _starName({ system, entity }: EntityRef): string {
+	return system.stars.count === 1 ? "Star" : `Star ${_letter(entity)}`
+}
+
 function centerName(ref: EntityRef): string {
+	const center = ref.system.bodies.center[bodyOf(ref)]!
+	return center === REGIONS.BARYCENTER ? `Stars ${_letter(0)} and ${_letter(1)}` : _starName({ system: ref.system, entity: center })
+}
+
+function _centerPrefix(ref: EntityRef): string {
+	if (ref.system.stars.count === 1) return ""
 	const center = ref.system.bodies.center[bodyOf(ref)]!
 	return center === REGIONS.BARYCENTER ? `${_letter(0)}${_letter(1)}` : _letter(center)
 }
 
 function name(ref: EntityRef): string {
 	const { system, entity } = ref
-	if (isStar(ref)) return `Star ${_letter(entity)}`
+	if (isStar(ref)) return _starName(ref)
 	if (isMoon(ref)) {
 		const planet = hostOf(ref)
-		return `${name({ system, entity: planet })} ${String.fromCharCode(FIRST_MOON_LETTER + childrenOf({ system, entity: planet }).indexOf(entity))}`
+		return `${name({ system, entity: planet })} ${TEXT.roman(childrenOf({ system, entity: planet }).indexOf(entity) + 1)}`
 	}
 	const host = trojanHost(ref)
 	if (host !== NONE) {
@@ -112,12 +140,18 @@ function name(ref: EntityRef): string {
 	const belt = isBelt(ref)
 	const { center } = system.bodies
 	const body = bodyOf(ref)
-	let place = 1
+	let place = 0
 	for (let other = system.stars.count; other < entity; other++) {
 		const before = { system, entity: other }
 		if (center[bodyOf(before)] === center[body] && isBelt(before) === belt && trojanHost(before) === NONE) place++
 	}
-	return belt ? `${centerName(ref)} belt ${place}` : `${centerName(ref)} ${TEXT.roman(place)}`
+	const prefix = _centerPrefix(ref)
+	return belt ? `${prefix} Belt ${place + 1}`.trim() : `${prefix}${String.fromCharCode(FIRST_PLANET_LETTER + place)}`
+}
+
+function designation({ within, ...ref }: DesignationParams): string {
+	if (!isStar(ref)) return `${within} ${name(ref)}`
+	return ref.system.stars.count === 1 ? within : `${within} ${_letter(ref.entity)}`
 }
 
 export const ENTITIES = {
@@ -128,6 +162,7 @@ export const ENTITIES = {
 	isBelt,
 	bodyOf,
 	moonOf,
+	sunOf,
 	worldOf,
 	beltOf,
 	trojanHost,
@@ -138,4 +173,5 @@ export const ENTITIES = {
 	depth,
 	centerName,
 	name,
+	designation,
 }

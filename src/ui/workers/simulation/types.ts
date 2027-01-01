@@ -6,6 +6,7 @@ export type SimulationMessage = Pick<Snapshot, "day" | "held" | "target" | "sour
 	bodies: Uint8Array | null
 	gained: Int32Array
 	gainedBy: Int16Array
+	gainedOrder: Uint32Array
 }
 
 export type SimulationHandle = { pace: (daysPerSecond: number) => void; stop: () => void }

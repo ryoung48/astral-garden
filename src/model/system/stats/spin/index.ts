@@ -1,8 +1,9 @@
 import { ENTITIES } from "@/model/system/entities"
-import type { EntityRef } from "@/model/system/entities/types"
+import type { DesignationParams } from "@/model/system/entities/types"
 import type { DayParams } from "@/model/system/stats/spin/types"
+import { SURVEY } from "@/model/system/survey"
 import { TIDES } from "@/model/tides"
-import type { Stat } from "@/shared/stat/types"
+import type { Stat, Tint } from "@/shared/stat/types"
 import { TEXT } from "@/shared/text"
 import { UNITS } from "@/shared/units"
 
@@ -14,42 +15,18 @@ function _sunrise({ day, tilt, year }: DayParams): number {
 	return turns < ENDLESS ? Number.POSITIVE_INFINITY : 1 / turns
 }
 
-function _lock(ref: EntityRef): Stat {
+function _lock(ref: DesignationParams): string {
 	const { worlds, row } = ENTITIES.rowOf(ref)
-	const { moons } = ref.system
-	const { age, axis, mass } = ENTITIES.sunOf(ref)
 	const lock = worlds.lock[row]!
-	const pull = worlds.pull[row]!
-	const planet = ENTITIES.worldOf({ system: ref.system, entity: ENTITIES.hostOf(ref) })
-	const around = ENTITIES.isMoon(ref)
-		? [
-				{ label: "Planet's mass", value: UNITS.earths(planet.mass) },
-				{ label: "Distance from planet", value: UNITS.km(moons.distance[row]!) },
-			]
-		: [
-				{ label: "Star's mass", value: UNITS.suns(mass) },
-				{ label: "Distance from star", value: UNITS.au(axis) },
-				{ label: "Moons", value: String(moons.body.subarray(0, moons.count).filter((body) => body === row).length) },
-			]
-	return {
-		label: "Tidal lock",
-		value: lock === TIDES.FREE ? "None" : lock === TIDES.RESONANT ? "3:2" : `To ${TIDES.LOCKS[lock]}`,
-		note: `${TIDES.NOTES[lock]} Gravity slows a world's spin, most of all close to something heavy.`,
-		inputs: [
-			{ label: "Pull toward locking", value: TEXT.signed(pull) },
-			{ label: "Chance of locking", value: TEXT.percent(TIDES.chance(pull)) },
-			{ label: "One full turn", value: UNITS.hours(worlds.day[row]!) },
-			...around,
-			{ label: "Diameter", value: UNITS.km(worlds.diameter[row]!) },
-			{ label: "Eccentricity", value: TEXT.figure(worlds.eccentricity[row]!) },
-			{ label: "Axial tilt", value: UNITS.degrees(worlds.tilt[row]!) },
-			{ label: "Air pressure", value: UNITS.bar(worlds.pressure[row]!) },
-			{ label: "System age", value: UNITS.billionYears(age) },
-		],
-	}
+	if (lock === TIDES.FREE) return "None"
+	const star = ENTITIES.centerLabel(ENTITIES.isMoon(ref) ? { ...ref, entity: ENTITIES.hostOf(ref) } : ref)
+	if (lock === TIDES.STAR) return star
+	if (lock === TIDES.PLANET) return ENTITIES.label({ ...ref, entity: ENTITIES.hostOf(ref) })
+	if (lock === TIDES.MOON) return ENTITIES.label({ ...ref, entity: SURVEY.faced(ref) })
+	return "3:2 resonance"
 }
 
-function of(ref: EntityRef): Stat[] {
+function of(ref: DesignationParams): Stat {
 	const { worlds, row } = ENTITIES.rowOf(ref)
 	const { bodies, moons } = ref.system
 	const years = bodies.years[ENTITIES.isMoon(ref) ? moons.body[row]! : row]!
@@ -57,20 +34,22 @@ function of(ref: EntityRef): Stat[] {
 	const day = worlds.day[row]!
 	const year = years * UNITS.DAYS_PER_YEAR * UNITS.HOURS_PER_DAY
 	const sunrise = worlds.lock[row] === TIDES.STAR ? Number.POSITIVE_INFINITY : _sunrise({ day, tilt, year })
-	const direction = { label: "Direction", value: tilt > RETROGRADE_DEGREES ? "Retrograde" : "Prograde" }
-	return [
-		{
-			label: "Day",
-			value: sunrise === Number.POSITIVE_INFINITY ? "Never ends" : UNITS.hours(sunrise),
-			inputs: [{ label: "One full turn", value: UNITS.hours(day) }, { label: "Year", value: UNITS.years(years) }, direction],
-		},
-		_lock(ref),
-		{
-			label: "Axial tilt",
-			value: UNITS.degrees(tilt),
-			inputs: [direction, { label: "Earth", value: UNITS.degrees(23.4) }],
-		},
-	]
+	const direction = tilt > RETROGRADE_DEGREES ? "retrograde" : "prograde"
+	const locked = worlds.lock[row] !== TIDES.FREE
+	const lock: Tint = { scale: "lock", at: worlds.lock[row]! }
+	const turn: Tint = { scale: "rotation", at: day }
+	return {
+		label: "Day",
+		value: sunrise === Number.POSITIVE_INFINITY ? "Never ends" : UNITS.hours(sunrise),
+		tint: locked ? lock : turn,
+		inputs: [
+			{ label: "One full turn", value: UNITS.hours(day), tint: turn },
+			{ label: ENTITIES.isMoon(ref) ? "Planet's year" : "Year", value: UNITS.years(years), tint: { scale: "period", at: years * UNITS.DAYS_PER_YEAR } },
+			{ label: "Axial tilt", value: `${UNITS.degrees(tilt)}, ${direction}`, tint: { scale: "tilt", at: tilt } },
+			{ label: "Tidal lock", value: _lock(ref), ...(locked ? { tint: lock } : {}) },
+			{ label: "Chance of locking", value: TEXT.percent(TIDES.chance(worlds.pull[row]!)) },
+		],
+	}
 }
 
 export const SPIN_STATS = { of }

@@ -25,7 +25,7 @@ test("rings follow the odds for each kind of planet", () => {
 	expect(share({ kind: PLANET.DWARF, protostar: false })).toBe(0)
 })
 
-test("only ringed planets get a rings line, and rings never change", () => {
+test("only ringed planets list rings under their orbit, and rings never change", () => {
 	let ringed = 0
 	for (let index = 0; index < 60; index++) {
 		const system = SYSTEM.generate({ seed: "rings", system: index })
@@ -33,7 +33,7 @@ test("only ringed planets get a rings line, and rings never change", () => {
 			const ref = { system, entity }
 			const rings = ENTITIES.ringsOf(ref)
 			expect(ENTITIES.ringsOf(ref)).toEqual(rings)
-			expect(SYSTEM_STATS.entity(ref).some(({ label }) => label === "Rings")).toBe(rings !== null)
+			expect(SYSTEM_STATS.entity({ ...ref, within: "Test" }).some(({ inputs }) => inputs.some(({ label }) => label === "Rings"))).toBe(rings !== null)
 			if (!rings) continue
 			ringed++
 			expect(ENTITIES.isStar(ref) || ENTITIES.isMoon(ref) || ENTITIES.isBelt(ref)).toBe(false)

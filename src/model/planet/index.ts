@@ -98,18 +98,10 @@ const SMALL_JOVIAN = 16
 const SMALL_JOVIAN_SKEW = 2.4
 
 const MATERIALS = ["exotic ice", "mostly ice", "mostly rock", "rock and metal", "mostly metal", "compressed metal", "hydrogen and helium", "carbon"] as const
-const MATERIAL_NOTES = [
-	"Light ices such as water, ammonia and methane, with hardly any rock.",
-	"Mostly ice around a small heart of rock.",
-	"Rock through and through, with little metal at its core.",
-	"Rock around a metal core, like Earth.",
-	"A large metal core under a thin shell of rock, like Mercury.",
-	"Almost all metal, squeezed tight by its own weight.",
-	"Deep layers of light gas with no solid surface.",
-	"Rich in carbon instead of ordinary rock: graphite, carbide and tar. Oxygen is locked away, so its air is never breathable.",
-] as const
+const MOSTLY_ICE = 1
 const MOSTLY_ROCK = 2
 const ROCK_AND_METAL = 3
+const MOSTLY_METAL = 4
 const ENVELOPE = 6
 const CARBON = 7
 const CARBON_CHANCE = 0.03
@@ -220,7 +212,9 @@ export const PLANET = {
 	MELTBALL,
 	EARTH_KM,
 	MATERIALS,
-	MATERIAL_NOTES,
+	ICE: MOSTLY_ICE,
+	ROCK: MOSTLY_ROCK,
+	METAL: MOSTLY_METAL,
 	CARBON,
 	type,
 	mix,

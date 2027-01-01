@@ -38,7 +38,7 @@ function _lanes({ positions, lanes, laneCount }: Galaxy) {
 	return new LineSegments2(geometry, material)
 }
 
-function create({ canvas, frame: frameElement, galaxy, seed, onPick, onHover }: SceneParams): SceneHandle {
+function create({ canvas, frame: frameElement, galaxy, seed, onPick, onHover, onReady }: SceneParams): SceneHandle {
 	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
 	renderer.setPixelRatio(window.devicePixelRatio)
 	const scene = new THREE.Scene()
@@ -54,6 +54,8 @@ function create({ canvas, frame: frameElement, galaxy, seed, onPick, onHover }: 
 	let zoom = farthest
 	const center = new THREE.Vector2()
 	let frame = 0
+	let ready = false
+	const compiling: Promise<unknown>[] = []
 	let disposed = false
 	let dragged = 0
 	let hovered = NO_SYSTEM
@@ -99,7 +101,7 @@ function create({ canvas, frame: frameElement, galaxy, seed, onPick, onHover }: 
 	}
 
 	function requestDraw(): void {
-		if (frame === 0) frame = requestAnimationFrame(draw)
+		if (ready && frame === 0) frame = requestAnimationFrame(draw)
 	}
 
 	function resize(): void {
@@ -173,6 +175,10 @@ function create({ canvas, frame: frameElement, galaxy, seed, onPick, onHover }: 
 		canvas.setPointerCapture(event.pointerId)
 	}
 
+	function compile(layers: THREE.Object3D[]): void {
+		compiling.push(...layers.map((layer) => renderer.compileAsync(layer, camera, scene)))
+	}
+
 	async function addDust(): Promise<void> {
 		const span = galaxy.radius * DUST_SPAN
 		const bitmap = await DUST_WORKER.draw({ positions: galaxy.positions, span, fit })
@@ -183,17 +189,41 @@ function create({ canvas, frame: frameElement, galaxy, seed, onPick, onHover }: 
 		dust = new THREE.Mesh(new THREE.PlaneGeometry(span, span), material)
 		dust.position.z = -20
 		dust.renderOrder = -2
+		compile([dust])
 		scene.add(dust)
-		requestDraw()
 	}
 
 	async function addScenery(): Promise<void> {
-		const built = await SCENERY_WORKER.build({ seed, positions: galaxy.positions })
+		const built = await SCENERY_WORKER.build({ seed, positions: galaxy.positions, homes: galaxy.homes })
 		if (disposed) return
 		stars = STARS.create(built)
 		nebulae = NEBULAE.create({ centers: built.nebulae })
-		scene.add(nebulae.mesh, ...stars.meshes)
+		const layers = [nebulae.mesh, ...stars.meshes]
+		compile(layers)
+		scene.add(...layers)
+	}
+
+	async function reveal(): Promise<void> {
+		compile([scene])
+		compiling.push(overlay.compile({ renderer, camera }))
+		await Promise.all([addDust(), addScenery()])
+		await Promise.all(compiling)
+		if (disposed) return
+		ready = true
 		requestDraw()
+		onReady()
+	}
+
+	function release(): void {
+		overlay.dispose()
+		lanes.geometry.dispose()
+		lanes.material.dispose()
+		stars?.dispose()
+		nebulae?.dispose()
+		dust?.geometry.dispose()
+		dust?.material.map?.dispose()
+		dust?.material.dispose()
+		renderer.dispose()
 	}
 
 	const observer = new ResizeObserver(resize)
@@ -205,8 +235,7 @@ function create({ canvas, frame: frameElement, galaxy, seed, onPick, onHover }: 
 	canvas.addEventListener("click", open)
 	canvas.addEventListener("wheel", zoomAt, { passive: false })
 	resize()
-	void addDust()
-	void addScenery()
+	void reveal()
 
 	return {
 		update: overlay.update,
@@ -226,7 +255,6 @@ function create({ canvas, frame: frameElement, galaxy, seed, onPick, onHover }: 
 		},
 		dispose() {
 			disposed = true
-			overlay.dispose()
 			cancelAnimationFrame(frame)
 			observer.disconnect()
 			canvas.removeEventListener("pointerdown", grab)
@@ -234,14 +262,7 @@ function create({ canvas, frame: frameElement, galaxy, seed, onPick, onHover }: 
 			canvas.removeEventListener("pointerleave", leave)
 			canvas.removeEventListener("click", open)
 			canvas.removeEventListener("wheel", zoomAt)
-			lanes.geometry.dispose()
-			lanes.material.dispose()
-			stars?.dispose()
-			nebulae?.dispose()
-			dust?.geometry.dispose()
-			dust?.material.map?.dispose()
-			dust?.material.dispose()
-			renderer.dispose()
+			void Promise.all(compiling).then(release)
 		},
 	}
 }

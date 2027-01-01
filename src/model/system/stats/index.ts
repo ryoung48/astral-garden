@@ -5,6 +5,7 @@ import { SPECTRUM } from "@/model/star/spectrum"
 import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
 import { HIERARCHY } from "@/model/system/hierarchy"
+import { CONDITION_STATS } from "@/model/system/stats/conditions"
 import type { PathParams } from "@/model/system/stats/types"
 import type { System } from "@/model/system/types"
 import type { Stat } from "@/shared/stat/types"
@@ -42,9 +43,9 @@ function _path({ around, axis, eccentricity, inclination, years, mass, length }:
 				{ label: "Around", value: around },
 				{ label: "Nearest", value: length(axis * (1 - eccentricity)) },
 				{ label: "Farthest", value: length(axis * (1 + eccentricity)) },
-				{ label: "Eccentricity", value: TEXT.figure(eccentricity) },
 			],
 		},
+		_eccentricity({ eccentricity, axis, length }),
 		{
 			label: "Year",
 			value: UNITS.years(years),
@@ -121,6 +122,18 @@ function _star(ref: EntityRef): Stat[] {
 	]
 }
 
+function _eccentricity({ eccentricity, axis, length }: Pick<PathParams, "eccentricity" | "axis" | "length">): Stat {
+	return {
+		label: "Eccentricity",
+		value: TEXT.figure(eccentricity),
+		inputs: [
+			{ label: "Circle", value: "0" },
+			{ label: "Average distance", value: length(axis) },
+			{ label: "Closer and farther by", value: length(axis * eccentricity) },
+		],
+	}
+}
+
 function _zone({ luminosity, axis }: { luminosity: number; axis: number }): Stat {
 	return {
 		label: "Zone",
@@ -193,7 +206,7 @@ function _world(ref: EntityRef): Stat[] {
 		},
 		{
 			label: "Gravity",
-			value: `${TEXT.figure(mass / size ** 2)} g`,
+			value: `${TEXT.figure(PLANET.gravity({ mass, diameter }))} g`,
 			inputs: [
 				{ label: "Mass", value: UNITS.earths(mass) },
 				{ label: "Diameter squared", value: `÷ ${TEXT.figure(size ** 2)}` },
@@ -208,7 +221,7 @@ function _body(ref: EntityRef): Stat[] {
 	const { mass, luminosity } = ENTITIES.sunOf(ref)
 	const axis = bodies.axis[body]!
 	return [
-		...(ENTITIES.isBelt(ref) ? _belt(ref) : _world(ref)),
+		...(ENTITIES.isBelt(ref) ? _belt(ref) : [..._world(ref), ...CONDITION_STATS.of(ref)]),
 		_zone({ luminosity, axis }),
 		..._path({
 			around: ENTITIES.centerName(ref),
@@ -228,6 +241,7 @@ function _moon(ref: EntityRef): Stat[] {
 	const planet = { system: ref.system, entity: ENTITIES.hostOf(ref) }
 	return [
 		..._world(ref),
+		...CONDITION_STATS.of(ref),
 		_zone(ENTITIES.sunOf(ref)),
 		..._path({
 			around: `Planet ${ENTITIES.name(planet)}`,

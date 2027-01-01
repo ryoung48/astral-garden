@@ -150,6 +150,10 @@ function densityOf({ mass, diameter }: PlanetBulk): number {
 	return mass / _volume(diameter)
 }
 
+function gravity({ mass, diameter }: PlanetBulk): number {
+	return mass / (diameter / EARTH_KM) ** 2
+}
+
 function _rockyDensity({ rng, size, axis, luminosity, age }: DensityParams): number {
 	const beyond = ORBIT.numberOf(axis) - ORBIT.numberOf(ORBIT.habitableAxis(luminosity))
 	let roll = DICE.two(rng) + (beyond <= 0 ? 1 : -1 - Math.floor(beyond))
@@ -197,5 +201,6 @@ export const PLANET = {
 	rollDensity,
 	massOf,
 	densityOf,
+	gravity,
 	roll,
 }

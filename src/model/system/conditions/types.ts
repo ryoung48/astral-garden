@@ -1,0 +1,46 @@
+import type { Climate, Sunlight } from "@/model/climate/types"
+import type { Stars } from "@/model/star/types"
+import type { Bodies } from "@/model/system/bodies/types"
+import type { Moons } from "@/model/system/moons/types"
+import type { RegionRef } from "@/model/system/regions/types"
+import type { Spin } from "@/model/tides/types"
+import type { Rng } from "@/shared/random/types"
+
+export type Conditions = {
+	tilt: Float32Array
+	day: Float32Array
+	lock: Uint8Array
+	air: Uint8Array
+	thickness: Uint8Array
+	oddity: Uint8Array
+	hazards: Uint8Array
+	pressure: Float32Array
+	chemistry: Uint8Array
+	liquid: Uint8Array
+	water: Float32Array
+	albedo: Float32Array
+	greenhouse: Float32Array
+	heat: Float32Array
+	kelvin: Float32Array
+	hottest: Float32Array
+	coldest: Float32Array
+	life: Uint8Array
+	ecology: Uint8Array
+}
+
+export type SunlightParams = RegionRef & { stars: Stars }
+
+export type WriteParams = { worlds: Conditions; row: number; climate: Climate; spin: Spin; heat: number }
+
+export type SettleParams = {
+	worlds: Conditions & { kind: Uint8Array }
+	row: number
+	sun: Sunlight
+	axis: number
+	eccentricity: number
+	years: number
+	rng: Rng
+	scorched: boolean
+}
+
+export type PlanetParams = { rng: Rng; sun: Sunlight; bodies: Bodies; moons: Moons; body: number; firstMoon: number; scorched: boolean }

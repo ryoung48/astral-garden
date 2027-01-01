@@ -142,8 +142,8 @@ export const TOKENS = {
 			],
 			climate: {
 				least: -0.4,
-				polar: { kelvin: { min: 232, max: 279 }, edge: { min: -0.1, max: 0.85 } },
-				arid: { kelvin: { min: 60, max: 279 }, edge: { min: 0, max: 0.9 } },
+				polar: { thaw: { min: -40, max: 15 }, edge: { min: -0.1, max: 0.85 } },
+				arid: { thaw: { min: -210, max: 15 }, edge: { min: 0, max: 0.9 } },
 				cold: { from: 170, to: 60 },
 				ember: { from: 800, to: 1800 },
 				breath: { from: 60, to: 230, least: 0.3 },

@@ -1,0 +1,171 @@
+import { BIOSPHERE } from "@/model/biosphere"
+import { CLIMATE } from "@/model/climate"
+import { MAKEUP } from "@/model/climate/makeup"
+import type { Sunlight } from "@/model/climate/types"
+import { GEOLOGY } from "@/model/geology"
+import { ORBIT } from "@/model/orbit"
+import { PLANET } from "@/model/planet"
+import { STAR } from "@/model/star"
+import { SPECTRUM } from "@/model/star/spectrum"
+import type { Conditions, PlanetParams, SettleParams, SunlightParams, WriteParams } from "@/model/system/conditions/types"
+import { TIDES } from "@/model/tides"
+import type { Spin } from "@/model/tides/types"
+import { UNITS } from "@/shared/units"
+
+const ACHERONIAN = PLANET.type("acheronian")
+const JANI_LITHIC = PLANET.type("jani-lithic")
+const VESPERIAN = PLANET.type("vesperian")
+const PROTO_TERRESTRIAL = PLANET.type("proto-terrestrial")
+const DAY_STEP = 4
+const JOVIAN_DAY_STEP = 2
+
+function create(capacity: number): Conditions {
+	return {
+		tilt: new Float32Array(capacity),
+		day: new Float32Array(capacity),
+		lock: new Uint8Array(capacity),
+		air: new Uint8Array(capacity),
+		thickness: new Uint8Array(capacity),
+		oddity: new Uint8Array(capacity),
+		hazards: new Uint8Array(capacity),
+		pressure: new Float32Array(capacity),
+		chemistry: new Uint8Array(capacity),
+		liquid: new Uint8Array(capacity),
+		water: new Float32Array(capacity),
+		albedo: new Float32Array(capacity),
+		greenhouse: new Float32Array(capacity),
+		heat: new Float32Array(capacity),
+		kelvin: new Float32Array(capacity),
+		hottest: new Float32Array(capacity),
+		coldest: new Float32Array(capacity),
+		life: new Uint8Array(capacity),
+		ecology: new Uint8Array(capacity),
+	}
+}
+
+function sunlight({ stars, regions, region }: SunlightParams): Sunlight {
+	const star = regions.host[region]!
+	const luminosityClass = stars.luminosityClass[star]!
+	return {
+		luminosity: regions.luminosity[region]!,
+		mass: regions.mass[region]!,
+		age: stars.age[star]!,
+		spectral: stars.spectral[star]!,
+		protostar: STAR.isProtostar({ stars, star }),
+		primordial: STAR.isPrimordial({ stars, star }),
+		irradiated: luminosityClass === SPECTRUM.PULSAR || luminosityClass === SPECTRUM.MAGNETAR,
+	}
+}
+
+function write({ worlds, row, climate, spin, heat }: WriteParams): void {
+	worlds.tilt[row] = spin.tilt
+	worlds.day[row] = spin.day
+	worlds.lock[row] = spin.lock
+	worlds.air[row] = climate.air
+	worlds.thickness[row] = climate.thickness
+	worlds.oddity[row] = climate.oddity
+	worlds.hazards[row] = climate.hazards
+	worlds.pressure[row] = climate.pressure
+	worlds.chemistry[row] = climate.chemistry
+	worlds.liquid[row] = climate.liquid
+	worlds.water[row] = climate.water
+	worlds.albedo[row] = climate.albedo
+	worlds.greenhouse[row] = climate.greenhouse
+	worlds.heat[row] = heat
+}
+
+function _settle({ worlds, row, sun, axis, eccentricity, years, rng, scorched }: SettleParams): void {
+	const place = {
+		luminosity: sun.luminosity,
+		axis,
+		eccentricity,
+		years,
+		tilt: worlds.tilt[row]!,
+		day: worlds.day[row]!,
+		facesStar: worlds.lock[row] === TIDES.STAR,
+		heat: worlds.heat[row]!,
+		albedo: worlds.albedo[row]!,
+		greenhouse: worlds.greenhouse[row]!,
+		liquid: worlds.liquid[row]!,
+		pressure: worlds.pressure[row]!,
+	}
+	let warmth = CLIMATE.warm({ ...place, molten: worlds.liquid[row] === MAKEUP.MOLTEN })
+	if (warmth.kelvin > CLIMATE.BOILING_AWAY && worlds.liquid[row] !== MAKEUP.MOLTEN && worlds.kind[row] !== PLANET.JOVIAN) {
+		warmth = CLIMATE.warm({ ...place, molten: true })
+		worlds.liquid[row] = MAKEUP.MOLTEN
+		worlds.water[row] = 0
+	}
+	worlds.kelvin[row] = warmth.kelvin
+	worlds.hottest[row] = warmth.hottest
+	worlds.coldest[row] = warmth.coldest
+	const biosphere = BIOSPHERE.roll({
+		...warmth,
+		rng,
+		scorched,
+		age: sun.age,
+		air: worlds.air[row]!,
+		thickness: worlds.thickness[row]!,
+		hazards: worlds.hazards[row]!,
+		liquid: worlds.liquid[row]!,
+	})
+	worlds.life[row] = biosphere.life
+	worlds.ecology[row] = biosphere.ecology
+	worlds.air[row] = biosphere.air
+}
+
+function _spin({ rng, sun, bodies, moons, body, firstMoon, pressure }: PlanetParams & { pressure: number }): Spin {
+	const size = bodies.size[body]!
+	const jovian = bodies.kind[body] === PLANET.JOVIAN
+	const day = TIDES.rollDay({ rng, step: jovian ? JOVIAN_DAY_STEP : DAY_STEP, extra: Math.floor(sun.age / 2) })
+	const tilt = ORBIT.tilt(rng)
+	const sizes = moons.size.subarray(firstMoon, moons.count)
+	let pull = TIDES.starPull({ axis: bodies.axis[body]!, hostMass: sun.mass, moonSizes: sizes.reduce((sum, moon) => sum + moon, 0) })
+	let period = bodies.years[body]! * UNITS.DAYS_PER_YEAR
+	let lock: number = TIDES.STAR
+	if (!jovian && size > 0) {
+		const facing = moons.lock.subarray(firstMoon, moons.count).reduce((sum, other) => sum + Number(other === TIDES.PLANET), 0)
+		for (let moon = firstMoon; moon < moons.count; moon++) {
+			if (moons.lock[moon] !== TIDES.PLANET) continue
+			const diameters = moons.distance[moon]! / bodies.diameter[body]!
+			const moonPull = TIDES.moonPull({ size: moons.size[moon]!, diameters, siblings: facing - 1 })
+			if (moonPull < pull) continue
+			pull = moonPull
+			period = moons.days[moon]!
+			lock = TIDES.MOON
+		}
+	}
+	const modifier = pull + TIDES.grip({ size, eccentricity: bodies.eccentricity[body]!, tilt, pressure, age: sun.age })
+	return TIDES.settle({ rng, modifier, period: period * UNITS.HOURS_PER_DAY, lock, day, tilt })
+}
+
+function _lockedType({ type, kind, sun, axis }: { type: number; kind: number; sun: Sunlight; axis: number }): number {
+	if (kind !== PLANET.TERRESTRIAL || type === ACHERONIAN || type === PROTO_TERRESTRIAL) return type
+	return ORBIT.zone({ luminosity: sun.luminosity, axis }) === ORBIT.EPISTELLAR ? JANI_LITHIC : VESPERIAN
+}
+
+function planet(params: PlanetParams): void {
+	const { rng, sun, bodies, moons, body, firstMoon } = params
+	const kind = bodies.kind[body]!
+	const size = bodies.size[body]!
+	const bulk = { mass: bodies.mass[body]!, diameter: bodies.diameter[body]! }
+	const axis = bodies.axis[body]!
+	const moonSizes = moons.size.subarray(firstMoon, moons.count).reduce((sum, moon) => sum + moon, 0)
+	const heat = GEOLOGY.heat({ size, age: sun.age, density: PLANET.densityOf(bulk), moonSizes, isMoon: false })
+	const zone = ORBIT.zone({ luminosity: sun.luminosity, axis })
+	const type = GEOLOGY.mature({ rng, type: bodies.type[body]!, kind, zone, tidal: 0, heat, size, sun })
+	const form = (formed: number) => CLIMATE.form({ rng, sun, axis, type: formed, kind, size, ...bulk })
+	let climate = form(type)
+	const spin = _spin({ ...params, pressure: climate.pressure })
+	bodies.type[body] = spin.lock === TIDES.STAR ? _lockedType({ type, kind, sun, axis }) : type
+	if (bodies.type[body] !== type) climate = form(bodies.type[body]!)
+	const facing = spin.lock === TIDES.STAR || spin.lock === TIDES.MOON
+	if (facing && bodies.trojanOf[body] === -1 && bodies.eccentricity[body]! > 0.1) {
+		bodies.eccentricity[body] = Math.min(bodies.eccentricity[body]!, ORBIT.eccentricity({ rng, modifier: 0 }))
+	}
+	write({ worlds: bodies, row: body, climate, spin, heat: kind === PLANET.JOVIAN ? 0 : heat })
+	const orbit = { sun, axis, eccentricity: bodies.eccentricity[body]!, years: bodies.years[body]!, rng, scorched: params.scorched }
+	_settle({ ...orbit, worlds: bodies, row: body })
+	for (let moon = firstMoon; moon < moons.count; moon++) _settle({ ...orbit, worlds: moons, row: moon })
+}
+
+export const CONDITIONS = { create, sunlight, write, planet }

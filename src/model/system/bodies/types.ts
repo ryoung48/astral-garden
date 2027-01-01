@@ -1,12 +1,14 @@
+import type { Sunlight } from "@/model/climate/types"
 import type { Planet } from "@/model/planet/types"
 import type { Stars } from "@/model/star/types"
 import type { Belts } from "@/model/system/belts/types"
+import type { Conditions } from "@/model/system/conditions/types"
 import type { Moons } from "@/model/system/moons/types"
 import type { Bands, RegionRef } from "@/model/system/regions/types"
 import type { Slots } from "@/model/system/slots/types"
 import type { Rng } from "@/shared/random/types"
 
-export type Bodies = {
+export type Bodies = Conditions & {
 	count: number
 	center: Int8Array
 	kind: Uint8Array
@@ -43,8 +45,6 @@ export type OrbitParams = { rng: Rng; stars: Stars; bodies: Bodies; body: number
 
 export type CrowdedParams = RegionRef & { bands: Bands; axis: number; spread: number }
 
-export type SurroundParams = FillParams & { stream: Rng; body: number; bands: Bands; spread: number; scorched: boolean }
+export type SurroundParams = FillParams & { stream: Rng; climates: Rng; sun: Sunlight; body: number; bands: Bands; spread: number; scorched: boolean }
 
-export type MatureParams = RegionRef & { rng: Rng; stars: Stars; bodies: Bodies; body: number; moonSizes: number }
-
-export type TrojanParams = FillParams & { stream: Rng; body: number }
+export type TrojanParams = FillParams & { stream: Rng; climates: Rng; sun: Sunlight; body: number }

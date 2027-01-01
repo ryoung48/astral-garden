@@ -1,3 +1,4 @@
+import { CLIMATE } from "@/model/climate"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { STAR } from "@/model/star"
@@ -74,7 +75,7 @@ function sunOf(ref: EntityRef): Sun {
 	const body = isMoon(ref) ? moons.body[moonOf(ref)]! : bodyOf(ref)
 	const regions = REGIONS.of(stars)
 	const region = regions.center.indexOf(bodies.center[body]!)
-	return { mass: regions.mass[region]!, luminosity: regions.luminosity[region]!, axis: bodies.axis[body]! }
+	return { mass: regions.mass[region]!, luminosity: regions.luminosity[region]!, axis: bodies.axis[body]!, age: stars.age[regions.host[region]!]! }
 }
 
 function worldOf(ref: EntityRef): World {
@@ -82,14 +83,22 @@ function worldOf(ref: EntityRef): World {
 	const source = isMoon(ref) ? moons : bodies
 	const index = isMoon(ref) ? moonOf(ref) : bodyOf(ref)
 	const type = source.type[index]!
-	const sun = sunOf(ref)
+	const chemistry = source.chemistry[index]!
 	return {
 		type,
 		kind: source.kind[index]!,
 		diameter: source.diameter[index]!,
 		mass: source.mass[index]!,
-		kelvin: ORBIT.kelvin(sun),
-		frozen: PLANET.freezes(type) && ORBIT.zone(sun) === ORBIT.OUTER,
+		kelvin: ORBIT.kelvin(sunOf(ref)),
+		surface: source.kelvin[index]!,
+		thaw: source.kelvin[index]! - CLIMATE.FREEZING[chemistry]!,
+		frozen: PLANET.freezes(type) && source.hottest[index]! < CLIMATE.FREEZING[chemistry]!,
+		lock: source.lock[index]!,
+		tilt: source.tilt[index]!,
+		air: source.air[index]!,
+		pressure: source.pressure[index]!,
+		chemistry,
+		water: source.water[index]!,
 	}
 }
 

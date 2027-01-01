@@ -1,4 +1,3 @@
-import { GEOLOGY } from "@/model/geology"
 import { MOON } from "@/model/moon"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
@@ -6,21 +5,11 @@ import { STAR } from "@/model/star"
 import { SPECTRUM } from "@/model/star/spectrum"
 import type { StarRef } from "@/model/star/types"
 import { BELTS } from "@/model/system/belts"
-import type {
-	Bodies,
-	CrowdedParams,
-	FillParams,
-	MatureParams,
-	OrbitParams,
-	Settled,
-	SettleParams,
-	SurroundParams,
-	TrojanParams,
-} from "@/model/system/bodies/types"
+import type { Bodies, CrowdedParams, FillParams, OrbitParams, Settled, SettleParams, SurroundParams, TrojanParams } from "@/model/system/bodies/types"
+import { CONDITIONS } from "@/model/system/conditions"
 import { MOONS } from "@/model/system/moons"
 import { REGIONS } from "@/model/system/regions"
 import { SLOTS } from "@/model/system/slots"
-import { TIDES } from "@/model/tides"
 import { DICE } from "@/shared/dice"
 import type { Rng } from "@/shared/random/types"
 
@@ -29,10 +18,6 @@ const TROJAN_ANGLE = 60
 const MELTBALL_CHANCE = 0.2
 const MOONLESS_AGE = 0.002
 const CROWDED_AXIS = 0.4
-const ACHERONIAN = PLANET.type("acheronian")
-const TELLURIC = PLANET.type("telluric")
-const JANI_LITHIC = PLANET.type("jani-lithic")
-const VESPERIAN = PLANET.type("vesperian")
 const ANOMALY_ECCENTRICITY = Uint8Array.of(0, 2, 5, 2, 2)
 
 function create(capacity: number): Bodies {
@@ -50,6 +35,7 @@ function create(capacity: number): Bodies {
 		years: new Float64Array(capacity),
 		trojanOf: new Int16Array(capacity).fill(NOT_TROJAN),
 		trojanAngle: new Int8Array(capacity),
+		...CONDITIONS.create(capacity),
 	}
 }
 
@@ -91,73 +77,22 @@ function _crowded({ regions, region, bands, axis, spread }: CrowdedParams): bool
 	return axis < CROWDED_AXIS || bands.from.some(near) || bands.to.some(near) || (ceiling < REGIONS.FARTHEST && near(ceiling))
 }
 
-function _mature({ rng, stars, regions, region, bodies, body, moonSizes }: MatureParams): void {
-	const star = regions.host[region]!
-	const age = stars.age[star]!
-	const kind = bodies.kind[body]!
-	const size = bodies.size[body]!
-	const zone = ORBIT.zone({ luminosity: regions.luminosity[region]!, axis: bodies.axis[body]! })
-	const density = PLANET.densityOf({ mass: bodies.mass[body]!, diameter: bodies.diameter[body]! })
-	const heat = GEOLOGY.heat({ size, age, density, moonSizes, isMoon: false })
-	const type = GEOLOGY.settle({ rng, type: bodies.type[body]!, kind, zone, tidal: 0, heat })
-	bodies.type[body] = STAR.isPrimordial({ stars, star }) ? GEOLOGY.molten({ type, kind, size, age }) : type
-}
-
-function _locksToStar({ stream: rng, stars, regions, region, bodies, body, moons }: SurroundParams, first: number): boolean {
-	const size = bodies.size[body]!
-	const spin = {
-		size,
-		eccentricity: bodies.eccentricity[body]!,
-		tilt: ORBIT.tilt(rng),
-		dense: bodies.type[body] === TELLURIC || bodies.kind[body]! >= PLANET.HELIAN,
-		age: stars.age[regions.host[region]!]!,
-	}
-	const sizes = moons.size.subarray(first, moons.count)
-	const star = TIDES.starPull({ axis: bodies.axis[body]!, hostMass: regions.mass[region]!, moonSizes: sizes.reduce((sum, moon) => sum + moon, 0) })
-	const siblings = sizes.length - 1
-	const pulls = Float64Array.from(sizes, (moon, index) =>
-		TIDES.moonPull({ size: moon, diameters: moons.distance[first + index]! / bodies.diameter[body]!, siblings }),
-	)
-	const moon = bodies.kind[body] === PLANET.JOVIAN ? Number.NEGATIVE_INFINITY : Math.max(...pulls)
-	return TIDES.locks({ rng, modifier: Math.max(star, moon) + TIDES.grip(spin) }) && star > moon
-}
-
 function _surround(params: SurroundParams): void {
-	const { stream: rng, stars, regions, region, bodies, moons, body, scorched } = params
-	const age = stars.age[regions.host[region]!]!
-	const luminosity = regions.luminosity[region]!
+	const { stream: rng, climates, sun, bodies, moons, body, scorched } = params
 	const axis = bodies.axis[body]!
 	const parent = { kind: bodies.kind[body]!, size: bodies.size[body]!, diameter: bodies.diameter[body]!, mass: bodies.mass[body]! }
-	const first = moons.count
-	const count = age < MOONLESS_AGE ? 0 : MOON.rollCount({ rng, size: parent.size, crowded: _crowded({ ...params, axis }) })
-	MOONS.add({
-		rng,
-		moons,
-		body,
-		parent,
-		count,
-		axis,
-		eccentricity: bodies.eccentricity[body]!,
-		hostMass: regions.mass[region]!,
-		luminosity,
-		age,
-		scorched,
-	})
-	const locked = _locksToStar(params, first)
-	_mature({ rng, stars, regions, region, bodies, body, moonSizes: moons.size.subarray(first, moons.count).reduce((sum, size) => sum + size, 0) })
-	if (!locked) return
-	if (bodies.eccentricity[body]! > 0.1) bodies.eccentricity[body] = Math.min(bodies.eccentricity[body]!, ORBIT.eccentricity({ rng, modifier: 0 }))
-	if (parent.kind !== PLANET.TERRESTRIAL || bodies.type[body] === ACHERONIAN) return
-	bodies.type[body] = ORBIT.zone({ luminosity, axis }) === ORBIT.EPISTELLAR ? JANI_LITHIC : VESPERIAN
+	const firstMoon = moons.count
+	const count = sun.age < MOONLESS_AGE ? 0 : MOON.rollCount({ rng, size: parent.size, crowded: _crowded({ ...params, axis }) })
+	MOONS.add({ rng, climates, moons, body, parent, count, axis, eccentricity: bodies.eccentricity[body]!, sun, scorched })
+	CONDITIONS.planet({ rng: climates, sun, bodies, moons, body, firstMoon, scorched })
 }
 
-function _addTrojan({ stream, stars, regions, region, bodies, body: host }: TrojanParams): void {
+function _addTrojan({ stream, climates, sun, bodies, moons, body: host }: TrojanParams): void {
 	const body = bodies.count++
 	const axis = bodies.axis[host]!
-	const luminosity = regions.luminosity[region]!
+	const { luminosity, age } = sun
 	const kind = PLANET.rollRockyKind({ rng: stream, zone: ORBIT.zone({ luminosity, axis }) })
 	const size = PLANET.rollSize({ rng: stream, kind })
-	const age = stars.age[regions.host[region]!]!
 	const planet = PLANET.roll({ rng: stream, kind, size, type: PLANET.ANY_TYPE, scorched: false, axis, luminosity, age })
 	for (const column of [bodies.center, bodies.axis, bodies.eccentricity, bodies.inclination, bodies.years]) column[body] = column[host]!
 	bodies.kind[body] = kind
@@ -167,14 +102,14 @@ function _addTrojan({ stream, stars, regions, region, bodies, body: host }: Troj
 	bodies.mass[body] = planet.mass
 	bodies.trojanOf[body] = host
 	bodies.trojanAngle[body] = DICE.one(stream) <= 3 ? -TROJAN_ANGLE : TROJAN_ANGLE
-	_mature({ rng: stream, stars, regions, region, bodies, body, moonSizes: 0 })
+	CONDITIONS.planet({ rng: climates, sun, bodies, moons, body, firstMoon: moons.count, scorched: false })
 }
 
 function fill(params: FillParams): void {
 	const { rng: streamOf, stars, regions, region, slots, bodies, belts } = params
 	const host = regions.host[region]!
-	const luminosity = regions.luminosity[region]!
-	const age = stars.age[host]!
+	const sun = CONDITIONS.sunlight({ stars, regions, region })
+	const { luminosity, age } = sun
 	const stream = streamOf("bodies")
 	const bands = regions.paired ? { from: new Float64Array(0), to: new Float64Array(0) } : REGIONS.bands({ stars, star: host })
 	let scorched = _scorchedSlots({ rng: stream, stars, star: host })
@@ -236,14 +171,15 @@ function fill(params: FillParams): void {
 				age,
 				besideGiant: slots.kind[slot - 1] === SLOTS.GIANT || slots.kind[slot + 1] === SLOTS.GIANT,
 				outermost: slot === slots.count - 1,
-				primordial: STAR.isPrimordial({ stars, star: host }),
+				primordial: sun.primordial,
 			})
 			continue
 		}
 		previous = settled
 		if (!regions.paired) _orbit({ rng: stream, stars, bodies, body, host, anomaly: slots.anomaly[slot]! })
-		_surround({ ...params, stream: streamOf(`moons:${slot}`), body, bands, spread: slots.spread[slot]!, scorched: burned })
-		for (let trojan = 0; trojan < slots.trojans[slot]!; trojan++) _addTrojan({ ...params, stream, body })
+		const climates = streamOf(`climate:${slot}`)
+		_surround({ ...params, stream: streamOf(`moons:${slot}`), climates, sun, body, bands, spread: slots.spread[slot]!, scorched: burned })
+		for (let trojan = 0; trojan < slots.trojans[slot]!; trojan++) _addTrojan({ ...params, stream, climates, sun, body })
 	}
 }
 

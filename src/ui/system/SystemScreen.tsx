@@ -32,11 +32,13 @@ export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index,
 	const rocks = useRocks()
 	const place = { naming, snapshot, system: index }
 	const title = NAMING.system(place)
+	const nation = NAMING.claimant(place)
+	const named = useMemo(() => NAMING.bodies({ naming, nation, system: index, title, bodies: system }), [naming, nation, index, title, system])
 	const names = useMemo(() => {
 		const nameOf = (entity: number) =>
-			ENTITIES.isStar({ system, entity }) ? ENTITIES.designation({ system, entity, within: title }) : ENTITIES.name({ system, entity })
+			ENTITIES.isStar({ system: named, entity }) ? ENTITIES.designation({ system: named, entity, within: title }) : ENTITIES.name({ system: named, entity })
 		return Array.from({ length: layout.count }, (_, entity) => nameOf(entity))
-	}, [system, layout, title])
+	}, [named, layout, title])
 	const scene = { system, seed: `${seed}:${index}`, surfaces, rocks, selected, names }
 	const pick = (entity: number) => {
 		setSelected(entity)
@@ -62,11 +64,12 @@ export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index,
 			}
 			title={title}
 			subtitle={NAMING.owner(place)}
-			readings={SYSTEM_STATS.overview(system).map((stat) => <StatReadout key={stat.label} stat={stat} side="below" />)}
+			readings={SYSTEM_STATS.overview(named).map((stat) => <StatReadout key={stat.label} stat={stat} side="below" />)}
 			rail={
 				<SystemInspector
 					{...scene}
-					title={ENTITIES.designation({ system, entity: selected, within: title })}
+					system={named}
+					title={ENTITIES.designation({ system: named, entity: selected, within: title })}
 					within={title}
 					catalog={NAMING.catalog({ ...place, bodies: system, entity: selected })}
 					tab={tab}

@@ -6,7 +6,9 @@ import type { Slots } from "@/model/system/slots/types"
 
 export type SystemRef = { seed: string; system: number; capital?: boolean }
 
-export type System = { stars: Stars; bodies: Bodies; belts: Belts; moons: Moons }
+export type Generated = { stars: Stars; bodies: Bodies; belts: Belts; moons: Moons }
+
+export type System = Generated & { names?: string[] }
 
 export type CapacityParams = { slots: Slots; young: boolean }
 export type AroundParams = { stars: Stars; seed: string; capital: boolean }

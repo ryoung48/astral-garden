@@ -173,6 +173,7 @@ function _centerPrefix(ref: EntityRef): string {
 
 function name(ref: EntityRef): string {
 	const { system, entity } = ref
+	if (system.names) return system.names[entity]!
 	if (isStar(ref)) return _starName(ref)
 	if (isMoon(ref)) {
 		const planet = hostOf(ref)
@@ -199,6 +200,7 @@ function name(ref: EntityRef): string {
 }
 
 function designation({ within, ...ref }: DesignationParams): string {
+	if (ref.system.names) return name(ref)
 	if (!isStar(ref)) return `${within} ${name(ref)}`
 	return ref.system.stars.count === 1 ? within : `${within} ${_letter(ref.entity)}`
 }
@@ -209,7 +211,9 @@ function label({ within, ...ref }: DesignationParams): string {
 
 function centerLabel({ within, system, entity }: DesignationParams): string {
 	const center = system.bodies.center[bodyOf({ system, entity })]!
-	return center === REGIONS.BARYCENTER ? `${within} ${_letter(0)} and ${_letter(1)} (stars)` : label({ within, system, entity: center })
+	if (center !== REGIONS.BARYCENTER) return label({ within, system, entity: center })
+	const pair = system.names ? `${system.names[0]} and ${system.names[1]}` : `${within} ${_letter(0)} and ${_letter(1)}`
+	return `${pair} (stars)`
 }
 
 export const ENTITIES = {

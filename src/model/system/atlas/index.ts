@@ -1,6 +1,6 @@
 import { SYSTEM } from "@/model/system"
 import type { AppendParams, AtlasRef, Column, Part, PartParams, Rows, Table } from "@/model/system/atlas/types"
-import type { System } from "@/model/system/types"
+import type { Generated, System } from "@/model/system/types"
 
 const GROUPS = ["stars", "bodies", "belts", "moons"] as const
 const FIRST_ROWS = 1024
@@ -56,7 +56,7 @@ function _rows({ offset, columns }: Table, at: number): Rows {
 
 function system({ atlas: { partSize, parts }, system: index }: AtlasRef): System {
 	const tables = parts[Math.floor(index / partSize)]!
-	return Object.fromEntries(GROUPS.map((group) => [group, _rows(tables[group], index % partSize)])) as System
+	return Object.fromEntries(GROUPS.map((group) => [group, _rows(tables[group], index % partSize)])) as Generated
 }
 
 export const ATLAS = { part, buffers, system }

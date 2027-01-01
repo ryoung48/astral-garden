@@ -37,11 +37,13 @@ const OptionChip: React.FC<{ option: Option; count: number; pressed: boolean; on
 type MatchProps = Omit<SearchPanelProps, "search"> & Visit
 
 const Match: React.FC<MatchProps> = ({ seed, homes, naming, snapshot, system, entity, onLocate, onOpen }) => {
-	const what = useMemo(() => {
-		const ref = { system: SYSTEM.generate({ seed, system, capital: homes.includes(system) }), entity }
-		return `${ENTITIES.name(ref)}, ${SYSTEM_STATS.kind(ref)}`
-	}, [seed, homes, system, entity])
 	const name = NAMING.system({ naming, snapshot, system })
+	const nation = NAMING.claimant({ naming, snapshot, system })
+	const what = useMemo(() => {
+		const found = SYSTEM.generate({ seed, system, capital: homes.includes(system) })
+		const ref = { system: NAMING.bodies({ naming, nation, system, title: name, bodies: found }), entity }
+		return `${ENTITIES.name(ref)}, ${SYSTEM_STATS.kind(ref)}`
+	}, [seed, homes, system, entity, naming, nation, name])
 	return (
 		<div className="search-match">
 			<Row layout="match" title={`Show ${name} on the map`} onClick={() => onLocate(system)}>

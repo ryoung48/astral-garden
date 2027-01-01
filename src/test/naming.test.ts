@@ -6,6 +6,8 @@ import type { SizeId } from "@/model/galaxy/sizes/types"
 import { LANGUAGE } from "@/model/language"
 import { LANGUAGE_FAMILIES } from "@/model/language/families"
 import { NAMING } from "@/model/naming"
+import { SYSTEM } from "@/model/system"
+import { ENTITIES } from "@/model/system/entities"
 import { WORLD } from "@/model/world"
 
 const seed = "starreach"
@@ -36,6 +38,23 @@ test("a name does not depend on which names were read first", () => {
 	const again = NAMING.create({ galaxy, seed })
 	const names = systems.map((system) => NAMING.system({ naming, snapshot: world, system }))
 	for (const system of systems.toReversed()) expect(NAMING.system({ naming: again, snapshot: world, system })).toBe(names[system])
+})
+
+test("bodies get their own names once a nation owns the system", () => {
+	const fresh = WORLD.create({ galaxy, seed })
+	const target = fresh.target[0]!
+	const bodies = SYSTEM.generate({ seed, system: target, capital: true })
+	const named = (snapshot: typeof fresh) => {
+		const place = { naming, snapshot, system: target }
+		return NAMING.bodies({ naming, nation: NAMING.claimant(place), system: target, title: NAMING.system(place), bodies })
+	}
+	expect(named(fresh)).toBe(bodies)
+	WORLD.advance({ world: fresh, days: CLAIM.totalDays(CLAIM.MAX_BODIES) })
+	const { names } = named(fresh)
+	expect(names).toHaveLength(ENTITIES.count(bodies))
+	expect(names![0]).toBe(NAMING.system({ naming, snapshot: fresh, system: target }))
+	expect(new Set(names).size).toBe(names!.length)
+	expect(named(fresh).names).toEqual(names)
 })
 
 test("every language can name its nation and a hundred systems", () => {

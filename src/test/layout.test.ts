@@ -6,11 +6,9 @@ import { RINGS } from "@/model/rings"
 import { STAR } from "@/model/star"
 import type { Stars } from "@/model/star/types"
 import { SYSTEM } from "@/model/system"
-import { DEPOSITS } from "@/model/system/deposits"
 import { ENTITIES } from "@/model/system/entities"
 import { SYSTEM_STARS } from "@/model/system/stars"
 import { SYSTEM_STATS } from "@/model/system/stats"
-import { SURVEY } from "@/model/system/survey"
 import type { System } from "@/model/system/types"
 import { YOUTH } from "@/model/youth"
 import { SYSTEMS } from "@/test/systems"
@@ -32,9 +30,7 @@ const described = systems.flatMap((system) =>
 const worlds = described.filter(({ isWorld }) => isWorld)
 
 function rowsOf(system: System) {
-	return Array.from({ length: ENTITIES.count(system) }, (_, entity) =>
-		RESOURCE_ART.row({ amounts: DEPOSITS.of({ system, entity }), score: SURVEY.habitability({ system, entity }) }),
-	)
+	return Array.from({ length: ENTITIES.count(system) }, (_, entity) => RESOURCE_ART.body({ system, entity }))
 }
 
 function stageOf(stars: Stars) {

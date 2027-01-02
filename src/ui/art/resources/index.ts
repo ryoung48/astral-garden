@@ -1,7 +1,10 @@
+import { HABITABILITY } from "@/model/habitability"
 import { DEPOSITS } from "@/model/system/deposits"
 import type { Resource } from "@/model/system/deposits/catalog/types"
+import type { EntityRef } from "@/model/system/entities/types"
+import { SURVEY } from "@/model/system/survey"
 import { TEXT } from "@/shared/text"
-import type { DrawParams, Entry, RowParams, YieldRow } from "@/ui/art/resources/types"
+import type { DrawParams, Entry, YieldRow } from "@/ui/art/resources/types"
 import { STAT_COLOR } from "@/ui/components/stat-color"
 import { TOKENS } from "@/ui/components/tokens"
 
@@ -25,40 +28,47 @@ const SHAPES = new Map<string, Path2D>()
 
 function _line(entries: Entry[]): YieldRow | null {
 	let width: number = STYLE.gapPx
-	const items = entries.flatMap(({ amount, plain, ...item }) => {
+	const items = entries.flatMap(({ amount, ...item }) => {
 		if (amount === 0) return []
-		const value = plain ? "" : String(amount)
-		const digits = plain ? 0 : value.length * STYLE.digitPx + STYLE.iconGapPx
+		const value = String(amount)
+		const digits = value.length * STYLE.digitPx
 		const x = width
-		width += STYLE.iconPx + digits + STYLE.gapPx
-		return [{ ...item, value, x, center: x + STYLE.iconPx + (STYLE.iconGapPx + digits) / 2 }]
+		width += STYLE.iconPx + STYLE.iconGapPx + digits + STYLE.gapPx
+		return [{ ...item, value, x, center: x + STYLE.iconPx + STYLE.iconGapPx + digits / 2 }]
 	})
 	return items.length > 0 ? { items, width } : null
 }
 
-function _world(score: number) {
-	return { path: WORLD, color: STAT_COLOR.css({ scale: "habitability", at: score }), label: `Habitability ${score}` }
+function _worlds(counts: ArrayLike<number>): Entry[] {
+	return Array.from(counts, (amount, at) => ({
+		path: WORLD,
+		color: STAT_COLOR.css({ scale: "habitability", at: at + 1 }),
+		label: `Worlds at habitability ${at + 1}`,
+		amount,
+	})).reverse()
 }
 
-function row({ amounts, score = 0 }: RowParams): YieldRow | null {
-	return _line([
-		{ ..._world(score), amount: score, plain: true },
-		...DEPOSITS.RESOURCES.map((resource, at) => ({
-			path: PATHS[resource],
-			color: STAT_COLOR.css({ scale: "resource", at }),
-			label: TEXT.capitalize(resource),
-			amount: amounts[at]!,
-		})),
-	])
+function _resources(amounts: ArrayLike<number>): Entry[] {
+	return DEPOSITS.RESOURCES.map((resource, at) => ({
+		path: PATHS[resource],
+		color: STAT_COLOR.css({ scale: "resource", at }),
+		label: TEXT.capitalize(resource),
+		amount: amounts[at]!,
+	}))
+}
+
+function row(amounts: ArrayLike<number>): YieldRow | null {
+	return _line(_resources(amounts))
 }
 
 function worlds(counts: ArrayLike<number>): YieldRow | null {
-	return _line(
-		Array.from(counts, (amount, at) => ({
-			..._world(at + 1),
-			amount,
-		})).reverse(),
-	)
+	return _line(_worlds(counts))
+}
+
+function body(ref: EntityRef): YieldRow | null {
+	const score = SURVEY.habitability(ref)
+	const counts = Array.from({ length: HABITABILITY.BASE }, (_, at) => Number(at + 1 === Math.min(score, HABITABILITY.BASE)))
+	return _line([..._worlds(counts), ...(DEPOSITS.isHabitable(ref) ? [] : _resources(DEPOSITS.of(ref)))])
 }
 
 function _shape(path: string): Path2D {
@@ -96,4 +106,4 @@ function draw({ ctx, row: { items, width }, x, y, font }: DrawParams): void {
 	ctx.restore()
 }
 
-export const RESOURCE_ART = { row, worlds, draw }
+export const RESOURCE_ART = { row, worlds, body, draw }

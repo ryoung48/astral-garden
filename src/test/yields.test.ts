@@ -32,8 +32,8 @@ test("a system's total adds up its station deposits and counts its worlds by hab
 })
 
 test("a resource row lists only what is there, in order, and is empty when nothing is", () => {
-	expect(RESOURCE_ART.row({ amounts: new Uint8Array(DEPOSIT_TOTALS.KINDS) })).toBeNull()
-	const row = RESOURCE_ART.row({ amounts: Uint8Array.of(3, 0, 12, 0, 0, 0, 0, 0, 0, 0) })!
+	expect(RESOURCE_ART.row(new Uint8Array(DEPOSIT_TOTALS.KINDS))).toBeNull()
+	const row = RESOURCE_ART.row(Uint8Array.of(3, 0, 12, 0, 0, 0, 0, 0, 0, 0))!
 	expect(row.items.map(({ label, value }) => `${label} ${value}`)).toEqual(["Energy 3", "Food 12"])
 	expect(row.items.at(-1)!.center).toBeLessThan(row.width)
 })
@@ -41,15 +41,24 @@ test("a resource row lists only what is there, in order, and is empty when nothi
 test("worlds are listed most habitable first, each in the color of its score, and worlds at 0 are left out", () => {
 	expect(RESOURCE_ART.worlds(new Uint8Array(10))).toBeNull()
 	const { items } = RESOURCE_ART.worlds(Uint8Array.of(2, 0, 0, 0, 0, 0, 0, 1, 0, 0))!
-	expect(items.map(({ label, value }) => `${label}: ${value}`)).toEqual(["Habitability 8: 1", "Habitability 1: 2"])
+	expect(items.map(({ label, value }) => `${label}: ${value}`)).toEqual(["Worlds at habitability 8: 1", "Worlds at habitability 1: 2"])
 	expect(items.map(({ color }) => color)).toEqual([8, 1].map((at) => STAT_COLOR.css({ scale: "habitability", at })))
 })
 
-test("a world above 0 leads its row with an icon in the color of its score, even without resources", () => {
-	const amounts = new Uint8Array(DEPOSIT_TOTALS.KINDS)
-	const { items } = RESOURCE_ART.row({ amounts, score: 7 })!
-	expect(items.map(({ label, value, color }) => [label, value, color])).toEqual([["Habitability 7", "", STAT_COLOR.css({ scale: "habitability", at: 7 })]])
-	expect(RESOURCE_ART.row({ amounts, score: 0 })).toBeNull()
+test("a body's row counts itself by habitability and lists resources only where stations collect them", () => {
+	let habitable = 0
+	for (const system of SYSTEMS.first({ seed, count: 200 })) {
+		for (let entity = 0; entity < ENTITIES.count(system); entity++) {
+			const ref = { system, entity }
+			const score = SURVEY.habitability(ref)
+			const labels = RESOURCE_ART.body(ref)?.items.map(({ label, value }) => `${label}: ${value}`) ?? []
+			const world = score > 0 ? [`Worlds at habitability ${Math.min(score, 10)}: 1`] : []
+			const held = DEPOSITS.isHabitable(ref) ? [] : (RESOURCE_ART.row(DEPOSITS.of(ref))?.items ?? []).map(({ label, value }) => `${label}: ${value}`)
+			expect(labels).toEqual([...world, ...held])
+			habitable += Number(DEPOSITS.isHabitable(ref))
+		}
+	}
+	expect(habitable).toBeGreaterThan(0)
 })
 
 test("resource rows sit beside their own body, never over each other, and appear as the view zooms in", () => {
@@ -58,9 +67,7 @@ test("resource rows sit beside their own body, never over each other, and appear
 	let held = 0
 	for (const [index, system] of SYSTEMS.first({ seed, count: 200 }).entries()) {
 		const layout = LAYOUT.build({ system, index })
-		const rows = Array.from({ length: layout.count }, (_, entity) =>
-			RESOURCE_ART.row({ amounts: DEPOSITS.of({ system, entity }), score: SURVEY.habitability({ system, entity }) }),
-		)
+		const rows = Array.from({ length: layout.count }, (_, entity) => RESOURCE_ART.body({ system, entity }))
 		const names = rows.map((_, entity) => ENTITIES.name({ system, entity }))
 		const place = (unit: number) => TAGS.place({ system, layout, names, rows, selected: 0, unit }).badges
 		const { left, right, top, bottom } = layout.bounds

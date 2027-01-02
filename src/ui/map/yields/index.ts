@@ -35,7 +35,7 @@ function create({ canvas, galaxy, seed, onChange }: YieldsParams): Yields {
 			const held = totals.subarray(at * STRIDE, (at + 1) * STRIDE)
 			rows.set(
 				system,
-				[RESOURCE_ART.row({ amounts: held }), RESOURCE_ART.worlds(held.subarray(KINDS))].filter((row) => row !== null),
+				[RESOURCE_ART.row(held), RESOURCE_ART.worlds(held.subarray(KINDS))].filter((row) => row !== null),
 			)
 			richness[system] = _sum(held.subarray(0, KINDS))
 			worlds[system] = _sum(held.subarray(KINDS))

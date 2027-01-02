@@ -6,9 +6,9 @@ import type { SizeId } from "@/model/galaxy/sizes/types"
 import { LANGUAGE } from "@/model/language"
 import { LANGUAGE_FAMILIES } from "@/model/language/families"
 import { NAMING } from "@/model/naming"
-import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
 import { WORLD } from "@/model/world"
+import { GPU_TEST } from "@/test/gpu"
 
 const seed = "starreach"
 const build = (size: SizeId) => {
@@ -40,10 +40,10 @@ test("a name does not depend on which names were read first", () => {
 	for (const system of systems.toReversed()) expect(NAMING.system({ naming: again, snapshot: world, system })).toBe(names[system])
 })
 
-test("bodies get their own names once a nation owns the system", () => {
+test("bodies get their own names once a nation owns the system", async () => {
 	const fresh = WORLD.create({ galaxy, seed })
 	const target = fresh.target[0]!
-	const bodies = SYSTEM.generate({ seed, system: target, capital: true })
+	const [bodies] = await GPU_TEST.systems({ seed, systems: [target], homes: [target] })
 	const named = (snapshot: typeof fresh) => {
 		const place = { naming, snapshot, system: target }
 		return NAMING.bodies({ naming, nation: NAMING.claimant(place), system: target, title: NAMING.system(place), bodies })

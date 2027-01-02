@@ -5,17 +5,20 @@ import { RINGS } from "@/model/rings"
 import { SEARCH } from "@/model/search"
 import { FACETS } from "@/model/search/facets"
 import { SPECTRUM } from "@/model/star/spectrum"
-import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
 import { SUBCLASS } from "@/model/system/subclass"
 import { TIDES } from "@/model/tides"
+import { SPAN } from "@/shared/span"
+import { GPU_TEST } from "@/test/gpu"
 
 const seed = "search"
 const systemCount = 300
 const homes = Int32Array.of(4, 210)
-const index = { systemCount, parts: [0, 200].map((first) => SEARCH.part({ seed, first, count: Math.min(200, systemCount - first), homes })) }
-const systems = Array.from({ length: systemCount }, (_, system) => SYSTEM.generate({ seed, system, capital: homes.includes(system) }))
+const spans = SPAN.split({ total: systemCount, size: 200 })
+const batches = await Promise.all(spans.map((span) => GPU_TEST.batch({ seed, systems: SPAN.numbers(span), homes })))
+const index = { systemCount, parts: spans.map((span, at) => SEARCH.part({ batch: batches[at]!, ...span })) }
+const systems = await GPU_TEST.systems({ seed, systems: GPU_TEST.first(systemCount), homes })
 
 const idOf = (label: string) => FACETS.find({ text: label }).find((option) => option.label === label)!.id
 const picksOf = (...labels: string[]) => labels.reduce((picks, label) => FACETS.toggle({ picks, option: idOf(label) }), FACETS.none())

@@ -1,9 +1,9 @@
 import { expect, test } from "vitest"
 import { PLANET } from "@/model/planet"
 import { RINGS } from "@/model/rings"
-import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
 import { SYSTEM_STATS } from "@/model/system/stats"
+import { GPU_TEST } from "@/test/gpu"
 
 const SAMPLES = 20000
 
@@ -25,10 +25,9 @@ test("rings follow the odds for each kind of planet", () => {
 	expect(share({ kind: PLANET.DWARF, protostar: false })).toBe(0)
 })
 
-test("only ringed planets list rings under their orbit, and rings never change", () => {
+test("only ringed planets list rings under their orbit, and rings never change", async () => {
 	let ringed = 0
-	for (let index = 0; index < 60; index++) {
-		const system = SYSTEM.generate({ seed: "rings", system: index })
+	for (const system of await GPU_TEST.systems({ seed: "rings", systems: GPU_TEST.first(60) })) {
 		for (let entity = 0; entity < ENTITIES.count(system); entity++) {
 			const ref = { system, entity }
 			const rings = ENTITIES.ringsOf(ref)

@@ -1,5 +1,5 @@
 import * as THREE from "three"
-import { SYSTEM_STARS } from "@/model/system/stars"
+import { DECODE } from "@/model/system/generator/decode"
 import { RANDOM } from "@/shared/random"
 import { STAR_LOOK } from "@/ui/art/star-look"
 import { TOKENS } from "@/ui/components/tokens"
@@ -27,10 +27,9 @@ function _trim({ positions, colors, offsets, scales }: StarCloud, count: number)
 	return { positions: positions.slice(0, count * 3), colors: colors.slice(0, count * 3), offsets: offsets.slice(0, count * 2), scales: scales.slice(0, count) }
 }
 
-function _stars({ seed, positions, homes }: SceneryParams) {
+function _stars({ parts, partSize, positions }: SceneryParams) {
 	const systemCount = positions.length / 2
-	const capitals = new Set(homes)
-	const capacity = systemCount * SYSTEM_STARS.MAX_STARS
+	const capacity = systemCount * DECODE.MOST_STARS
 	const colorOf = Object.fromEntries(Object.entries(STYLE.colors).map(([look, hex]) => [look, new THREE.Color(hex)]))
 	const rim = new THREE.Color(STYLE.blackHoleRim)
 	const lit = _cloud(capacity)
@@ -39,7 +38,7 @@ function _stars({ seed, positions, homes }: SceneryParams) {
 	let holeCount = 0
 	const rogue = new THREE.Color(STYLE.rogue.color)
 	for (let system = 0; system < systemCount; system++) {
-		const stars = SYSTEM_STARS.roll({ seed, system, capital: capitals.has(system) })
+		const stars = DECODE.stars({ batch: parts[Math.floor(system / partSize)]!, at: system % partSize })
 		if (stars.count === 0) {
 			const at = litCount++
 			lit.positions.set([positions[2 * system]!, positions[2 * system + 1]!, 0], at * 3)

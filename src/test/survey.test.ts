@@ -1,17 +1,18 @@
 import { expect, test } from "vitest"
 import { ATMOSPHERE } from "@/model/atmosphere"
+import { BIOSPHERE } from "@/model/biosphere"
 import { HABITABILITY } from "@/model/habitability"
 import { PLANET } from "@/model/planet"
 import { SEISMOLOGY } from "@/model/seismology"
 import { SPECTRUM } from "@/model/star/spectrum"
-import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
 import { SURVEY } from "@/model/system/survey"
 import { TIDES } from "@/model/tides"
 import { DICE } from "@/shared/dice"
+import { GPU_TEST } from "@/test/gpu"
 
 const seed = "starreach"
-const worlds = Array.from({ length: 1000 }, (_, system) => SYSTEM.generate({ seed, system })).flatMap((system) =>
+const worlds = (await GPU_TEST.systems({ seed, systems: GPU_TEST.first(1000) })).flatMap((system) =>
 	Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity })).filter((ref) => !ENTITIES.isStar(ref) && !ENTITIES.isBelt(ref)),
 )
 const EARTH = {
@@ -41,7 +42,7 @@ test("each air hazard costs habitability, and only in breathable air", () => {
 	const costs = ATMOSPHERE.HAZARDS.map((_, hazard) => clean - HABITABILITY.score({ ...EARTH, hazards: 1 << hazard }))
 	expect(costs).toEqual([3, 1, 3, 3, 2, 1, 2, 4])
 	expect(HABITABILITY.score({ ...EARTH, hazards: ATMOSPHERE.GAS_MIX | ATMOSPHERE.SULPHUR })).toBe(clean - 5)
-	const exotic = { ...EARTH, air: ATMOSPHERE.EXOTIC }
+	const exotic = { ...EARTH, air: ATMOSPHERE.AIRS.indexOf("exotic") }
 	expect(HABITABILITY.score({ ...exotic, hazards: ATMOSPHERE.GAS_MIX })).toBe(HABITABILITY.score(exotic))
 })
 
@@ -95,7 +96,7 @@ test("strong seismic activity warms worlds and melts small ones", () => {
 		if (kind === PLANET.JOVIAN || stress < 500) continue
 		heated++
 		if (surface < 499) wrong++
-		if (kind === PLANET.DWARF && stress > 1001 && type !== PLANET.MELTBALL) wrong++
+		if (kind === PLANET.DWARF && stress > 1001 && type !== PLANET.type("meltball")) wrong++
 		if (!Number.isFinite(surface + kelvin)) wrong++
 	}
 	expect(heated).toBeGreaterThan(0)
@@ -108,7 +109,7 @@ test("carbon worlds are rare, never breathable and never around hot young stars"
 	expect(carbon.length / rocky.length).toBeGreaterThan(0.004)
 	expect(carbon.length / rocky.length).toBeLessThan(0.02)
 	expect(carbon.some((ref) => ENTITIES.worldOf(ref).air === ATMOSPHERE.BREATHABLE)).toBe(false)
-	expect(carbon.some(({ system: { stars } }) => stars.count === 1 && stars.spectral[0]! < SPECTRUM.F)).toBe(false)
+	expect(carbon.some(({ system: { stars } }) => stars.count === 1 && stars.spectral[0]! < SPECTRUM.IDS.indexOf("F"))).toBe(false)
 })
 
 test("good worlds exist but are rare", () => {
@@ -117,4 +118,29 @@ test("good worlds exist but are rare", () => {
 	const good = scores.filter((score) => score > 6).length / scores.length
 	expect(good).toBeGreaterThan(0)
 	expect(good).toBeLessThan(0.02)
+})
+
+test("the details explain the same life, heat and tides that the generator rolled", () => {
+	let wrong = 0
+	let checked = 0
+	for (const ref of worlds) {
+		const { worlds: table, row } = ENTITIES.rowOf(ref)
+		const at = (column: ArrayLike<number>) => column[row]!
+		const { residual, flexing, tides, surge } = SURVEY.quakes(ref)
+		const raised = tides.reduce((sum, { meters }) => sum + meters, 0)
+		if (at(table.kind) !== PLANET.JOVIAN && Math.abs(raised - surge) > 0.01 * Math.max(0.01, surge)) wrong++
+		if (!ENTITIES.isMoon(ref) && at(table.kind) !== PLANET.JOVIAN && flexing > 0) wrong++
+		if (residual < 0) wrong++
+		const age = ENTITIES.sunOf(ref).age
+		const habitat = { age, air: at(table.air), thickness: at(table.thickness), hazards: at(table.hazards), liquid: at(table.liquid) }
+		const warmth = { kelvin: at(table.kelvin), hottest: at(table.hottest), coldest: at(table.coldest) }
+		const points = at(table.luck) + BIOSPHERE.modifiers({ ...habitat, ...warmth }).reduce((sum, modifier) => sum + modifier, 0)
+		if (age < 0.1 || points < 2 || points > 8 || at(table.ecology) === BIOSPHERE.ENGINEERED || at(table.ecology) === BIOSPHERE.HOMEWORLD) continue
+		const suffocated = at(table.life) === 0 && at(table.air) === ATMOSPHERE.EXOTIC
+		if (suffocated) continue
+		checked++
+		if (at(table.life) !== points) wrong++
+	}
+	expect(wrong).toBe(0)
+	expect(checked).toBeGreaterThan(50)
 })

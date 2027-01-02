@@ -21,7 +21,6 @@ import { REGIONS } from "@/model/system/regions"
 import { SUBCLASS } from "@/model/system/subclass"
 import { SUBCLASSES } from "@/model/system/subclass/catalog"
 import type { SubclassName } from "@/model/system/subclass/types"
-import { SURVEY } from "@/model/system/survey"
 import { TIDES } from "@/model/tides"
 import { TEXT } from "@/shared/text"
 
@@ -63,6 +62,7 @@ const TYPE_TEXT: Record<Exclude<PlanetType, "asteroid belt">, [note: string, wor
 const TYPE_CHOICES = Object.entries(TYPE_TEXT).map(([type, [note, words]]): Choice => ({ label: TEXT.capitalize(type), note, words }))
 const SUBCLASS_NAMES = Object.keys(SUBCLASSES.NOTES) as SubclassName[]
 const NO_SUBCLASS = 0
+const SUBCLASS_PLACES = new Map(SUBCLASS_NAMES.map((name, at) => [name, at + 1]))
 const SUBCLASS_CHOICES: Choice[] = [
 	{ label: "No subclass", note: "A planet or moon that fits none of the subclasses.", words: "none plain" },
 	...SUBCLASS_NAMES.map((name) => ({ label: name, note: SUBCLASSES.NOTES[name] })),
@@ -156,7 +156,7 @@ function _hasLiquidWater(ref: EntityRef): boolean {
 function _subclass(ref: EntityRef): number {
 	if (_isBelt(ref)) return NOTHING_HELD
 	const name = SUBCLASS.of(ref)?.name
-	return name ? SUBCLASS_NAMES.indexOf(name) + 1 : NO_SUBCLASS
+	return name ? SUBCLASS_PLACES.get(name)! : NO_SUBCLASS
 }
 
 function _spinBits(ref: EntityRef): number {
@@ -266,7 +266,7 @@ const FACETS_LIST: Facet[] = [
 		choices: named(HABITABILITY.LABELS).map((choice, place, { length }) =>
 			place === length - 1 ? { ...choice, words: "earth-like earthlike paradise" } : choice,
 		),
-		bits: solid((ref) => 1 << HABITABILITY.rank(HABITABILITY.score(SURVEY.setting(ref)))),
+		bits: solid(({ score }) => 1 << HABITABILITY.rank(score)),
 	},
 	{
 		title: "Temperature",

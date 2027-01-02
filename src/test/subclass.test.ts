@@ -1,0 +1,63 @@
+import { expect, test } from "vitest"
+import { ATMOSPHERE } from "@/model/atmosphere"
+import { MAKEUP } from "@/model/climate/makeup"
+import { ORBIT } from "@/model/orbit"
+import { PLANET } from "@/model/planet"
+import { SYSTEM } from "@/model/system"
+import { ENTITIES } from "@/model/system/entities"
+import { SUBCLASS } from "@/model/system/subclass"
+
+const SYSTEMS = 1500
+const found = Array.from({ length: SYSTEMS }, (_, system) => SYSTEM.generate({ seed: "subclasses", system, capital: system < 5 })).flatMap((system) =>
+	Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity }))
+		.filter((ref) => !ENTITIES.isStar(ref) && !ENTITIES.isBelt(ref))
+		.map((ref) => {
+			const { worlds, row } = ENTITIES.rowOf(ref)
+			return { ref, world: ENTITIES.worldOf(ref), liquid: worlds.liquid[row]!, name: SUBCLASS.of(ref)?.name ?? null }
+		}),
+)
+const named = (...names: string[]) => {
+	const worlds = found.filter(({ name }) => name !== null && names.includes(name))
+	expect(worlds.length).toBeGreaterThan(0)
+	return worlds
+}
+
+test("stars and belts have no subclass", () => {
+	const system = SYSTEM.generate({ seed: "subclasses", system: 0 })
+	expect(SUBCLASS.of({ system, entity: 0 })).toBeNull()
+	for (const body of system.belts.body.subarray(0, system.belts.count)) expect(SUBCLASS.of({ system, entity: system.stars.count + body })).toBeNull()
+})
+
+test("names that promise a sea match the sea that is there", () => {
+	const seas = [
+		[MAKEUP.WATER, named("Darwinian", "Gaian", "Continental", "Pelagic", "Promethean")],
+		[MAKEUP.AMMONIA, named("Saganian", "Amunian", "Nunnic", "Burian")],
+		[MAKEUP.METHANE, named("Asimovian", "Tartarian", "Teathic", "Atlan")],
+	] as const
+	for (const [chemistry, worlds] of seas) {
+		for (const { world, liquid } of worlds) {
+			expect(world.chemistry).toBe(chemistry)
+			expect(liquid).toBeGreaterThan(0)
+		}
+	}
+})
+
+test("names that promise breathable air keep the promise", () => {
+	for (const { world } of named("Continental", "Campian", "Pelagic Gaian", "Eupelagic", "Eupromethean")) expect(world.air).toBe(ATMOSPHERE.BREATHABLE)
+})
+
+test("close giants and tellurics are named for it", () => {
+	for (const { ref } of named("Sokarian", "Osirian", "Junic", "Superjunic", "Phosphorian")) {
+		expect(ORBIT.zone(ENTITIES.sunOf(ref))).toBe(ORBIT.EPISTELLAR)
+	}
+})
+
+test("rogue planets are named for having no star, and nothing else is", () => {
+	const rogues = ["Odyssian", "Kauketean", "Stevensonian", "Hauhetean", "Nyxian"]
+	for (const { ref } of named(...rogues)) expect(ENTITIES.isRogue(ref)).toBe(true)
+	for (const { name } of found.filter(({ ref }) => ENTITIES.isRogue(ref))) expect(rogues).toContain(name)
+})
+
+test("carbon names only go to carbon worlds", () => {
+	for (const { world } of named("Carbonian", "Lokian", "Idunnian", "Iapetean")) expect(world.material).toBe(PLANET.CARBON)
+})

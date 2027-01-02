@@ -14,6 +14,7 @@ import type {
 	VapourParams,
 } from "@/model/gases/types"
 import { PLANET } from "@/model/planet"
+import { BELTS } from "@/model/system/belts"
 import { RANDOM } from "@/shared/random"
 
 const NAMES = [
@@ -200,7 +201,7 @@ function _envelope({ air, thickness, warmth }: GasParams, vary: (weight: number)
 	weights[HELIUM] = helium ? 1 : vary(0.14)
 	weights[METHANE] = warmth < SWELTERING * 2 ? vary(0.006) : 0
 	weights[MONOXIDE] = warmth < SWELTERING * 2 ? 0 : vary(0.004)
-	weights[STEAM] = warmth < SWELTERING ? 0 : vary(0.003)
+	weights[STEAM] = warmth < BELTS.SNOW_KELVIN ? 0 : vary(0.003)
 	weights[AMMONIA] = warmth < SWELTERING ? vary(0.0005) : 0
 	weights[NEON] = vary(0.0002)
 	return weights
@@ -353,4 +354,4 @@ function ranked(shares: Float64Array): number[] {
 		.sort((a, b) => shares[b]! - shares[a]!)
 }
 
-export const GASES = { NAMES, FORMULAS, OXYGEN, partials, unfrozen, mix, ranked, dangers, hazardsIn }
+export const GASES = { NAMES, FORMULAS, OXYGEN, STEAM, partials, unfrozen, mix, ranked, dangers, hazardsIn }

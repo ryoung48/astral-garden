@@ -102,7 +102,8 @@ function _air({ worlds, row, warmth, age }: AirParams): Stat {
 		const names = [GASES.NAMES[gas]!, ...(dangers.toxic.includes(gas) ? ["toxic"] : []), ...(dangers.flammable.includes(gas) ? ["flammable"] : [])]
 		return TEXT.capitalize(names.join(", "))
 	}
-	const gases = GASES.ranked(shares).filter((gas) => shares[gas]! >= LEAST_SHOWN_SHARE || dangers.toxic.includes(gas))
+	const giant = worlds.air[row] === ATMOSPHERE.GAS
+	const gases = GASES.ranked(shares).filter((gas) => shares[gas]! >= LEAST_SHOWN_SHARE || dangers.toxic.includes(gas) || (giant && gas === GASES.STEAM))
 	const part = (gas: number): StatInput => ({
 		label: danger(gas),
 		value: `${TEXT.figure(shares[gas]! * 100)}%`,

@@ -19,7 +19,7 @@ function of({ seed, systems, homes }: TotalsParams): Uint16Array {
 		const system = SYSTEM.generate({ room, seed, system: index, capital: capitals.has(index) })
 		for (let entity = 0; entity < ENTITIES.count(system); entity++) {
 			const ref = { system, entity }
-			const score = ENTITIES.isStar(ref) || ENTITIES.isBelt(ref) ? 0 : HABITABILITY.score(SURVEY.setting(ref))
+			const score = SURVEY.habitability(ref)
 			if (score > 0) totals[at * STRIDE + KINDS + Math.min(score, SCORES) - 1]!++
 			if (DEPOSITS.isHabitable(ref)) continue
 			DEPOSITS.fill({ ...ref, amounts })

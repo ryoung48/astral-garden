@@ -103,7 +103,7 @@ export const SystemPlot: React.FC<SceneProps & { view: CameraHandle; names: stri
 						<title>
 							{[
 								names[entity],
-								...row.items.map(({ label, value }) => `${label} ${value}`),
+								...row.items.map(({ label, value }) => `${label} ${value}`.trim()),
 								...(DEPOSITS.isHabitable({ system, entity }) ? ["A month, fully populated"] : []),
 							].join("\n")}
 						</title>

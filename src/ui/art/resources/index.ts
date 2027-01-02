@@ -1,7 +1,7 @@
 import { DEPOSITS } from "@/model/system/deposits"
 import type { Resource } from "@/model/system/deposits/catalog/types"
 import { TEXT } from "@/shared/text"
-import type { DrawParams, Entry, YieldRow } from "@/ui/art/resources/types"
+import type { DrawParams, Entry, RowParams, YieldRow } from "@/ui/art/resources/types"
 import { STAT_COLOR } from "@/ui/components/stat-color"
 import { TOKENS } from "@/ui/components/tokens"
 
@@ -25,34 +25,37 @@ const SHAPES = new Map<string, Path2D>()
 
 function _line(entries: Entry[]): YieldRow | null {
 	let width: number = STYLE.gapPx
-	const items = entries.flatMap(({ amount, ...item }) => {
+	const items = entries.flatMap(({ amount, plain, ...item }) => {
 		if (amount === 0) return []
-		const value = String(amount)
-		const digits = value.length * STYLE.digitPx
+		const value = plain ? "" : String(amount)
+		const digits = plain ? 0 : value.length * STYLE.digitPx + STYLE.iconGapPx
 		const x = width
-		width += STYLE.iconPx + STYLE.iconGapPx + digits + STYLE.gapPx
-		return [{ ...item, value, x, center: x + STYLE.iconPx + STYLE.iconGapPx + digits / 2 }]
+		width += STYLE.iconPx + digits + STYLE.gapPx
+		return [{ ...item, value, x, center: x + STYLE.iconPx + (STYLE.iconGapPx + digits) / 2 }]
 	})
 	return items.length > 0 ? { items, width } : null
 }
 
-function row(amounts: ArrayLike<number>): YieldRow | null {
-	return _line(
-		DEPOSITS.RESOURCES.map((resource, at) => ({
+function _world(score: number) {
+	return { path: WORLD, color: STAT_COLOR.css({ scale: "habitability", at: score }), label: `Habitability ${score}` }
+}
+
+function row({ amounts, score = 0 }: RowParams): YieldRow | null {
+	return _line([
+		{ ..._world(score), amount: score, plain: true },
+		...DEPOSITS.RESOURCES.map((resource, at) => ({
 			path: PATHS[resource],
 			color: STAT_COLOR.css({ scale: "resource", at }),
 			label: TEXT.capitalize(resource),
 			amount: amounts[at]!,
 		})),
-	)
+	])
 }
 
 function worlds(counts: ArrayLike<number>): YieldRow | null {
 	return _line(
 		Array.from(counts, (amount, at) => ({
-			path: WORLD,
-			color: STAT_COLOR.css({ scale: "habitability", at: at + 1 }),
-			label: `Habitability ${at + 1}`,
+			..._world(at + 1),
 			amount,
 		})).reverse(),
 	)

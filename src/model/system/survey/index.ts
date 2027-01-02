@@ -2,6 +2,7 @@ import { COLLISION } from "@/model/collision"
 import { CONTINENTS } from "@/model/continents"
 import type { Continents } from "@/model/continents/types"
 import { GEOLOGY } from "@/model/geology"
+import { HABITABILITY } from "@/model/habitability"
 import type { Setting } from "@/model/habitability/types"
 import { PLANET } from "@/model/planet"
 import { SEISMOLOGY } from "@/model/seismology"
@@ -127,6 +128,10 @@ function setting(ref: EntityRef): Setting {
 	}
 }
 
+function habitability(ref: EntityRef): number {
+	return ENTITIES.isStar(ref) || ENTITIES.isBelt(ref) ? 0 : HABITABILITY.score(setting(ref))
+}
+
 function faced(ref: EntityRef): number {
 	const { stars, bodies, moons } = ref.system
 	const own = _moonsOf(ref)
@@ -134,4 +139,4 @@ function faced(ref: EntityRef): number {
 	return stars.count + bodies.count + SURGES.facing({ bodies, moons, body: ENTITIES.bodyOf(ref), firstMoon, endMoon: firstMoon + own.length })
 }
 
-export const SURVEY = { quakes, kneading, continents, setting, faced }
+export const SURVEY = { quakes, kneading, continents, setting, habitability, faced }

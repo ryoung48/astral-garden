@@ -4,6 +4,7 @@ const AIRS = ["vacuum", "trace", "breathable", "exotic", "corrosive", "insidious
 const VACUUM = 0
 const TRACE = 1
 const BREATHABLE = 2
+const EXOTIC = 3
 const CORROSIVE = 4
 const INSIDIOUS = 5
 const GAS = 6
@@ -49,6 +50,7 @@ export const ATMOSPHERE = {
 	VACUUM,
 	TRACE,
 	BREATHABLE,
+	EXOTIC,
 	CORROSIVE,
 	INSIDIOUS,
 	GAS,

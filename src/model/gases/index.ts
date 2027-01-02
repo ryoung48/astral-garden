@@ -328,9 +328,10 @@ function dangers({ shares, air, pressure }: DangerParams): Dangers {
 	}
 }
 
-function hazardsIn({ hazards, toxic, flammable }: HazardParams): number {
-	const named = hazards & ATMOSPHERE.SULPHUR ? toxic.filter((gas) => gas !== SULFUR && gas !== SULFIDE) : toxic
-	return named.length + flammable.length > 0 ? hazards | ATMOSPHERE.GAS_MIX : hazards
+function hazardsIn({ air, hazards, toxic, flammable }: HazardParams): number {
+	const unnamed = hazards & ATMOSPHERE.SULPHUR ? toxic.filter((gas) => gas !== SULFUR && gas !== SULFIDE) : toxic
+	const poisons = air === ATMOSPHERE.EXOTIC ? 0 : unnamed.length
+	return poisons + flammable.length > 0 ? hazards | ATMOSPHERE.GAS_MIX : hazards
 }
 
 function ranked(shares: Float64Array): number[] {

@@ -136,7 +136,7 @@ test("the details explain the same life, heat and tides that the generator rolle
 		const warmth = { kelvin: at(table.kelvin), hottest: at(table.hottest), coldest: at(table.coldest) }
 		const points = at(table.luck) + BIOSPHERE.modifiers({ ...habitat, ...warmth }).reduce((sum, modifier) => sum + modifier, 0)
 		if (age < 0.1 || points < 2 || points > 8 || at(table.ecology) === BIOSPHERE.ENGINEERED || at(table.ecology) === BIOSPHERE.HOMEWORLD) continue
-		const suffocated = at(table.life) === 0 && at(table.air) === 3
+		const suffocated = at(table.life) === 0 && at(table.air) === ATMOSPHERE.EXOTIC
 		if (suffocated) continue
 		checked++
 		if (at(table.life) !== points) wrong++

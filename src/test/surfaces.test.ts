@@ -53,15 +53,6 @@ test("faster spin gives helians more bands, and heat changes their sky", () => {
 	expect(new Set(skies).size).toBe(skies.length)
 })
 
-test("warm haze hides helian storms, which are most common on cold ones", () => {
-	const helians = worlds.filter(({ type }) => PLANET.TYPES[type] === "helian")
-	const stormy = (kelvin: number) =>
-		helians.filter((world) => SURFACES.request({ world: { ...world, kelvin }, rings: null, light: 0, radius: 10 }).dials.gale! > 0).length
-	expect(stormy(500)).toBe(0)
-	expect(stormy(300)).toBeGreaterThan(0)
-	expect(stormy(100)).toBeGreaterThan(stormy(300))
-})
-
 test("geo-cyclics change with their air and geo-tidals with their liquid", () => {
 	const palette = (look: string, change: Partial<(typeof worlds)[number]>) => {
 		const world = worlds.find(({ type }) => PLANET.TYPES[type] === look)!

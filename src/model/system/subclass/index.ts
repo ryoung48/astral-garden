@@ -73,30 +73,30 @@ const _snowball: Rule = (subject) => {
 	if (kneading > SEISMOLOGY.DEAD) {
 		if (isCarbon(subject)) return "Iapetean"
 		if (kneading > SEISMOLOGY.LOW) return "Europan"
-		return subject.air === ATMOSPHERE.VACUUM ? "Enceladusian" : "Tritonic"
+		return subject.air === ATMOSPHERE.VACUUM ? "Enceladan" : "Tritonic"
 	}
 	if (_visiting(subject, BELTS.SNOW_KELVIN)) return "Erisian"
 	return isCarbon(subject) ? "Carbonian" : "Gelidian"
 }
 
 const _geoTidal: Rule = (subject) =>
-	isWet(subject) ? _bySea(subject, { water: isBreathable(subject) ? "Eupromethean" : "Promethean", ammonia: "Burian", methane: "Atlan" }) : null
+	isWet(subject) ? _bySea(subject, { water: isBreathable(subject) ? "Euprometh" : "Promethean", ammonia: "Burian", methane: "Atlan" }) : null
 
 const _geoCyclic: Rule = (subject) =>
 	_bySea(subject, {
-		water: _cycle(subject, { quiet: "Euarean", between: "Mesoarean", active: "Arean-Lacustric" }),
-		ammonia: _cycle(subject, { quiet: "Euutgardian", between: "Mesoutgardian", active: "Utgard-Lacustric" }),
-		methane: _cycle(subject, { quiet: "Eutitanian", between: "Mesotitanian", active: "Titan-Lacustric" }),
+		water: _cycle(subject, { quiet: "Euarean", between: "Mesoarean", active: "Arean" }),
+		ammonia: _cycle(subject, { quiet: "Euutgard", between: "Mesoutgard", active: "Utgardian" }),
+		methane: _cycle(subject, { quiet: "Eutitan", between: "Mesotitan", active: "Titanian" }),
 	})
 
 const _gaian: Rule = (subject) => {
 	const { frozen, water, age, stress, chemistry } = subject
 	if (chemistry === MAKEUP.SULFUR) return "Thiogaian"
-	if (chemistry === MAKEUP.CHLORINE) return "Chloritic Gaian"
-	if (frozen) return "Gaian-Gelidian"
+	if (chemistry === MAKEUP.CHLORINE) return "Chlorogaian"
+	if (frozen) return "Cryogaian"
 	if (isSteamy(subject)) return "Bathygaian"
 	if (!isBreathable(subject)) return age < OXYGEN_BEGINS ? "Eogaian" : age < OXYGEN_BUILT ? "Mesogaian" : "Gaian"
-	if (water > MOSTLY) return "Pelagic Gaian"
+	if (water > MOSTLY) return "Pelagaian"
 	if (water >= HALF) return "Continental"
 	return SEISMOLOGY.regime(stress) === SEISMOLOGY.DEAD ? "Paludial" : "Campian"
 }
@@ -105,26 +105,26 @@ const _tectonic: Rule = (subject) => {
 	if (!isWet(subject)) return null
 	return _bySea(subject, {
 		water: _gaian(subject)!,
-		ammonia: subject.thickness === ATMOSPHERE.VERY_DENSE ? "Bathyamunian" : "Amunian",
+		ammonia: subject.thickness === ATMOSPHERE.VERY_DENSE ? "Bathyamun" : "Amunian",
 		methane: "Tartarian",
 	})
 }
 
 const _oceanic: Rule = (subject) => {
 	if (!isWet(subject)) return null
-	const pelagic = subject.frozen ? "Pelagic-Gelidian" : subject.liquid === MAKEUP.DEEP ? "Bathypelagic" : isBreathable(subject) ? "Eupelagic" : "Pelagic"
+	const pelagic = subject.frozen ? "Cryopelagic" : subject.liquid === MAKEUP.DEEP ? "Bathyal" : isBreathable(subject) ? "Eupelagic" : "Pelagic"
 	return _bySea(subject, { water: pelagic, ammonia: "Nunnic", methane: "Teathic" })
 }
 
 const _vesperian: Rule = (subject) => {
 	if (!isWet(subject)) return null
-	if (subject.chemistry === MAKEUP.CHLORINE) return "Chlorivesperian"
-	if (subject.water < SCARCE || subject.thaw < 0) return "Janivesperian"
-	return isSteamy(subject) ? "Bathyvesperian" : "Euvesperian"
+	if (subject.chemistry === MAKEUP.CHLORINE) return "Chlorvesper"
+	if (subject.water < SCARCE || subject.thaw < 0) return "Janivesper"
+	return isSteamy(subject) ? "Bathyvesper" : "Euvesper"
 }
 
 const _helian: Rule = (subject) => {
-	if (isWet(subject)) return isBeyondSnow(subject) ? "Cryonebulous" : "Geonebulous"
+	if (isWet(subject)) return isBeyondSnow(subject) ? "Cryonebular" : "Geonebular"
 	if (isIce(subject)) return "Thean"
 	if (isClose(subject)) return isCarbon(subject) ? "Thetusean" : "Halcyonic"
 	if (isBeyondSnow(subject)) return null
@@ -143,13 +143,13 @@ const _jovian: Rule = (subject) => {
 const _rogue: Rule = ({ kind, surface, air }) => {
 	if (kind === PLANET.JOVIAN) return "Odyssian"
 	if (surface > SCORCHING) return "Kauketean"
-	if (surface > CLIMATE.FREEZING[MAKEUP.WATER]!) return "Stevensonian"
+	if (surface > CLIMATE.FREEZING[MAKEUP.WATER]!) return "Stevensian"
 	return air === ATMOSPHERE.GAS ? "Hauhetean" : "Nyxian"
 }
 
 const RULES: Partial<Record<PlanetType, Rule>> = {
-	"proto-dwarf": byMakeup({ metal: "Protoferrinian", rock: "Protolithian", carbon: "Protocarbonic", ice: "Protogelidian" }),
-	"proto-terrestrial": byMakeup({ metal: "Protolithic", rock: "Protolithic", carbon: "Protocarbonian", ice: "Protogelidic" }),
+	"proto-dwarf": byMakeup({ metal: "Protoferric", rock: "Protolith", carbon: "Protocarbon", ice: "Protogelid" }),
+	"proto-terrestrial": byMakeup({ metal: "Protolithic", rock: "Protolithic", carbon: "Protocarbic", ice: "Protogelic" }),
 	asteroid: byMakeup({ metal: "Metallic", rock: "Silicaceous", carbon: "Carbonaceous", ice: "Gelidaceous" }),
 	rockball: _rockball,
 	snowball: _snowball,

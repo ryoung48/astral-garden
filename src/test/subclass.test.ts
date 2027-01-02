@@ -44,7 +44,7 @@ test("names that promise a sea match the sea that is there", () => {
 })
 
 test("names that promise breathable air keep the promise", () => {
-	for (const { world } of named("Continental", "Campian", "Pelagic Gaian", "Eupelagic", "Eupromethean")) expect(world.air).toBe(ATMOSPHERE.BREATHABLE)
+	for (const { world } of named("Continental", "Campian", "Pelagaian", "Eupelagic", "Euprometh")) expect(world.air).toBe(ATMOSPHERE.BREATHABLE)
 })
 
 test("giants named for their water list water vapor", () => {
@@ -61,7 +61,7 @@ test("close giants and tellurics are named for it", () => {
 })
 
 test("rogue planets are named for having no star, and nothing else is", () => {
-	const rogues = ["Odyssian", "Kauketean", "Stevensonian", "Hauhetean", "Nyxian"]
+	const rogues = ["Odyssian", "Kauketean", "Stevensian", "Hauhetean", "Nyxian"]
 	for (const { ref } of named(...rogues)) expect(ENTITIES.isRogue(ref)).toBe(true)
 	for (const { name } of found.filter(({ ref }) => ENTITIES.isRogue(ref))) expect(rogues).toContain(name)
 })
@@ -76,5 +76,5 @@ test("about one vesperian in ten has chlorine seas, with air nobody can breathe"
 	expect(chlorine.length / vesperians.length).toBeGreaterThan(0.05)
 	expect(chlorine.length / vesperians.length).toBeLessThan(0.15)
 	for (const { world } of chlorine) expect(world.air).not.toBe(ATMOSPHERE.BREATHABLE)
-	for (const { world } of named("Chlorivesperian")) expect(world.chemistry).toBe(MAKEUP.CHLORINE)
+	for (const { world } of named("Chlorvesper")) expect(world.chemistry).toBe(MAKEUP.CHLORINE)
 })

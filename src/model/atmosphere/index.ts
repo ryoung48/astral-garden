@@ -1,4 +1,4 @@
-import type { Atmosphere, AtmosphereParams, CodeParams, Profile, YouthParams } from "@/model/atmosphere/types"
+import type { Atmosphere, AtmosphereParams, CodeParams, Profile, ThinnedParams, YouthParams } from "@/model/atmosphere/types"
 import { PLANET } from "@/model/planet"
 import { DICE } from "@/shared/dice"
 import type { Rng } from "@/shared/random/types"
@@ -64,6 +64,7 @@ const CAUSTIC_ROLL = 12
 const CORROSIVE_MAX_ROLL = Float64Array.of(3, 5, 7, 10, Number.POSITIVE_INFINITY)
 
 const MIN_BAR = Float64Array.of(0, 0.1, 0.43, 0.7, 1.5, 2.5, 0.7, 100, 1000)
+const LEAST_TRACE_BAR = 0.001
 const MAX_BAR = Float64Array.of(0.0009, 0.42, 0.69, 1.49, 2.49, 10, 1.49, 1000, 5000)
 
 const PRIMORDIAL_BAR = { min: 10, max: 3000 }
@@ -156,7 +157,7 @@ function _hazards({ rng, age, air, thickness }: AtmosphereParams & Profile): num
 }
 
 function _pressure({ rng, type, air, thickness, oddity }: AtmosphereParams & Profile): number {
-	if (air === TRACE) return rng.uniform({ min: 0.001, max: 0.09 })
+	if (air === TRACE) return rng.uniform({ min: LEAST_TRACE_BAR, max: 0.09 })
 	if (oddity === STEAM) return rng.uniform({ min: 2.5, max: 5 })
 	const min = type === PANTHALASSIC && (thickness === STANDARD || thickness === UNUSUAL) ? 1 : MIN_BAR[thickness]!
 	return rng.uniform({ min, max: MAX_BAR[thickness]! })
@@ -168,6 +169,18 @@ function roll(params: AtmosphereParams): Atmosphere {
 	let hazards = caustic ? GAS_MIX | CORROSION : tainted ? _hazards(profile) : 0
 	if (params.irradiated && air !== VACUUM && air !== TRACE) hazards |= RADIOACTIVE
 	return { air, thickness, oddity, hazards, pressure: _pressure(profile) }
+}
+
+function thinned({ air, hazards, pressure }: ThinnedParams): Atmosphere {
+	if (pressure < LEAST_TRACE_BAR) return { air: VACUUM, thickness: 0, oddity: 0, hazards: 0, pressure }
+	if (pressure < MIN_BAR[VERY_THIN]!) return { air: TRACE, thickness: 0, oddity: 0, hazards: 0, pressure }
+	return {
+		air: air === BREATHABLE ? EXOTIC : air,
+		thickness: MIN_BAR.subarray(0, UNUSUAL).findLastIndex((least) => least <= pressure),
+		oddity: 0,
+		hazards: hazards & ~(LOW_OXYGEN | HIGH_OXYGEN),
+		pressure,
+	}
 }
 
 function primordial(rng: Rng): Atmosphere {
@@ -220,6 +233,7 @@ export const ATMOSPHERE = {
 	SULPHUR,
 	CODES,
 	roll,
+	thinned,
 	primordial,
 	youthCode,
 	codeOf,

@@ -148,3 +148,31 @@ test("every mix adds up, and only breathable air holds much oxygen", () => {
 	}
 	expect(broken).toBe(0)
 })
+
+test("air freezes onto the coldest worlds instead of leaving full pressure of helium", () => {
+	let bare = 0
+	let broken = 0
+	for (let index = 0; index < 150; index++) {
+		const system = SYSTEM.generate({ seed: "garden", system: index })
+		for (const worlds of [system.bodies, system.moons]) {
+			for (let row = 0; row < worlds.count; row++) {
+				const air = worlds.air[row]!
+				if (air === ATMOSPHERE.GAS || worlds.kind[row] === PLANET.BELT) continue
+				if (air === ATMOSPHERE.VACUUM && worlds.pressure[row]! >= 0.001) broken++
+				if (air === ATMOSPHERE.TRACE && worlds.pressure[row]! >= 0.1) broken++
+				if (air > ATMOSPHERE.TRACE && worlds.pressure[row]! < 0.1) broken++
+				if (worlds.kelvin[row]! < 30 && worlds.pressure[row]! < 0.1) bare++
+			}
+		}
+	}
+	expect(broken).toBe(0)
+	expect(bare).toBeGreaterThan(0)
+})
+
+test("a frozen nitrogen world keeps only its vapor, and a temperate one keeps everything", () => {
+	const bars = GASES.partials(TITAN)
+	const all = bars.reduce((sum, bar) => sum + bar, 0)
+	expect(all).toBeCloseTo(TITAN.pressure, 5)
+	expect(GASES.unfrozen({ bars: GASES.partials(EARTH), kelvin: EARTH.kelvin })).toBeCloseTo(1, 1)
+	expect(GASES.unfrozen({ bars, kelvin: 35 })).toBeLessThan(all * 0.1)
+})

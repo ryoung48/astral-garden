@@ -1,6 +1,6 @@
 import React, { useId, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import type { Stat } from "@/shared/stat/types"
+import type { Stat, StatInput } from "@/shared/stat/types"
 import { Swatch } from "@/ui/components/primitives/Swatch"
 import { STAT_COLOR } from "@/ui/components/stat-color"
 import "./tooltip.css"
@@ -23,6 +23,28 @@ type TooltipProps = {
 
 const GAP_PX = 8
 
+const Inputs: React.FC<{ inputs: StatInput[]; tinted: boolean }> = ({ inputs, tinted }) => (
+	<dl>
+		{inputs.map(({ label, value, note, tint, parts }) => (
+			<div key={label}>
+				<dt>{label}</dt>
+				{value && (
+					<dd>
+						{tinted && <Swatch color={tint ? STAT_COLOR.css(tint) : STAT_COLOR.neutral} shape="round" />}
+						{value}
+					</dd>
+				)}
+				{note && <dd className="tooltip-note">{note}</dd>}
+				{parts && (
+					<dd className="tooltip-parts">
+						<Inputs inputs={parts} tinted={tinted} />
+					</dd>
+				)}
+			</div>
+		))}
+	</dl>
+)
+
 const Bubble: React.FC<{ id: string; anchor: Element; side: Side; stat: TooltipProps["stat"] }> = ({ id, anchor, side, stat: { inputs, note } }) => {
 	const bubble = useRef<HTMLDivElement>(null)
 	useLayoutEffect(() => {
@@ -36,22 +58,10 @@ const Bubble: React.FC<{ id: string; anchor: Element; side: Side; stat: TooltipP
 		style.left = `${Math.max(GAP_PX, Math.min(beside ? at.right + GAP_PX : at.left, right))}px`
 		style.top = `${Math.max(GAP_PX, top)}px`
 	})
-	const tinted = inputs.some(({ tint }) => tint)
 	return createPortal(
 		<div role="tooltip" id={id} ref={bubble} className="tooltip">
 			{note && <p>{note}</p>}
-			<dl>
-				{inputs.map(({ label, value, note: detail, tint }) => (
-					<div key={label}>
-						<dt>{label}</dt>
-						<dd>
-							{tinted && <Swatch color={tint ? STAT_COLOR.css(tint) : STAT_COLOR.neutral} shape="round" />}
-							{value}
-						</dd>
-						{detail && <dd className="tooltip-note">{detail}</dd>}
-					</div>
-				))}
-			</dl>
+			<Inputs inputs={inputs} tinted={inputs.some(({ tint }) => tint)} />
 		</div>,
 		document.body,
 	)

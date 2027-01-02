@@ -1,7 +1,9 @@
+import { ATMOSPHERE } from "@/model/atmosphere"
 import { BIOSPHERE } from "@/model/biosphere"
 import { CLIMATE } from "@/model/climate"
 import { MAKEUP } from "@/model/climate/makeup"
 import type { Sunlight } from "@/model/climate/types"
+import { GASES } from "@/model/gases"
 import { GEOLOGY } from "@/model/geology"
 import { MOON } from "@/model/moon"
 import { ORBIT } from "@/model/orbit"
@@ -11,6 +13,8 @@ import { SPECTRUM } from "@/model/star/spectrum"
 import type {
 	BlanketOfParams,
 	Conditions,
+	FreezeParams,
+	Frost,
 	PlanetParams,
 	SeismicOfParams,
 	SettleParams,
@@ -37,6 +41,9 @@ const DRIED = new Map([
 	[PLANET.type("panthalassic"), PLANET.type("helian")],
 ])
 const HOTTEST_TIDE = 1500
+const WARMEST_FROST = 200
+const COLLAPSE_SHARE = 0.1
+const SETTLED_SHARE = 0.99
 const DAY_STEP = 4
 const JOVIAN_DAY_STEP = 2
 const NO_TWIN = -1
@@ -101,6 +108,51 @@ function write({ worlds, row, climate, spin, heat }: WriteParams): void {
 	worlds.heat[row] = heat
 }
 
+function _freezeOut({ worlds, row, sun, place, warmth }: FreezeParams): Frost {
+	const air = worlds.air[row]!
+	const kept = { place, warmth }
+	if (air === ATMOSPHERE.VACUUM || air === ATMOSPHERE.GAS || warmth.kelvin > WARMEST_FROST) return kept
+	const { pressure, greenhouse } = place
+	const bars = GASES.partials({
+		air,
+		pressure,
+		greenhouse,
+		age: sun.age,
+		warmth: ORBIT.kelvin(place),
+		kelvin: warmth.kelvin,
+		life: BIOSPHERE.STERILE,
+		type: worlds.type[row]!,
+		material: worlds.material[row]!,
+		diameter: worlds.diameter[row]!,
+		mass: worlds.mass[row]!,
+		thickness: worlds.thickness[row]!,
+		oddity: worlds.oddity[row]!,
+		hazards: worlds.hazards[row]!,
+		chemistry: worlds.chemistry[row]!,
+		liquid: worlds.liquid[row]!,
+		water: worlds.water[row]!,
+	})
+	let left = pressure
+	let next = GASES.unfrozen({ bars, kelvin: warmth.kelvin })
+	if (next > pressure * COLLAPSE_SHARE) return kept
+	let frosted = place
+	let cooled = warmth
+	while (next < left * SETTLED_SHARE) {
+		left = next
+		frosted = { ...place, pressure: left, greenhouse: greenhouse * Math.sqrt(left / pressure) }
+		cooled = CLIMATE.warm({ ...frosted, molten: false })
+		next = GASES.unfrozen({ bars, kelvin: cooled.kelvin })
+	}
+	const atmosphere = ATMOSPHERE.thinned({ air, hazards: worlds.hazards[row]!, pressure: left })
+	worlds.air[row] = atmosphere.air
+	worlds.thickness[row] = atmosphere.thickness
+	worlds.oddity[row] = atmosphere.oddity
+	worlds.hazards[row] = atmosphere.hazards
+	worlds.pressure[row] = atmosphere.pressure
+	worlds.greenhouse[row] = frosted.greenhouse
+	return { place: frosted, warmth: cooled }
+}
+
 function seismicOf({ worlds, row }: SeismicOfParams): number {
 	return worlds.heat[row]! + Math.min(HOTTEST_TIDE, worlds.surge[row]!)
 }
@@ -114,7 +166,7 @@ function blanketOf({ worlds, row, luminosity }: BlanketOfParams): number {
 function _settle({ worlds, row, sun, axis, eccentricity, years, rng, scorched, glow = 0 }: SettleParams): void {
 	if (GEOLOGY.melts({ kind: worlds.kind[row]!, stress: worlds.heat[row]! + worlds.surge[row]! })) worlds.type[row] = PLANET.MELTBALL
 	const blanket = blanketOf({ worlds, row, luminosity: sun.luminosity })
-	const place = {
+	const formed = {
 		luminosity: sun.luminosity,
 		axis,
 		eccentricity,
@@ -128,7 +180,9 @@ function _settle({ worlds, row, sun, axis, eccentricity, years, rng, scorched, g
 		liquid: worlds.liquid[row]!,
 		pressure: worlds.pressure[row]!,
 	}
-	let warmth = CLIMATE.warm({ ...place, molten: worlds.liquid[row] === MAKEUP.MOLTEN })
+	const frost = _freezeOut({ worlds, row, sun, place: formed, warmth: CLIMATE.warm({ ...formed, molten: worlds.liquid[row] === MAKEUP.MOLTEN }) })
+	const { place } = frost
+	let { warmth } = frost
 	if (warmth.kelvin > CLIMATE.BOILING_AWAY && worlds.liquid[row] !== MAKEUP.MOLTEN && worlds.kind[row] !== PLANET.JOVIAN) {
 		warmth = CLIMATE.warm({ ...place, molten: true })
 		worlds.liquid[row] = MAKEUP.MOLTEN

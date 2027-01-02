@@ -1,3 +1,4 @@
+import { COLLISION } from "@/model/collision"
 import { CONTINENTS } from "@/model/continents"
 import type { Continents } from "@/model/continents/types"
 import { GEOLOGY } from "@/model/geology"
@@ -57,6 +58,11 @@ function _heating(ref: EntityRef): Heating {
 	return { residual, flexing: heat - residual, surge: worlds.surge[row]! }
 }
 
+function _impact(ref: EntityRef): number {
+	const collision = ENTITIES.collisionOf(ref)
+	return collision ? COLLISION.shock(collision) : 0
+}
+
 function kneading(ref: EntityRef): number {
 	const { flexing, surge } = _heating(ref)
 	return SEISMOLOGY.regime(flexing + surge)
@@ -66,7 +72,9 @@ function quakes(ref: EntityRef): Quakes {
 	const { worlds, row } = ENTITIES.rowOf(ref)
 	const { residual, flexing, surge } = _heating(ref)
 	const tides = _tides(ref)
-	const stress = worlds.heat[row]! + surge
+	const impact = _impact(ref)
+	const calm = worlds.heat[row]! + surge
+	const stress = calm + impact
 	const crust = SEISMOLOGY.crust({
 		rng: _stream({ stage: "crust", ref }),
 		kind: worlds.kind[row]!,
@@ -76,9 +84,9 @@ function quakes(ref: EntityRef): Quakes {
 		kelvin: worlds.kelvin[row]!,
 		gravity: PLANET.gravity(ENTITIES.worldOf(ref)),
 		age: ENTITIES.sunOf(ref).age,
-		stress,
+		stress: calm,
 	})
-	return { residual, flexing, tides, surge, stress, regime: SEISMOLOGY.regime(stress), crust }
+	return { residual, flexing, tides, surge, impact, stress, regime: SEISMOLOGY.regime(stress), crust }
 }
 
 function continents(ref: EntityRef): Continents {
@@ -100,8 +108,9 @@ function _bombarded(ref: EntityRef): boolean {
 function setting(ref: EntityRef): Setting {
 	const { worlds, row } = ENTITIES.rowOf(ref)
 	const surge = worlds.surge[row]!
+	const impact = _impact(ref)
 	return {
-		stress: worlds.heat[row]! + surge,
+		stress: worlds.heat[row]! + surge + impact,
 		surge,
 		size: worlds.size[row]!,
 		air: worlds.air[row]!,
@@ -114,6 +123,7 @@ function setting(ref: EntityRef): Setting {
 		gravity: PLANET.gravity({ mass: worlds.mass[row]!, diameter: worlds.diameter[row]! }),
 		facesStar: worlds.lock[row] === TIDES.STAR,
 		bombarded: _bombarded(ref),
+		colliding: impact > 0,
 	}
 }
 

@@ -210,16 +210,17 @@ function _isTwin(ref: EntityRef): boolean {
 function _featureBits(ref: EntityRef): number {
 	const { worlds, row } = ENTITIES.rowOf(ref)
 	const planet = !ENTITIES.isMoon(ref)
+	const colliding = ENTITIES.collisionOf(ref) !== null
 	return flags(
 		_hasLiquidWater(ref),
 		worlds.ecology[row] === BIOSPHERE.HOMEWORLD,
-		SEISMOLOGY.regime(worlds.heat[row]! + worlds.surge[row]!) === SEISMOLOGY.EXTREME,
+		colliding || SEISMOLOGY.regime(worlds.heat[row]! + worlds.surge[row]!) === SEISMOLOGY.EXTREME,
 		ENTITIES.isTrojan(ref),
 		planet && ref.system.bodies.center[row] === REGIONS.BARYCENTER,
 		!planet && worlds.diameter[row]! >= OVERSIZED * ref.system.bodies.diameter[ref.system.moons.body[row]!]!,
 		_isTwin(ref),
 		ENTITIES.isRogue(ref),
-		ENTITIES.collisionOf(ref) !== null,
+		colliding,
 	)
 }
 

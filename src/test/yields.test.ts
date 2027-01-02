@@ -25,7 +25,7 @@ test("a system's total adds up its station deposits and counts its worlds by hab
 			const score = SURVEY.habitability(ref)
 			const native = NATIVES.kindOf(ref)
 			if (native >= 0) expected[DEPOSIT_TOTALS.NATIVES_FROM + native]!++
-			if (score > 0 && native !== NATIVES.PRIMITIVES) expected[DEPOSIT_TOTALS.KINDS + Math.min(score, 10) - 1]!++
+			if (score > 0) expected[DEPOSIT_TOTALS.KINDS + Math.min(score, 10) - 1]!++
 			if (DEPOSITS.isHabitable(ref)) continue
 			for (const [resource, amount] of DEPOSITS.of(ref).entries()) expected[resource]! += amount
 		}

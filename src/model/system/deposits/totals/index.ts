@@ -24,7 +24,7 @@ function of({ seed, systems, homes }: TotalsParams): Uint16Array {
 			const score = SURVEY.habitability(ref)
 			const native = NATIVES.kindOf(ref)
 			if (native !== NATIVES.NONE) totals[at * STRIDE + NATIVES_FROM + native]!++
-			if (score > 0 && native !== NATIVES.PRIMITIVES) totals[at * STRIDE + KINDS + Math.min(score, SCORES) - 1]!++
+			if (score > 0) totals[at * STRIDE + KINDS + Math.min(score, SCORES) - 1]!++
 			if (DEPOSITS.isHabitable(ref)) continue
 			DEPOSITS.fill({ ...ref, amounts })
 			for (let resource = 0; resource < KINDS; resource++) totals[at * STRIDE + resource]! += amounts[resource]!

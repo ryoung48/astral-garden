@@ -5,6 +5,7 @@ import type { ScaleParams, Table, TableParams, Vein, Veins } from "@/model/syste
 const { RESOURCES } = DEPOSIT_CATALOG
 const NOTHING = 100
 const TRADE = 8.6
+const ALLOYS = 2.5
 const scaled = ({ veins, by }: ScaleParams): Vein[] => veins.map(([amount, weight], at) => [amount, weight * (typeof by === "number" ? by : by[at]!)])
 const table = ({ nothing = NOTHING, veins }: TableParams): Table => {
 	const rows = Object.entries(veins).flatMap(([id, found]) =>
@@ -27,10 +28,6 @@ const COMMON: Vein[] = [
 ]
 const SCARCE: Vein[] = [
 	[1, 1.5],
-	[2, 0.5],
-]
-const ALLOYS: Vein[] = [
-	[1, 2],
 	[2, 0.5],
 ]
 const CRYSTALS: Vein[] = [
@@ -89,8 +86,8 @@ export const SITES = {
 	barren: table({ veins: { minerals: COMMON } }),
 	frozen: table({ veins: { minerals: scaled({ veins: COMMON, by: 0.5 }), "rare crystals": CRYSTALS, "engineering research": ENGINEERING } }),
 	molten: table({
-		veins: { minerals: scaled({ veins: COMMON, by: 0.5 }), energy: COMMON, alloys: ALLOYS, "volatile motes": SCARCE },
-		nothing: NOTHING + TRADE / 2,
+		veins: { minerals: scaled({ veins: COMMON, by: 0.5 }), energy: COMMON, "volatile motes": SCARCE },
+		nothing: NOTHING + TRADE / 2 + ALLOYS,
 	}),
 	toxic: table({
 		veins: { minerals: scaled({ veins: COMMON, by: 0.5 }), "exotic gas": SCARCE, zro: ZRO, "society research": SOCIETY },
@@ -101,8 +98,8 @@ export const SITES = {
 		nothing: NOTHING + TRADE,
 	}),
 	"rocky asteroids": table({
-		veins: { minerals: scaled({ veins: COMMON, by: [2, 3, 4, 5] }), alloys: ALLOYS, "volatile motes": SCARCE },
-		nothing: NOTHING + 2 * TRADE,
+		veins: { minerals: scaled({ veins: COMMON, by: [2, 3, 4, 5] }), "volatile motes": SCARCE },
+		nothing: NOTHING + 2 * TRADE + ALLOYS,
 	}),
 	"icy asteroids": table({ veins: { energy: COMMON, "exotic gas": SCARCE, "rare crystals": CRYSTALS }, nothing: NOTHING + 2 * TRADE }),
 	"cool star": table({ veins: shining({ energy: [1.5, 2, 2.5, 3], physics: 1.5 }) }),

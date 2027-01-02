@@ -2,7 +2,6 @@ const RESOURCES = [
 	"energy",
 	"minerals",
 	"food",
-	"alloys",
 	"exotic gas",
 	"rare crystals",
 	"volatile motes",

@@ -69,7 +69,7 @@ export const STAT_TOKENS = {
 		habitability: ["#9e0142", "#d53e4f", "#f46d43", "#fdae61", "#fee08b", "#ffffbf", "#e6f598", "#abdda4", "#66c2a5", "#3288bd", "#5e4fa2"],
 		danger: ["#10b981", "#f43f5e"],
 		source: ["#64748b", "#f59e0b", "#0ea5e9"],
-		resource: ["#facc15", "#ef4444", "#4ade80", "#a78bfa", "#2dd4bf", "#f472b6", "#fb923c", "#818cf8", "#38bdf8", "#86efac", "#fdba74", "#475569"],
+		resource: ["#facc15", "#ef4444", "#4ade80", "#2dd4bf", "#f472b6", "#fb923c", "#818cf8", "#38bdf8", "#86efac", "#fdba74", "#475569"],
 	},
 	steps: {
 		rotation: { from: TIDES.DAY_FROM, colors: ["#4eb6a4", "#94c796", "#f1d08c", "#f7b67b", "#f18c6e", "#b57de2"] },

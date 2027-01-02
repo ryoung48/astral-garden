@@ -121,7 +121,6 @@ const RESOURCE_TEXT: Partial<Record<Resource, string>> = {
 	energy: "power credits",
 	minerals: "ore metal mining",
 	food: "farm crops",
-	alloys: "metal",
 	"exotic gas": "rare strategic",
 	"rare crystals": "strategic",
 	"volatile motes": "rare strategic explosive",

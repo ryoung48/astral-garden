@@ -10,6 +10,7 @@ import type { DesignationParams, EntityRef } from "@/model/system/entities/types
 import { CONDITION_STATS } from "@/model/system/stats/conditions"
 import { GROUND_STATS } from "@/model/system/stats/ground"
 import { LIFE_STATS } from "@/model/system/stats/life"
+import { RESOURCE_STATS } from "@/model/system/stats/resources"
 import { SPIN_STATS } from "@/model/system/stats/spin"
 import type { PathParams } from "@/model/system/stats/types"
 import type { System } from "@/model/system/types"
@@ -280,10 +281,14 @@ function _moon(ref: DesignationParams): Stat[] {
 	]
 }
 
-function entity(ref: DesignationParams): Stat[] {
+function _described(ref: DesignationParams): Stat[] {
 	if (ENTITIES.isMoon(ref)) return _moon(ref)
 	if (ENTITIES.isRogue(ref)) return _rogue(ref)
 	return ENTITIES.isStar(ref) ? _star(ref) : _body(ref)
+}
+
+function entity(ref: DesignationParams): Stat[] {
+	return [..._described(ref), RESOURCE_STATS.of(ref)]
 }
 
 function overview(system: System): Stat[] {

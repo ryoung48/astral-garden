@@ -18,6 +18,7 @@ export type Scale =
 	| "warming"
 	| "danger"
 	| "source"
+	| "resource"
 
 export type Tint = { scale: Scale; at: number }
 

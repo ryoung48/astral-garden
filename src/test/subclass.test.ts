@@ -4,6 +4,7 @@ import { MAKEUP } from "@/model/climate/makeup"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { ENTITIES } from "@/model/system/entities"
+import { CONDITION_STATS } from "@/model/system/stats/conditions"
 import { SUBCLASS } from "@/model/system/subclass"
 import { GPU_TEST } from "@/test/gpu"
 
@@ -44,6 +45,13 @@ test("names that promise a sea match the sea that is there", () => {
 
 test("names that promise breathable air keep the promise", () => {
 	for (const { world } of named("Continental", "Campian", "Pelagic Gaian", "Eupelagic", "Eupromethean")) expect(world.air).toBe(ATMOSPHERE.BREATHABLE)
+})
+
+test("giants named for their water list water vapor", () => {
+	for (const { ref } of named("Poseidonic", "Brammian")) {
+		const composition = CONDITION_STATS.of(ref)[0]!.inputs!.find(({ label }) => label === "Composition")!
+		expect(composition.parts!.map(({ label }) => label)).toContain("Water vapor")
+	}
 })
 
 test("close giants and tellurics are named for it", () => {

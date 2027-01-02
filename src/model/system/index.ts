@@ -1,4 +1,5 @@
 import { MOON } from "@/model/moon"
+import { BELTS } from "@/model/system/belts"
 import { BODIES } from "@/model/system/bodies"
 import { CONDITIONS } from "@/model/system/conditions"
 import { HOMEWORLD } from "@/model/system/homeworld"
@@ -22,6 +23,10 @@ function _mostMoons({ kind, count }: Slots): number {
 	return most
 }
 
+function _mostBelts({ slots, young }: CapacityParams): number {
+	return young ? slots.count : slots.kind.subarray(0, slots.count).filter((kind) => kind === SLOTS.BELT).length
+}
+
 function _mostBodies({ slots, young }: CapacityParams): number {
 	const trojans = slots.trojans.reduce((total, count) => total + count, 0)
 	return slots.count * (young ? BODIES.MOST_PER_YOUNG_SLOT : 1) + trojans
@@ -37,13 +42,17 @@ function _around({ stars, seed, capital, draft, room: held }: AroundParams): Sys
 		const rng = (stage: string) => RANDOM.create(RANDOM.seedToNumber(`${stage}:${seed}:${around}`))
 		return { rng, region, slots: SLOTS.place({ rng, stars, regions, region, worlds, anomalies, capital }) }
 	})
-	const capacity = placed.reduce(
-		(sum, { region, slots }) => sum + _mostBodies({ slots, young: YOUTH.isYoung(CONDITIONS.sunlight({ stars, regions, region })) }),
-		0,
-	)
+	let mostBodies = 0
+	let mostBelts = 0
+	for (const { region, slots } of placed) {
+		const held = { slots, young: YOUTH.isYoung(CONDITIONS.sunlight({ stars, regions, region })) }
+		mostBodies += _mostBodies(held)
+		mostBelts += _mostBelts(held)
+	}
 	const mostMoons = placed.reduce((sum, { slots }) => sum + _mostMoons(slots), 0)
-	const room = ROOM.clear({ room: held, capacities: { bodies: capacity, belts: capacity, moons: mostMoons } })
+	const room = ROOM.clear({ room: held, capacities: { bodies: mostBodies + mostBelts * BELTS.MOST_ASTEROIDS, belts: mostBelts, moons: mostMoons } })
 	for (const { rng, region, slots } of placed) BODIES.fill({ rng, stars, regions, region, slots, draft, ...room })
+	if (!draft) BODIES.addAsteroids({ rng: stream("asteroids"), climates: stream("asteroid-climates"), stars, regions, ...room })
 	return { stars, ...room }
 }
 

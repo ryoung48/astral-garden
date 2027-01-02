@@ -31,8 +31,8 @@ test("every main star offers something", () => {
 	for (const { amounts } of found.filter((body) => isStar(body) && body.ref.entity === 0)) expect(Math.max(...amounts)).toBeGreaterThan(0)
 })
 
-test("bodies other than belts and habitable worlds offer one thing at most", () => {
-	for (const { amounts } of found.filter(({ site }) => !SETTLED.includes(site) && !site.endsWith("asteroids"))) {
+test("bodies other than habitable worlds offer one thing at most", () => {
+	for (const { amounts } of found.filter(({ site }) => !SETTLED.includes(site))) {
 		expect(amounts.filter((amount) => amount > 0).length).toBeLessThanOrEqual(1)
 	}
 })
@@ -60,11 +60,17 @@ test("rare resources stay where Stellaris puts them", () => {
 	}
 })
 
+test("habitable worlds show what a full planet makes: 8 per slot of common resources, 3 of rare ones", () => {
+	for (const { amounts } of at(...SETTLED)) {
+		for (const [resource, amount] of amounts.entries()) expect(amount % (resource <= DEPOSITS.RESOURCES.indexOf("food") ? 8 : 3)).toBe(0)
+	}
+})
+
 test("habitable worlds always have energy, minerals and food", () => {
 	for (const body of at(...SETTLED)) {
-		expect(amountOf(body, "energy")).toBeGreaterThanOrEqual(3)
-		expect(amountOf(body, "minerals")).toBeGreaterThanOrEqual(1)
-		expect(amountOf(body, "food")).toBeGreaterThanOrEqual(3)
+		expect(amountOf(body, "energy")).toBeGreaterThanOrEqual(24)
+		expect(amountOf(body, "minerals")).toBeGreaterThanOrEqual(8)
+		expect(amountOf(body, "food")).toBeGreaterThanOrEqual(24)
 	}
 })
 

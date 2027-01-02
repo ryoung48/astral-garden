@@ -29,3 +29,5 @@ export type BeltParams = RegionRef & {
 export type ShareParams = { rng: Rng; base: Uint8Array; die: Float64Array; row: number }
 
 export type BeltRef = { belts: Belts; belt: number }
+
+export type RollParams = BeltRef & { rng: Rng }

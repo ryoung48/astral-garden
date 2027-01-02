@@ -27,6 +27,10 @@
 	cursor: pointer;
 }
 
+.system-plot [data-badge] {
+	cursor: pointer;
+}
+
 .system-plot .system-belt {
 	fill: none;
 	stroke: transparent;

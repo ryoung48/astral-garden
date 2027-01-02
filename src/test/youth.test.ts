@@ -4,6 +4,7 @@ import { BIOSPHERE } from "@/model/biosphere"
 import { PLANET } from "@/model/planet"
 import { STAR } from "@/model/star"
 import { SYSTEM } from "@/model/system"
+import { ENTITIES } from "@/model/system/entities"
 import { SYSTEM_STARS } from "@/model/system/stars"
 import { YOUTH } from "@/model/youth"
 
@@ -24,6 +25,10 @@ function rows({ bodies }: (typeof young)[number]): number[] {
 	return Array.from({ length: bodies.count }, (_, body) => body)
 }
 
+function planets(system: (typeof young)[number]): number[] {
+	return rows(system).filter((body) => !ENTITIES.isAsteroid({ system, entity: system.stars.count + body }))
+}
+
 test("each kind of young system turns up", () => {
 	for (const group of [forming, growing, primordial]) expect(group.length).toBeGreaterThan(2)
 })
@@ -39,7 +44,7 @@ test("every planet around a protostar shares its orbit with a belt", () => {
 })
 
 test("under two million years only gas giants have formed, with no medium ones and no moons", () => {
-	const sizes = new Set(forming.flatMap(({ bodies }) => [...bodies.size.subarray(0, bodies.count)]))
+	const sizes = new Set(forming.flatMap((system) => planets(system).map((body) => system.bodies.size[body]!)))
 	expect([...sizes].every((size) => [PLANET.NO_SIZE, PLANET.SMALL_JOVIAN, PLANET.LARGE_JOVIAN].includes(size))).toBe(true)
 	expect(forming.every(({ moons }) => moons.count === 0)).toBe(true)
 })
@@ -74,7 +79,7 @@ test("about one in six primordial planets shares its orbit with another", () => 
 	for (const system of primordial) {
 		if (YOUTH.largest(system.sun) < 15) continue
 		const { bodies } = system
-		for (const body of rows(system)) {
+		for (const body of planets(system)) {
 			if (bodies.kind[body] === PLANET.BELT || bodies.trojanAngle[body] !== 0) continue
 			if (bodies.sharedWith[body] === ALONE) hosts++
 			else shared++

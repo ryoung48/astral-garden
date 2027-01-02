@@ -66,6 +66,11 @@ function sharedHost(ref: EntityRef): number {
 	return host === NONE ? NONE : ref.system.stars.count + host
 }
 
+function isAsteroid(ref: EntityRef): boolean {
+	const host = sharedHost(ref)
+	return host !== NONE && isBelt({ system: ref.system, entity: host })
+}
+
 function isTrojan(ref: EntityRef): boolean {
 	return _isBody(ref) && ref.system.bodies.trojanAngle[bodyOf(ref)] !== 0
 }
@@ -234,7 +239,7 @@ function designation({ within, ...ref }: DesignationParams): string {
 
 function label({ within, ...ref }: DesignationParams): string {
 	if (isRogue(ref)) return `${within} (planet)`
-	return isStar(ref) ? `${designation({ ...ref, within })} (star)` : `${name(ref)} (${isMoon(ref) ? "moon" : "planet"})`
+	return isStar(ref) ? `${designation({ ...ref, within })} (star)` : `${name(ref)} (${isMoon(ref) ? "moon" : isAsteroid(ref) ? "asteroid" : "planet"})`
 }
 
 function centerLabel({ within, system, entity }: DesignationParams): string {
@@ -263,6 +268,7 @@ export const ENTITIES = {
 	ringsOf,
 	beltOf,
 	sharedHost,
+	isAsteroid,
 	isTrojan,
 	sharersOf,
 	hostOf,

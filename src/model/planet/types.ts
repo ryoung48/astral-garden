@@ -30,3 +30,5 @@ export type Ground = { material: number; density: number }
 export type CarbonParams = PlanetBulk & { material: number; spectral: number }
 
 export type DensityParams = Pick<PlanetParams, "rng" | "size" | "axis" | "luminosity" | "age">
+
+export type AsteroidParams = { rng: Rng; material: number }

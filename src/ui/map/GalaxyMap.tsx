@@ -24,6 +24,7 @@ import "./map.css"
 
 export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) => {
 	const canvasRef = useRef<HTMLCanvasElement>(null)
+	const yieldsRef = useRef<HTMLCanvasElement>(null)
 	const frameRef = useRef<HTMLDivElement>(null)
 	const sceneRef = useRef<SceneHandle | null>(null)
 	const [visit, setVisit] = useState<Visit | null>(null)
@@ -39,6 +40,7 @@ export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) 
 	useEffect(() => {
 		const scene = SCENE.create({
 			canvas: canvasRef.current!,
+			yields: yieldsRef.current!,
 			frame: frameRef.current!,
 			galaxy,
 			seed: params.seed,
@@ -117,6 +119,7 @@ export const GalaxyMap: React.FC<GalaxyMapProps> = ({ galaxy, params, onBack }) 
 				tools={<ViewTools onZoom={(direction) => sceneRef.current?.zoomBy(direction)} onFit={() => sceneRef.current?.fit()} />}
 			>
 				<canvas ref={canvasRef} className="map-canvas" aria-label="Galaxy map. Drag to pan, scroll to zoom, click a star to open its system." />
+				<canvas ref={yieldsRef} className="map-yields" aria-label="What each system offers, under its star." />
 			</Shell>
 			{visit && (
 				<SystemScreen

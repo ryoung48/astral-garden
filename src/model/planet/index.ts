@@ -1,6 +1,7 @@
 import { ORBIT } from "@/model/orbit"
 import { CATALOG } from "@/model/planet/catalog"
 import type {
+	AsteroidParams,
 	CarbonParams,
 	DensityParams,
 	DiameterParams,
@@ -35,6 +36,7 @@ const JOVIAN = 4
 const type = (id: PlanetType) => CATALOG.TYPES.indexOf(id)
 const ANY_TYPE = -1
 const MELTBALL = type("meltball")
+const ASTEROID = type("asteroid")
 const FREEZING = Uint8Array.of(type("arid"), type("oceanic"), type("tectonic"))
 const CHTHONIAN = type("chthonian")
 
@@ -193,6 +195,10 @@ function seedOf({ mass, diameter }: PlanetBulk): number {
 	return (SINGLE_BITS[0]! ^ _mirrored(SINGLE_BITS[1]!)) >>> 0
 }
 
+function _density({ rng, material }: AsteroidParams): number {
+	return fround(DENSITY_BASE[material]! + fround(DENSITY_STEP[material]! * (DICE.two(rng) - 2)))
+}
+
 function _rockyGround({ rng, size, axis, luminosity, age }: DensityParams): Ground {
 	const adrift = luminosity === 0
 	const beyond = adrift ? DICE.one(rng) - 2 : ORBIT.numberOf(axis) - ORBIT.numberOf(ORBIT.habitableAxis(luminosity))
@@ -202,7 +208,13 @@ function _rockyGround({ rng, size, axis, luminosity, age }: DensityParams): Grou
 	else if (size >= 6) roll += 1
 	if (age > OLD_AGE) roll -= 1
 	const material = MATERIAL_MAX_ROLL.findIndex((highest) => roll <= highest)
-	return { material, density: fround(DENSITY_BASE[material]! + fround(DENSITY_STEP[material]! * (DICE.two(rng) - 2))) }
+	return { material, density: _density({ rng, material }) }
+}
+
+function asteroid({ rng, material }: AsteroidParams): Planet {
+	const diameter = rollDiameter({ rng, size: 0 })
+	const ground = material === CARBON ? MOSTLY_ROCK : material
+	return { type: ASTEROID, diameter, mass: massOf({ density: _density({ rng, material: ground }), diameter }), material }
 }
 
 function rollGround(params: DensityParams): Ground {
@@ -263,5 +275,6 @@ export const PLANET = {
 	densityOf,
 	gravity,
 	seedOf,
+	asteroid,
 	roll,
 }

@@ -4,7 +4,7 @@ import type { Stars } from "@/model/star/types"
 import type { Belts } from "@/model/system/belts/types"
 import type { Conditions } from "@/model/system/conditions/types"
 import type { Moons } from "@/model/system/moons/types"
-import type { Bands, RegionRef } from "@/model/system/regions/types"
+import type { Bands, RegionRef, Regions } from "@/model/system/regions/types"
 import type { Slots } from "@/model/system/slots/types"
 import type { Rng } from "@/shared/random/types"
 
@@ -34,6 +34,8 @@ export type FillParams = RegionRef & {
 	moons: Moons
 	draft: boolean
 }
+
+export type AsteroidsParams = { rng: Rng; climates: Rng; stars: Stars; regions: Regions; bodies: Bodies; belts: Belts; moons: Moons }
 
 export type Spot = { axis: number; mass: number }
 

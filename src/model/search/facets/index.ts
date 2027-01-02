@@ -195,6 +195,7 @@ function _featureBits(ref: EntityRef): number {
 		!planet && worlds.diameter[row]! >= OVERSIZED * ref.system.bodies.diameter[ref.system.moons.body[row]!]!,
 		_isTwin(ref),
 		ENTITIES.isRogue(ref),
+		ENTITIES.collisionOf(ref) !== null,
 	)
 }
 
@@ -325,6 +326,7 @@ const FACETS_LIST: Facet[] = [
 			{ label: "Oversized moon", note: "A moon at least 40% as wide as its planet. Ours is 27%.", words: "large big" },
 			{ label: "Twin planets", note: "Two worlds of similar size circling each other, always face to face.", words: "double binary same size moon" },
 			{ label: "Rogue planet", note: "Drifts between the stars, with no sun of its own.", words: "starless adrift orphan wandering" },
+			{ label: "Collided planets", note: "Two planets caught merging into one.", words: "collision colliding impact merging merged crash" },
 		],
 		bits: solid(_featureBits),
 	},

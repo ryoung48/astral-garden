@@ -27,9 +27,11 @@ export function useSurfaces({ system, layout, selected }: SurfacesParams): Surfa
 				const light = LAYOUT.lightAngle({ system, layout, entity })
 				const rings = ENTITIES.ringsOf({ system, entity })
 				const params = SURFACES.request({ world, rings, light, radius: layout.radius[entity]! })
-				const surface = await SURFACES_WORKER.draw(params)
+				const collision = ENTITIES.collisionOf({ system, entity })
+				const impact = collision && SURFACES.impact({ collision, light, radius: layout.radius[entity]! })
+				const surface = await SURFACES_WORKER.draw({ surface: params, impact })
 				if (!open) return surface.close()
-				drawn.set(entity, { surface, rings: rings && RING_ART.create({ rings, surface: params }) })
+				drawn.set(entity, { surface, reach: impact?.reach ?? SURFACES.REACH, rings: rings && RING_ART.create({ rings, surface: params }) })
 				setSurfaces(new Map(drawn))
 			}
 		}

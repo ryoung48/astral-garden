@@ -2,11 +2,12 @@ import { TOKENS } from "@/ui/components/tokens"
 import { WORKER } from "@/ui/workers/client"
 import { GLOBE } from "@/ui/workers/surfaces/globe"
 import { GPU } from "@/ui/workers/surfaces/gpu"
-import type { Gpu, Program, Uniform } from "@/ui/workers/surfaces/gpu/types"
+import type { Gpu, Program, Target, Uniform } from "@/ui/workers/surfaces/gpu/types"
 import { SHADERS } from "@/ui/workers/surfaces/shaders"
-import type { Kind, ShaderParams, SurfaceParams } from "@/ui/workers/surfaces/types"
+import type { CollideParams, DrawParams, GlobePicture, Kind, ShaderParams, SurfaceParams } from "@/ui/workers/surfaces/types"
 
 const { reach, star: starLight } = TOKENS.system.surface
+const { blaze, rock } = TOKENS.system.collision
 const SAMPLES = { width: 128, height: 64 }
 const SHORE_PASSES = 2
 const HEIGHT_CHANNEL = 2
@@ -41,10 +42,11 @@ function _program(name: string, source: () => string): Promise<Program> {
 }
 
 const _surface = (params: ShaderParams) => _program(`${params.kind}:${params.cloudy}`, () => SHADERS.surface(params))
+const _collided = () => _program("collided", () => SHADERS.collided)
 const _light = () => _program("light", () => SHADERS.light)
 
 async function _prepare(): Promise<void> {
-	await Promise.all([_light(), ...MOST_COMMON_FIRST.map(_surface)])
+	await Promise.all([_light(), ...MOST_COMMON_FIRST.map(_surface), _collided()])
 }
 
 function _rgb(colors: string[]): Float32Array {
@@ -78,7 +80,12 @@ async function _shore(program: Program, uniforms: Record<string, Uniform>): Prom
 	return shore
 }
 
-async function _draw({ pixels, kind, seed, dials, colors, relief, air, cloud, light, sunlight, rings, ...turn }: SurfaceParams): Promise<ImageBitmap> {
+function _resize(pixels: number): void {
+	gpu!.canvas.width = pixels
+	gpu!.canvas.height = pixels
+}
+
+async function _globe({ picture, pixels, kind, seed, dials, colors, relief, air, cloud, light, sunlight, rings, ...turn }: GlobePicture): Promise<void> {
 	const star = GLOBE.star({ light })
 	const cloudy = dials.cover! > 0
 	const [program, lighting] = await Promise.all([_surface({ kind, cloudy }), _light()])
@@ -96,12 +103,11 @@ async function _draw({ pixels, kind, seed, dials, colors, relief, air, cloud, li
 	if (SEAFARING.has(kind)) uniforms.uShore = await _shore(program, uniforms)
 	const target = gpu!.target(pixels, pixels)
 	await gpu!.runInSlices({ program, target, width: pixels, height: pixels, uniforms })
-	gpu!.canvas.width = pixels
-	gpu!.canvas.height = pixels
+	if (!picture) _resize(pixels)
 	gpu!.bind(target)
 	gpu!.run({
 		program: lighting,
-		target: null,
+		target: picture,
 		width: pixels,
 		height: pixels,
 		uniforms: {
@@ -125,10 +131,50 @@ async function _draw({ pixels, kind, seed, dials, colors, relief, air, cloud, li
 		},
 	})
 	gpu!.release(target)
+}
+
+async function _collide({ surface, impact: { other, size, apart, angle, toward, reach: wide, pixels } }: CollideParams): Promise<void> {
+	const program = await _collided()
+	const pictures: Target[] = []
+	for (const globe of [surface, other]) {
+		const picture = gpu!.picture(globe.pixels, globe.pixels)
+		pictures.push(picture)
+		await _globe({ ...globe, picture })
+	}
+	_resize(pixels)
+	for (const [unit, picture] of pictures.entries()) gpu!.bind(picture, unit)
+	const across = Math.sqrt(1 - toward * toward)
+	gpu!.run({
+		program,
+		target: null,
+		width: pixels,
+		height: pixels,
+		uniforms: {
+			uLarge: 0,
+			uSmall: 1,
+			uSeed: surface.seed,
+			uPixels: pixels,
+			uFinest: pixels / TEXELS_PER_WAVE,
+			uWide: wide,
+			uReach: reach,
+			uSize: size,
+			uApart: apart,
+			uToward: Float32Array.of(Math.cos(angle) * across, Math.sin(angle) * across, toward),
+			uStar: Float32Array.from(GLOBE.star(surface)),
+			uBlaze: _rgb(blaze),
+			uRock: _rgb(rock),
+		},
+	})
+	for (const picture of pictures) gpu!.release(picture)
+}
+
+async function _draw({ surface, impact }: DrawParams): Promise<ImageBitmap> {
+	if (impact) await _collide({ surface, impact })
+	else await _globe({ ...surface, picture: null })
 	return gpu!.canvas.transferToImageBitmap()
 }
 
-function draw(params: SurfaceParams): Promise<ImageBitmap> {
+function draw(params: DrawParams): Promise<ImageBitmap> {
 	const next = last.then(() => _draw(params))
 	last = next.catch(() => undefined)
 	return next

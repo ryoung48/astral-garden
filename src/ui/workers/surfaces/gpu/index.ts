@@ -1,4 +1,4 @@
-import type { Gpu, Parallel, Program, RunParams, Target } from "@/ui/workers/surfaces/gpu/types"
+import type { Gpu, Parallel, Program, RunParams, Target, TargetParams } from "@/ui/workers/surfaces/gpu/types"
 
 const SLICE_PIXELS = 48_000
 const POLL_MS = 4
@@ -39,14 +39,16 @@ async function _program(gl: WebGL2RenderingContext, vertex: string, fragment: st
 	return { handle, uniforms }
 }
 
-function _target(gl: WebGL2RenderingContext, width: number, height: number): Target {
+function _target(gl: WebGL2RenderingContext, { width, height, picture }: TargetParams): Target {
 	const frame = gl.createFramebuffer()
 	gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
 	const texture = gl.createTexture()
 	gl.bindTexture(gl.TEXTURE_2D, texture)
-	gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, width, height)
-	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
-	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+	gl.texStorage2D(gl.TEXTURE_2D, 1, picture ? gl.RGBA8 : gl.RGBA32UI, width, height)
+	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, picture ? gl.LINEAR : gl.NEAREST)
+	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, picture ? gl.LINEAR : gl.NEAREST)
+	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
 	gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0)
 	return { frame, texture, width, height }
 }
@@ -108,14 +110,19 @@ function create(): Gpu {
 	return {
 		canvas,
 		compile: (vertex, fragment) => _program(gl, vertex, fragment),
-		target: (width, height) => _target(gl, width, height),
+		target: (width, height) => _target(gl, { width, height, picture: false }),
+		picture: (width, height) => _target(gl, { width, height, picture: true }),
 		release: ({ frame, texture }) => {
 			gl.deleteFramebuffer(frame)
 			gl.deleteTexture(texture)
 		},
 		run: (params) => _run(gl, params),
 		runInSlices: (params) => _runInSlices(gl, params),
-		bind: ({ texture }) => gl.bindTexture(gl.TEXTURE_2D, texture),
+		bind: ({ texture }, unit = 0) => {
+			gl.activeTexture(gl.TEXTURE0 + unit)
+			gl.bindTexture(gl.TEXTURE_2D, texture)
+			gl.activeTexture(gl.TEXTURE0)
+		},
 		read: (target) => _read(gl, target),
 	}
 }

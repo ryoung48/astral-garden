@@ -96,11 +96,13 @@ test(
 )
 
 test("the details tab lists the chosen lines in order and the size tooltip stays short", () => {
-	const chosen = ["Orbit", "Size", "Atmosphere", "Temperature", "Hydrosphere", "Seismology", "Life", "Habitability"]
+	const chosen = ["Orbit", "Collision", "Size", "Atmosphere", "Temperature", "Hydrosphere", "Seismology", "Life", "Habitability"]
 	const sizes = ["Diameter", "Mass", "Volume", "Density", "Gravity", "Composition"]
 	let broken = 0
 	for (const { ref, stats } of worlds) {
-		const expected = chosen.filter((label) => label !== "Seismology" || ENTITIES.worldOf(ref).kind !== PLANET.JOVIAN)
+		const expected = chosen.filter((label) =>
+			label === "Collision" ? ENTITIES.collisionOf(ref) !== null : label !== "Seismology" || ENTITIES.worldOf(ref).kind !== PLANET.JOVIAN,
+		)
 		const shown = stats.find(({ label }) => label === "Size")!.inputs.map(({ label }) => label)
 		if (stats.map(({ label }) => label).join() !== expected.join() || shown.join() !== sizes.join()) broken++
 	}

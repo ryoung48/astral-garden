@@ -1,4 +1,7 @@
+import { BIOSPHERE } from "@/model/biosphere"
 import { CLIMATE } from "@/model/climate"
+import { COLLISION } from "@/model/collision"
+import type { Collision } from "@/model/collision/types"
 import { GEOLOGY } from "@/model/geology"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
@@ -147,11 +150,20 @@ function worldOf(ref: EntityRef, sun = sunOf(ref)): World {
 	}
 }
 
+function collisionOf(ref: EntityRef): Collision | null {
+	if (!_isBody(ref) || isBelt(ref)) return null
+	const { type, mass, diameter, life } = ref.system.bodies
+	const body = bodyOf(ref)
+	const happens = COLLISION.happens({ type: type[body]!, mass: mass[body]!, diameter: diameter[body]!, sapient: life[body]! >= BIOSPHERE.SAPIENCE })
+	return happens ? COLLISION.of(worldOf(ref)) : null
+}
+
 function ringsOf(ref: EntityRef): Rings | null {
 	if (!_isBody(ref) || isBelt(ref)) return null
 	const { kind, mass, diameter } = ref.system.bodies
 	const body = bodyOf(ref)
-	return RINGS.roll({ kind: kind[body]!, mass: mass[body]!, diameter: diameter[body]!, protostar: sunOf(ref).protostar })
+	const rings = RINGS.roll({ kind: kind[body]!, mass: mass[body]!, diameter: diameter[body]!, protostar: sunOf(ref).protostar })
+	return rings && !collisionOf(ref) ? rings : null
 }
 
 function below(ref: EntityRef): number[] {
@@ -247,6 +259,7 @@ export const ENTITIES = {
 	sunOf,
 	rowOf,
 	worldOf,
+	collisionOf,
 	ringsOf,
 	beltOf,
 	sharedHost,

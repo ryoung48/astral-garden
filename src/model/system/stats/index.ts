@@ -1,6 +1,7 @@
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { RINGS } from "@/model/rings"
+import { SEISMOLOGY } from "@/model/seismology"
 import { STAR } from "@/model/star"
 import { SPECTRUM } from "@/model/star/spectrum"
 import { BELTS } from "@/model/system/belts"
@@ -190,8 +191,29 @@ function _size(ref: EntityRef): Stat {
 	}
 }
 
+function _collision(ref: EntityRef): Stat[] {
+	const collision = ENTITIES.collisionOf(ref)
+	if (!collision) return []
+	const { mass } = ENTITIES.worldOf(ref)
+	const { partner, size } = collision
+	const together = mass + partner.mass
+	return [
+		{
+			label: "Collision",
+			value: "Merging with another planet",
+			tint: { scale: "quakes", at: SEISMOLOGY.EXTREME },
+			inputs: [
+				{ label: "Its type", value: TEXT.capitalize(PLANET.TYPES[partner.type]!) },
+				{ label: "Its diameter", value: `${UNITS.km(partner.diameter)}, ${TEXT.percent(size)} as wide` },
+				{ label: "Its mass", value: UNITS.earths(partner.mass), tint: { scale: "mass", at: partner.mass } },
+				{ label: "Mass once merged", value: UNITS.earths(together), tint: { scale: "mass", at: together } },
+			],
+		},
+	]
+}
+
 function _world(ref: DesignationParams): Stat[] {
-	return [_size(ref), ...CONDITION_STATS.of(ref), ...GROUND_STATS.of(ref), ...LIFE_STATS.of(ref)]
+	return [..._collision(ref), _size(ref), ...CONDITION_STATS.of(ref), ...GROUND_STATS.of(ref), ...LIFE_STATS.of(ref)]
 }
 
 function _rings(ref: EntityRef): StatInput[] {

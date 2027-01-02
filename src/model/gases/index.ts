@@ -352,4 +352,4 @@ function ranked(shares: Float64Array): number[] {
 		.sort((a, b) => shares[b]! - shares[a]!)
 }
 
-export const GASES = { NAMES, FORMULAS, OXYGEN, partials, unfrozen, mix, ranked, dangers, hazardsIn }
+export const GASES = { MOLAR, BOILS, STEEPNESS, NAMES, FORMULAS, OXYGEN, partials, unfrozen, mix, ranked, dangers, hazardsIn }

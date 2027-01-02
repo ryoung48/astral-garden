@@ -12,8 +12,6 @@ export type SurgeParams = {
 	hostMass: number
 }
 
-export type RaiseParams = { raiserMass: number; distance: number }
-
-export type Visit = (surge: { source: number; row: number; meters: number }) => void
+export type Visit = (meters: number, source: number, row: number) => void
 
 export type FacingParams = Pick<SurgeParams, "bodies" | "moons" | "body" | "firstMoon" | "endMoon">

@@ -440,16 +440,17 @@ const OPTIONS: Option[] = FACETS_LIST.flatMap(({ about, choices }, facet) =>
 )
 const HAYSTACKS = OPTIONS.map(({ label, words = "", facet }) => `${label} ${words} ${FACETS_LIST[facet]!.title}`.toLowerCase())
 
-function write({ words, row, ...ref }: WriteParams): void {
-	const star = ENTITIES.isStar(ref)
+function write(params: WriteParams): void {
+	const { words, row } = params
+	const star = ENTITIES.isStar(params)
 	for (let at = 0; at < placements.length; at++) {
 		const place = placements[at]!
 		if (place.star !== star) continue
 		const facet = FACETS_LIST[at]!
 		const from = row * WORDS + place.word
-		if ("bits" in facet) words[from]! |= facet.bits(ref) << place.shift
+		if ("bits" in facet) words[from]! |= facet.bits(params) << place.shift
 		else {
-			const choice = facet.choice(ref)
+			const choice = facet.choice(params)
 			if (choice !== NOTHING_HELD) words[from + Math.floor(choice / WORD_BITS)]! |= 1 << (choice % WORD_BITS)
 		}
 	}

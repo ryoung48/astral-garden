@@ -136,7 +136,7 @@ function _profile(params: AtmosphereParams): Profile {
 	return { ...plain, air: GAS, thickness: HYDROGEN }
 }
 
-function _hazards({ rng, age, air, thickness }: AtmosphereParams & Profile): number {
+function _hazards({ rng, age }: AtmosphereParams, { air, thickness }: Profile): number {
 	const breathable = air === BREATHABLE
 	const lifeless = air === GAS || age < YOUNG_AGE
 	const mild = breathable && thickness >= THIN && thickness <= DENSE
@@ -156,7 +156,7 @@ function _hazards({ rng, age, air, thickness }: AtmosphereParams & Profile): num
 	return hazards
 }
 
-function _pressure({ rng, type, air, thickness, oddity }: AtmosphereParams & Profile): number {
+function _pressure({ rng, type }: AtmosphereParams, { air, thickness, oddity }: Profile): number {
 	if (air === TRACE) return rng.uniform({ min: LEAST_TRACE_BAR, max: 0.09 })
 	if (oddity === STEAM) return rng.uniform({ min: 2.5, max: 5 })
 	const min = type === PANTHALASSIC && (thickness === STANDARD || thickness === UNUSUAL) ? 1 : MIN_BAR[thickness]!
@@ -164,11 +164,11 @@ function _pressure({ rng, type, air, thickness, oddity }: AtmosphereParams & Pro
 }
 
 function roll(params: AtmosphereParams): Atmosphere {
-	const profile = { ...params, ..._profile(params) }
+	const profile = _profile(params)
 	const { air, thickness, oddity, tainted, caustic } = profile
-	let hazards = caustic ? GAS_MIX | CORROSION : tainted ? _hazards(profile) : 0
+	let hazards = caustic ? GAS_MIX | CORROSION : tainted ? _hazards(params, profile) : 0
 	if (params.irradiated && air !== VACUUM && air !== TRACE) hazards |= RADIOACTIVE
-	return { air, thickness, oddity, hazards, pressure: _pressure(profile) }
+	return { air, thickness, oddity, hazards, pressure: _pressure(params, profile) }
 }
 
 function thinned({ air, hazards, pressure }: ThinnedParams): Atmosphere {

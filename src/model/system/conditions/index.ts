@@ -14,7 +14,6 @@ import type {
 	BlanketOfParams,
 	ClimateParams,
 	Conditions,
-	FreezeParams,
 	Frost,
 	PlanetParams,
 	SeismicOfParams,
@@ -117,9 +116,9 @@ function write({ worlds, row, climate, spin, heat }: WriteParams): void {
 	_writeClimate({ worlds, row, climate })
 }
 
-function _freezeOut({ worlds, row, sun, place, warmth }: FreezeParams): Frost {
+function _freezeOut({ worlds, row, sun }: SettleParams, kept: Frost): Frost {
+	const { place, warmth } = kept
 	const air = worlds.air[row]!
-	const kept = { place, warmth }
 	if (air === ATMOSPHERE.VACUUM || air === ATMOSPHERE.GAS || warmth.kelvin > WARMEST_FROST) return kept
 	const { pressure, greenhouse } = place
 	const bars = GASES.partials({
@@ -148,8 +147,8 @@ function _freezeOut({ worlds, row, sun, place, warmth }: FreezeParams): Frost {
 	let cooled = warmth
 	while (next < left * SETTLED_SHARE) {
 		left = next
-		frosted = { ...place, pressure: left, greenhouse: greenhouse * Math.sqrt(left / pressure) }
-		cooled = CLIMATE.warm({ ...frosted, molten: false })
+		frosted = { ...place, molten: false, pressure: left, greenhouse: greenhouse * Math.sqrt(left / pressure) }
+		cooled = CLIMATE.warm(frosted)
 		next = GASES.unfrozen({ bars, kelvin: cooled.kelvin })
 	}
 	const atmosphere = ATMOSPHERE.thinned({ air, hazards: worlds.hazards[row]!, pressure: left })
@@ -172,7 +171,8 @@ function blanketOf({ worlds, row, luminosity }: BlanketOfParams): number {
 	return CLIMATE.blanket({ air: worlds.air[row]!, pressure: worlds.pressure[row]!, gravity })
 }
 
-function _settle({ worlds, row, sun, axis, eccentricity, years, rng, scorched, glow = 0 }: SettleParams): void {
+function _settle(params: SettleParams): void {
+	const { worlds, row, sun, axis, eccentricity, years, rng, scorched, glow = 0 } = params
 	if (GEOLOGY.melts({ kind: worlds.kind[row]!, stress: worlds.heat[row]! + worlds.surge[row]! })) worlds.type[row] = PLANET.MELTBALL
 	const blanket = blanketOf({ worlds, row, luminosity: sun.luminosity })
 	const formed = {
@@ -188,8 +188,9 @@ function _settle({ worlds, row, sun, axis, eccentricity, years, rng, scorched, g
 		greenhouse: worlds.greenhouse[row]!,
 		liquid: worlds.liquid[row]!,
 		pressure: worlds.pressure[row]!,
+		molten: worlds.liquid[row] === MAKEUP.MOLTEN,
 	}
-	const frost = _freezeOut({ worlds, row, sun, place: formed, warmth: CLIMATE.warm({ ...formed, molten: worlds.liquid[row] === MAKEUP.MOLTEN }) })
+	const frost = _freezeOut(params, { place: formed, warmth: CLIMATE.warm(formed) })
 	const { place } = frost
 	let { warmth } = frost
 	if (warmth.kelvin > CLIMATE.BOILING_AWAY && worlds.liquid[row] !== MAKEUP.MOLTEN && worlds.kind[row] !== PLANET.JOVIAN) {
@@ -211,7 +212,9 @@ function _settle({ worlds, row, sun, axis, eccentricity, years, rng, scorched, g
 	worlds.hottest[row] = warmth.hottest
 	worlds.coldest[row] = warmth.coldest
 	const biosphere = BIOSPHERE.roll({
-		...warmth,
+		kelvin: warmth.kelvin,
+		hottest: warmth.hottest,
+		coldest: warmth.coldest,
 		rng,
 		scorched,
 		age: sun.age,
@@ -249,13 +252,18 @@ function _twinOf({ bodies, moons, body, firstMoon }: TwinOfParams): number {
 	return NO_TWIN
 }
 
-function _spin({ rng, sun, bodies, moons, body, firstMoon, pressure }: PlanetParams & { pressure: number }): Spin {
+function _moonSizes({ moons, firstMoon }: Pick<PlanetParams, "moons" | "firstMoon">): number {
+	let sum = 0
+	for (let moon = firstMoon; moon < moons.count; moon++) sum += moons.size[moon]!
+	return sum
+}
+
+function _spin({ rng, sun, bodies, moons, body, firstMoon }: PlanetParams, pressure: number): Spin {
 	const size = bodies.size[body]!
 	const jovian = bodies.kind[body] === PLANET.JOVIAN
 	const day = TIDES.rollDay({ rng, step: jovian ? JOVIAN_DAY_STEP : DAY_STEP, extra: Math.floor(sun.age / 2) })
 	const tilt = ORBIT.tilt(rng)
-	const sizes = moons.size.subarray(firstMoon, moons.count)
-	let pull = TIDES.starPull({ axis: bodies.axis[body]!, hostMass: sun.mass, moonSizes: sizes.reduce((sum, moon) => sum + moon, 0) })
+	let pull = TIDES.starPull({ axis: bodies.axis[body]!, hostMass: sun.mass, moonSizes: _moonSizes({ moons, firstMoon }) })
 	let period = bodies.years[body]! * UNITS.DAYS_PER_YEAR
 	let lock: number = TIDES.STAR
 	const twin = _twinOf({ bodies, moons, body, firstMoon })
@@ -263,7 +271,8 @@ function _spin({ rng, sun, bodies, moons, body, firstMoon, pressure }: PlanetPar
 		period = moons.days[twin]!
 		lock = TIDES.MOON
 	} else if (!jovian && size > 0) {
-		const facing = moons.lock.subarray(firstMoon, moons.count).reduce((sum, other) => sum + Number(other === TIDES.PLANET), 0)
+		let facing = 0
+		for (let moon = firstMoon; moon < moons.count; moon++) facing += Number(moons.lock[moon] === TIDES.PLANET)
 		for (let moon = firstMoon; moon < moons.count; moon++) {
 			if (moons.lock[moon] !== TIDES.PLANET) continue
 			const diameters = moons.distance[moon]! / bodies.diameter[body]!
@@ -289,27 +298,30 @@ function planet(params: PlanetParams): void {
 	const size = bodies.size[body]!
 	const bulk = { mass: bodies.mass[body]!, diameter: bodies.diameter[body]! }
 	const axis = bodies.axis[body]!
-	const moonSizes = moons.size.subarray(firstMoon, moons.count).reduce((sum, moon) => sum + moon, 0)
+	const moonSizes = _moonSizes({ moons, firstMoon })
 	const heat = GEOLOGY.heat({ size, age: sun.age, density: PLANET.densityOf(bulk), moonSizes, isMoon: false })
 	const zone = ORBIT.zone({ luminosity: sun.luminosity, axis })
 	const type = GEOLOGY.mature({ rng, type: bodies.type[body]!, kind, zone, tidal: 0, heat, size, sun })
 	const material = PLANET.settleMaterial({ ...bulk, material: bodies.material[body]!, spectral: sun.spectral })
 	bodies.material[body] = material
-	const setting = { rng, sun, axis, kind, size, material, home, envelope, ...bulk }
-	const form = (formed: number) => CLIMATE.form({ ...setting, type: formed })
-	let climate = form(type)
-	const spin = _spin({ ...params, pressure: climate.pressure })
-	bodies.type[body] = spin.lock === TIDES.STAR ? _lockedType({ type, kind, sun, axis }) : type
-	if (bodies.type[body] !== type) climate = form(bodies.type[body]!)
+	const setting = { rng, sun, axis, type, kind, size, material, home, envelope, mass: bulk.mass, diameter: bulk.diameter }
+	let climate = CLIMATE.form(setting)
+	const spin = _spin(params, climate.pressure)
+	if (spin.lock === TIDES.STAR) setting.type = _lockedType({ type, kind, sun, axis })
+	bodies.type[body] = setting.type
+	if (setting.type !== type) climate = CLIMATE.form(setting)
 	const facing = spin.lock === TIDES.STAR || spin.lock === TIDES.MOON
 	if (facing && bodies.trojanAngle[body] === 0 && bodies.eccentricity[body]! > 0.1) {
 		bodies.eccentricity[body] = Math.min(bodies.eccentricity[body]!, ORBIT.eccentricity({ rng, modifier: YOUTH.stretch(sun) }))
 	}
 	write({ worlds: bodies, row: body, climate, spin, heat: kind === PLANET.JOVIAN ? 0 : heat })
 	const orbit = { sun, axis, eccentricity: bodies.eccentricity[body]!, years: bodies.years[body]!, rng, scorched: params.scorched }
-	const surging = { bodies, moons, body, firstMoon, endMoon: moons.count, axis, hostMass: sun.mass }
-	if (kind !== PLANET.JOVIAN) bodies.surge[body] = SURGES.total({ ...surging, moon: SURGES.NONE })
-	for (let moon = firstMoon; moon < moons.count; moon++) moons.surge[moon] = SURGES.total({ ...surging, moon })
+	const surging = { bodies, moons, body, moon: SURGES.NONE, firstMoon, endMoon: moons.count, axis, hostMass: sun.mass }
+	if (kind !== PLANET.JOVIAN) bodies.surge[body] = SURGES.total(surging)
+	for (let moon = firstMoon; moon < moons.count; moon++) {
+		surging.moon = moon
+		moons.surge[moon] = SURGES.total(surging)
+	}
 	const glow = kind === PLANET.JOVIAN && sun.luminosity === 0 ? GEOLOGY.giantKelvin({ mass: bulk.mass, age: sun.age }) : 0
 	_settle({ ...orbit, worlds: bodies, row: body, glow })
 	if (bodies.type[body] === VESPERIAN && !home) {
@@ -320,7 +332,8 @@ function planet(params: PlanetParams): void {
 			_settle({ ...orbit, rng: own, worlds: bodies, row: body })
 		}
 	}
-	for (let moon = firstMoon; moon < moons.count; moon++) _settleMoon({ ...orbit, worlds: moons, row: moon })
+	const settling = { ...orbit, worlds: moons, row: firstMoon }
+	for (; settling.row < moons.count; settling.row++) _settleMoon(settling)
 }
 
 export const CONDITIONS = { create, sunlight, write, seismicOf, blanketOf, planet }

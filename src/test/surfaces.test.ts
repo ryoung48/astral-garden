@@ -10,7 +10,7 @@ import { SURFACES } from "@/ui/art/surfaces"
 const worlds = Array.from({ length: 400 }, (_, index) => SYSTEM.generate({ seed: "surfaces", system: index })).flatMap((system) =>
 	Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity }))
 		.filter((ref) => !ENTITIES.isStar(ref) && !ENTITIES.isBelt(ref))
-		.map(ENTITIES.worldOf),
+		.map((ref) => ENTITIES.worldOf(ref)),
 )
 const drawn = worlds.map((world) => ({ world, params: SURFACES.request({ world, rings: null, light: 0, radius: 10 }) }))
 

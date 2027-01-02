@@ -156,6 +156,8 @@ const SEA_GAS = new Map<number, number>([
 	[MAKEUP.METHANE, METHANE],
 ])
 
+const scratch = new Float64Array(COUNT)
+
 function _escapeSpeed({ mass, diameter }: Pick<GasParams, "mass" | "diameter">): number {
 	return EARTH_ESCAPE * Math.sqrt(mass / (diameter / PLANET.EARTH_KM))
 }
@@ -195,7 +197,7 @@ function _limited({ weights, limits }: LimitParams): Float64Array {
 }
 
 function _envelope({ air, thickness, warmth }: GasParams, vary: (weight: number) => number): Float64Array {
-	const weights = new Float64Array(COUNT)
+	const weights = scratch.fill(0)
 	const helium = air === ATMOSPHERE.GAS && thickness === ATMOSPHERE.HELIUM
 	weights[HYDROGEN] = helium ? vary(0.15) : 1
 	weights[HELIUM] = helium ? 1 : vary(0.14)
@@ -209,7 +211,7 @@ function _envelope({ air, thickness, warmth }: GasParams, vary: (weight: number)
 
 function _outgassed(world: GasParams, vary: (weight: number) => number): Float64Array {
 	const { air, type, material, pressure, greenhouse, chemistry, liquid, water, kelvin, life, age } = world
-	const weights = new Float64Array(COUNT)
+	const weights = scratch.fill(0)
 	const harsh = air === ATMOSPHERE.CORROSIVE || air === ATMOSPHERE.INSIDIOUS
 	const blanket = greenhouse / (Math.sqrt(pressure) / 2)
 	const washed = chemistry === MAKEUP.WATER && liquid <= MAKEUP.DEEP ? 1 - 0.8 * water : 1
@@ -286,7 +288,7 @@ function _recipe(world: GasParams): Recipe {
 	const vary = (weight: number) => weight * Math.exp(rng.uniform({ min: -0.7, max: 0.7 }))
 	if (air === ATMOSPHERE.GAS) return { weights: _envelope(world, vary), oxygen: 0 }
 	const weights = _outgassed(world, vary)
-	const oxygen = air === ATMOSPHERE.BREATHABLE ? _oxygen(world, rng.random) : 0
+	const oxygen = air === ATMOSPHERE.BREATHABLE ? _oxygen(world, () => rng.random()) : 0
 	if (hazards & ATMOSPHERE.GAS_MIX) weights[MONOXIDE]! += vary(0.01)
 	if (hazards & ATMOSPHERE.SULPHUR) weights[SULFUR]! += vary(0.02)
 	if (air !== ATMOSPHERE.BREATHABLE) _addRare({ world, weights, vary })
@@ -295,12 +297,14 @@ function _recipe(world: GasParams): Recipe {
 	return { weights, oxygen }
 }
 
+// The next call to partials or mix overwrites this answer: a new array each time slows a survey across many workers.
 function partials(world: GasParams): Float64Array {
 	const { weights, oxygen } = _recipe(world)
-	const total = weights.reduce((sum, weight) => sum + weight, 0)
-	const bars = weights.map((weight) => (weight / total) * (1 - oxygen) * world.pressure)
-	bars[OXYGEN]! += oxygen * world.pressure
-	return bars
+	let total = 0
+	for (let gas = 0; gas < COUNT; gas++) total += weights[gas]!
+	for (let gas = 0; gas < COUNT; gas++) weights[gas] = (weights[gas]! / total) * (1 - oxygen) * world.pressure
+	weights[OXYGEN]! += oxygen * world.pressure
+	return weights
 }
 
 function unfrozen({ bars, kelvin }: UnfrozenParams): number {

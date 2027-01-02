@@ -1,5 +1,6 @@
 import { SYSTEM } from "@/model/system"
 import type { AppendParams, AtlasRef, Column, Part, PartParams, Rows, Table } from "@/model/system/atlas/types"
+import { ROOM } from "@/model/system/room"
 import type { Generated, System } from "@/model/system/types"
 
 const GROUPS = ["stars", "bodies", "belts", "moons"] as const
@@ -31,8 +32,9 @@ function _append({ table: { offset, columns }, rows, at }: AppendParams): void {
 
 function part({ seed, first, count, homes }: PartParams): Part {
 	const tables: Part = { stars: _empty(count), bodies: _empty(count), belts: _empty(count), moons: _empty(count) }
+	const room = ROOM.create()
 	for (let at = 0; at < count; at++) {
-		const system = SYSTEM.generate({ seed, system: first + at, capital: homes.includes(first + at) })
+		const system = SYSTEM.generate({ room, seed, system: first + at, capital: homes.includes(first + at) })
 		for (const group of GROUPS) _append({ table: tables[group], rows: system[group], at })
 	}
 	for (const group of GROUPS) {

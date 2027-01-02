@@ -25,7 +25,15 @@ export type Bodies = Conditions & {
 	trojanAngle: Int8Array
 }
 
-export type FillParams = RegionRef & { rng: (stage: string) => Rng; stars: Stars; slots: Slots; bodies: Bodies; belts: Belts; moons: Moons }
+export type FillParams = RegionRef & {
+	rng: (stage: string) => Rng
+	stars: Stars
+	slots: Slots
+	bodies: Bodies
+	belts: Belts
+	moons: Moons
+	draft: boolean
+}
 
 export type SettleParams = RegionRef & {
 	rng: () => Rng

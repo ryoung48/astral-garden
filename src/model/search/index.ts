@@ -3,6 +3,7 @@ import { FACETS } from "@/model/search/facets"
 import type { Found, PartParams, RunParams, SearchPart } from "@/model/search/types"
 import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
+import { ROOM } from "@/model/system/room"
 import { SURVEY } from "@/model/system/survey"
 
 const { WORDS, WORD_BITS, PLACEMENTS } = FACETS
@@ -17,8 +18,9 @@ function part({ seed, first, count, homes }: PartParams): SearchPart {
 	const offset = new Int32Array(count + 1)
 	let words = new Uint32Array(FIRST_ROWS * WORDS)
 	let rank = new Uint8Array(FIRST_ROWS)
+	const room = ROOM.create()
 	for (let at = 0; at < count; at++) {
-		const system = SYSTEM.generate({ seed, system: first + at, capital: capitals.has(first + at) })
+		const system = SYSTEM.generate({ room, seed, system: first + at, capital: capitals.has(first + at) })
 		const entities = ENTITIES.count(system)
 		const start = offset[at]!
 		const end = start + entities

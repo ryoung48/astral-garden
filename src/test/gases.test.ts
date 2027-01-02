@@ -105,6 +105,19 @@ test("carbon worlds swap carbon dioxide for methane", () => {
 	expect(methane(ROCK)).toBeLessThan(0.05)
 })
 
+test("rare gases appear where they belong, and never in breathable air", () => {
+	const shareOf = (world: typeof EARTH, formula: (typeof GASES.FORMULAS)[number]) => GASES.mix(world)[GASES.FORMULAS.indexOf(formula)]!
+	const exotic = { ...EARTH, air: ATMOSPHERE.EXOTIC }
+	const insidious = { ...EARTH, air: ATMOSPHERE.INSIDIOUS }
+	expect(shareOf({ ...exotic, material: PLANET.CARBON }, "HCN")).toBeGreaterThan(0)
+	expect(shareOf(insidious, "HF")).toBeGreaterThan(0)
+	expect(shareOf({ ...EARTH, air: ATMOSPHERE.CORROSIVE }, "HF")).toBe(0)
+	expect(shareOf(VENUS, "H₂SO₄")).toBeGreaterThan(0)
+	expect(shareOf(TITAN, "C₂H₆")).toBeGreaterThan(0)
+	expect(shareOf({ ...exotic, liquid: MAKEUP.MOLTEN, kelvin: 1800 }, "Na")).toBeGreaterThan(0.01)
+	for (const formula of ["HCN", "HF", "H₂SO₄", "C₂H₆", "Na"] as const) expect(shareOf(EARTH, formula)).toBe(0)
+})
+
 test("every mix adds up, and only breathable air holds much oxygen", () => {
 	let broken = 0
 	for (let index = 0; index < 2000; index++) {

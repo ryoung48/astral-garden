@@ -7,6 +7,7 @@ import type {
 	HazardParams,
 	HoldParams,
 	LimitParams,
+	RareParams,
 	Recipe,
 	TolerableParams,
 	UnfrozenParams,
@@ -32,8 +33,35 @@ const NAMES = [
 	"silicon monoxide",
 	"sulfur dioxide",
 	"chlorine",
+	"hydrogen cyanide",
+	"hydrogen fluoride",
+	"sulfuric acid",
+	"ethane",
+	"sodium vapor",
 ] as const
-const FORMULAS = ["H₂", "He", "CH₄", "NH₃", "H₂O", "Ne", "N₂", "CO", "O₂", "H₂S", "HCl", "Ar", "CO₂", "SiO", "SO₂", "Cl₂"] as const
+const FORMULAS = [
+	"H₂",
+	"He",
+	"CH₄",
+	"NH₃",
+	"H₂O",
+	"Ne",
+	"N₂",
+	"CO",
+	"O₂",
+	"H₂S",
+	"HCl",
+	"Ar",
+	"CO₂",
+	"SiO",
+	"SO₂",
+	"Cl₂",
+	"HCN",
+	"HF",
+	"H₂SO₄",
+	"C₂H₆",
+	"Na",
+] as const
 const HYDROGEN = 0
 const HELIUM = 1
 const METHANE = 2
@@ -50,11 +78,38 @@ const DIOXIDE = 12
 const SILICON = 13
 const SULFUR = 14
 const CHLORINE = 15
+const CYANIDE = 16
+const FLUORIDE = 17
+const ACID = 18
+const ETHANE = 19
+const SODIUM = 20
 const COUNT = NAMES.length
 
-const MOLAR = Float64Array.of(2, 4, 16, 17, 18, 20, 28, 28, 32, 34, 36.5, 40, 44, 44, 64, 71)
-const BOILS = Float64Array.of(20.3, 4.2, 111.7, 239.8, 373.2, 27.1, 77.4, 81.6, 90.2, 212.9, 188.1, 87.3, 194.7, 2150, 263.1, 239.1)
-const STEEPNESS = Float64Array.of(10.5, 10.5, 10.5, 11.7, 13, 10.5, 10.5, 10.5, 10.5, 10.5, 10.5, 10.5, 10.5, 10.5, 11.2, 10.5)
+const MOLAR = Float64Array.of(2, 4, 16, 17, 18, 20, 28, 28, 32, 34, 36.5, 40, 44, 44, 64, 71, 27, 20, 98, 30, 23)
+const BOILS = Float64Array.of(
+	20.3,
+	4.2,
+	111.7,
+	239.8,
+	373.2,
+	27.1,
+	77.4,
+	81.6,
+	90.2,
+	212.9,
+	188.1,
+	87.3,
+	194.7,
+	2150,
+	263.1,
+	239.1,
+	298.8,
+	292.7,
+	624,
+	184.6,
+	1156,
+)
+const STEEPNESS = Float64Array.of(10.5, 10.5, 10.5, 11.7, 13, 10.5, 10.5, 10.5, 10.5, 10.5, 10.5, 10.5, 10.5, 10.5, 11.2, 10.5, 10.5, 10.5, 16.3, 10.5, 10.5)
 
 const EARTH_ESCAPE = 11.19
 const THERMAL_SPEED = 0.158
@@ -66,6 +121,7 @@ const WETTEST = 0.9
 const YOUNG_AGE = 0.1
 const SWELTERING = 350
 const MAGMA = 1000
+const CHILLY = 200
 const MODEST_LIFE = 2
 const OXYGEN_BAR = { min: 0.1, max: 0.3, low: 0.07, high: 0.5 }
 const MOST_OXYGEN = 0.35
@@ -79,14 +135,20 @@ TOXIC_BAR[CHLORIDE] = 0.00005
 TOXIC_BAR[DIOXIDE] = 0.04
 TOXIC_BAR[SULFUR] = 0.0001
 TOXIC_BAR[CHLORINE] = 0.00001
+TOXIC_BAR[CYANIDE] = 0.00005
+TOXIC_BAR[FLUORIDE] = 0.00003
+TOXIC_BAR[ACID] = 0.0000037
 const FLAMMABLE_SHARE = new Float64Array(COUNT).fill(Number.POSITIVE_INFINITY)
 FLAMMABLE_SHARE[HYDROGEN] = 0.04
 FLAMMABLE_SHARE[METHANE] = 0.05
 FLAMMABLE_SHARE[AMMONIA] = 0.15
 FLAMMABLE_SHARE[MONOXIDE] = 0.125
 FLAMMABLE_SHARE[SULFIDE] = 0.04
+FLAMMABLE_SHARE[CYANIDE] = 0.056
+FLAMMABLE_SHARE[ETHANE] = 0.03
 const BURNING_OXYGEN = 0.05
 const CARBON_DIOXIDE_LEFT = 0.3
+const ETHANE_PER_METHANE = 0.1
 const TELLURIC = PLANET.type("telluric")
 const SEA_GAS = new Map<number, number>([
 	[MAKEUP.AMMONIA, AMMONIA],
@@ -159,7 +221,7 @@ function _outgassed(world: GasParams, vary: (weight: number) => number): Float64
 	weights[HYDROGEN] = vary(age < YOUNG_AGE ? 2 : 0.05)
 	weights[HELIUM] = vary(age < YOUNG_AGE ? 0.3 : 0.02)
 	weights[MONOXIDE] = vary(kelvin < 150 || kelvin > MAGMA ? 0.02 : 0.002)
-	weights[METHANE] = kelvin < MAGMA ? vary(kelvin < 200 || life >= MODEST_LIFE ? 0.03 : 0.0005) : 0
+	weights[METHANE] = kelvin < MAGMA ? vary(kelvin < CHILLY || life >= MODEST_LIFE ? 0.03 : 0.0005) : 0
 	weights[AMMONIA] = kelvin < SWELTERING && harsh ? vary(0.1) : 0
 	weights[SULFUR] = vary(harsh ? 0.03 : 0.001)
 	weights[CHLORIDE] = vary(harsh ? 0.01 : 0.0001)
@@ -182,6 +244,17 @@ function _outgassed(world: GasParams, vary: (weight: number) => number): Float64
 		weights[SILICON] = vary(0.3)
 	}
 	return weights
+}
+
+function _addRare({ world, weights, vary }: RareParams): void {
+	const { air, type, material, liquid, kelvin } = world
+	const insidious = air === ATMOSPHERE.INSIDIOUS
+	const smothered = type === TELLURIC || insidious || air === ATMOSPHERE.CORROSIVE
+	weights[CYANIDE] = vary(material === PLANET.CARBON ? 0.01 : insidious ? 0.002 : 0) * Number(kelvin < MAGMA)
+	weights[FLUORIDE] = vary(insidious ? 0.004 : 0)
+	weights[ACID] = vary(smothered && kelvin > SWELTERING && kelvin < MAGMA ? 0.000005 : 0)
+	weights[ETHANE] = weights[METHANE]! * vary(ETHANE_PER_METHANE) * Number(kelvin < CHILLY)
+	weights[SODIUM] = vary(liquid === MAKEUP.MOLTEN ? 0.8 : 0)
 }
 
 function _sea({ chemistry, liquid, water, oddity, pressure, kelvin }: GasParams): { gas: number; share: number } {
@@ -215,6 +288,7 @@ function _recipe(world: GasParams): Recipe {
 	const oxygen = air === ATMOSPHERE.BREATHABLE ? _oxygen(world, rng.random) : 0
 	if (hazards & ATMOSPHERE.GAS_MIX) weights[MONOXIDE]! += vary(0.01)
 	if (hazards & ATMOSPHERE.SULPHUR) weights[SULFUR]! += vary(0.02)
+	if (air !== ATMOSPHERE.BREATHABLE) _addRare({ world, weights, vary })
 	for (let gas = 0; gas < COUNT; gas++) weights[gas]! *= _held({ gas, warmth, diameter, mass })
 	return { weights, oxygen }
 }

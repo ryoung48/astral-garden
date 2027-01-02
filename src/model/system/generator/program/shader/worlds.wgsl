@@ -14,6 +14,16 @@ fn scoreOf(w: World) -> i32 {
 	s -= min(5, i32(floor(min(1e6, (w.heat + w.surge) / 100.0)))) + min(2, i32(floor(min(1e6, w.surge / 5.0))));
 	return s;
 }
+fn isKneaded(moon: World) -> bool {
+	let stress = moon.heat + moon.surge;
+	return stress > ACTIVE_STRESS && stress - coreHeat(moon.size, density(moon.mass, moon.diameter), 0, true) > KNEADING_STRESS;
+}
+fn kneadedType(r: ptr<function, u32>, moon: World) -> i32 {
+	if (moon.kind != 1) { return moon.typ; }
+	if (moon.heat + moon.surge > MELTING_STRESS) { return 3; }
+	if ((moon.typ != 1 && moon.typ != 18) || !isKneaded(moon)) { return moon.typ; }
+	return select(4, 5, rnd(r) < 1.0 / 3.0);
+}
 fn surround(cl: ptr<function, u32>, scorched: bool, trojan: bool, home: bool, envelope: f32) {
 	let axis = B.far;
 	let years = B.period;
@@ -101,7 +111,16 @@ fn surround(cl: ptr<function, u32>, scorched: bool, trojan: bool, home: bool, en
 		t = 19;
 	}
 	B = settled;
-	for (var m = 0; m < moonCount; m++) { M[m] = settle(cl, M[m], orbit, 0.0); }
+	for (var m = 0; m < moonCount; m++) {
+		var moon = M[m];
+		let kneaded = kneadedType(cl, moon);
+		if (kneaded != moon.typ) {
+			moon.typ = kneaded;
+			form(cl, &moon, kneaded, axis, false, false, -1.0);
+		}
+		M[m] = settle(cl, moon, orbit, 0.0);
+		if (M[m].typ == 1 && isKneaded(moon)) { M[m].typ = 4; }
+	}
 }
 
 fn isBombarded(body: Body) -> bool {

@@ -3,18 +3,19 @@ import { ATMOSPHERE } from "@/model/atmosphere"
 import { BIOSPHERE } from "@/model/biosphere"
 import { PLANET } from "@/model/planet"
 import { STAR } from "@/model/star"
-import { SYSTEM } from "@/model/system"
-import { SYSTEM_STARS } from "@/model/system/stars"
+import type { Stars } from "@/model/star/types"
 import { YOUTH } from "@/model/youth"
+import { GPU_TEST } from "@/test/gpu"
 
 const seed = "starreach"
 const ALONE = -1
-const young = Array.from({ length: 24000 }, (_, system) => system).flatMap((system) => {
-	const stars = SYSTEM_STARS.roll({ seed, system })
+const sunOf = (stars: Stars) => {
 	const primary = { stars, star: 0 }
-	const sun = { age: stars.age[0]!, protostar: STAR.isProtostar(primary), primordial: STAR.isPrimordial(primary) }
-	return YOUTH.isYoung(sun) && stars.count === 1 ? [{ sun, ...SYSTEM.generate({ seed, system }) }] : []
-})
+	return { age: stars.age[0]!, protostar: STAR.isProtostar(primary), primordial: STAR.isPrimordial(primary) }
+}
+const skies = await GPU_TEST.stars({ seed, systems: GPU_TEST.first(24000) })
+const lone = GPU_TEST.first(24000).filter((system) => skies[system]!.count === 1 && YOUTH.isYoung(sunOf(skies[system]!)))
+const young = (await GPU_TEST.systems({ seed, systems: lone })).map((system) => ({ sun: sunOf(system.stars), ...system }))
 const protostars = young.filter(({ sun }) => sun.protostar)
 const forming = protostars.filter(({ sun }) => YOUTH.isForming(sun))
 const growing = protostars.filter(({ sun }) => !YOUTH.isForming(sun))

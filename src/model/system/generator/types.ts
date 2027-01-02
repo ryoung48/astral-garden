@@ -1,19 +1,19 @@
 export type Stage = "stars" | "places" | "moons" | "worlds"
 
-export type Generator = { device: GPUDevice; layout: GPUBindGroupLayout; pipelines: Record<Stage, GPUComputePipeline> }
-
-export type Asked = { system: number; capital?: boolean }
+export type Generator = { device: GPUDevice; layout: GPUBindGroupLayout; pipelines: Record<Stage, Promise<GPUComputePipeline>> }
 
 export type Room = { bodies: number; moons: number; belts: number }
 
-export type Batch = { count: number; systems: ArrayBuffer; bodies: ArrayBuffer; moons: ArrayBuffer; belts: ArrayBuffer }
+export type Batch = { systems: ArrayBuffer; bodies: ArrayBuffer; moons: ArrayBuffer; belts: ArrayBuffer }
 
-export type RunParams = { generator: Generator; seed: string; asked: Uint32Array; searching: boolean; room: Room }
+export type Galaxy = { seed: string; systems: Int32Array; homes: Int32Array }
 
-export type GenerateParams = { generator: Generator; seed: string; systems: Asked[] }
+export type GenerateParams = Galaxy & { generator: Generator }
 
-export type Used = Room & { hosts: number }
+export type Try = { system: number; capital: boolean; attempt: number }
 
-export type Columns<T> = { [K in keyof T]: [word: number, column: new (length: number) => T[K]] }
+export type RunParams = { generator: Generator; seed: string; tries: Try[]; stages: Stage[]; searching: boolean }
 
-export type TableParams<T> = { columns: Columns<T>; buffer: ArrayBuffer; rows: number[]; words: number }
+export type Run = { used: Room; buffers: GPUBuffer[] }
+
+export type ReadParams = { device: GPUDevice; parts: [from: GPUBuffer, words: number][] }

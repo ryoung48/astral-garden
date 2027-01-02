@@ -2,13 +2,14 @@ import type { Stars } from "@/model/star/types"
 import type { Belts } from "@/model/system/belts/types"
 import type { Bodies } from "@/model/system/bodies/types"
 import type { Conditions } from "@/model/system/conditions/types"
-import type { Batch, Columns, TableParams } from "@/model/system/generator/types"
+import type { BatchRef, Columns, TableParams } from "@/model/system/generator/decode/types"
 import { LAYOUT } from "@/model/system/generator/layout"
 import type { Moons } from "@/model/system/moons/types"
 import type { System } from "@/model/system/types"
 
-const NONE = -1
-const ENDLESS = 1e29
+const { SYSTEM, NONE } = LAYOUT
+const MOST_STARS = (SYSTEM.regions - SYSTEM.stars) / LAYOUT.STAR.words
+const WORD = Int32Array.BYTES_PER_ELEMENT
 
 const CONDITIONS: Columns<Conditions> = {
 	material: [3, Uint8Array],
@@ -46,8 +47,8 @@ const BODY: Columns<Omit<Bodies, "count" | "center" | "sharedWith">> = {
 	inclination: [29, Float64Array],
 	axis: [30, Float64Array],
 	years: [31, Float64Array],
-	trojanAngle: [37, Int8Array],
-	age: [45, Float64Array],
+	trojanAngle: [LAYOUT.BODY.trojan, Int8Array],
+	age: [LAYOUT.BODY.age, Float64Array],
 }
 const MOON: Columns<Omit<Moons, "count" | "body">> = {
 	...CONDITIONS,
@@ -108,46 +109,54 @@ function _table<T extends object>({ columns, buffer, rows, words }: TableParams<
 }
 
 function _endless(column: Float64Array): void {
-	for (let row = 0; row < column.length; row++) if (column[row]! > ENDLESS) column[row] = Number.POSITIVE_INFINITY
+	for (let row = 0; row < column.length; row++) if (column[row]! > LAYOUT.ENDLESS) column[row] = Number.POSITIVE_INFINITY
 }
 
-function stars({ batch, at }: { batch: Batch; at: number }): Stars {
-	const count = new Int32Array(batch.systems)[at * LAYOUT.SYSTEM]!
-	const buffer = batch.systems.slice((at * LAYOUT.SYSTEM + LAYOUT.STARS) * 4, (at * LAYOUT.SYSTEM + LAYOUT.REGIONS) * 4)
-	return { count, ..._table({ columns: STAR, buffer, rows: Array.from({ length: count }, (_, star) => star), words: LAYOUT.STAR }) }
+function stars({ batch, at }: BatchRef): Stars {
+	const from = at * SYSTEM.words
+	const count = new Int32Array(batch.systems, from * WORD, SYSTEM.words)[SYSTEM.starCount]!
+	const buffer = batch.systems.slice((from + SYSTEM.stars) * WORD, (from + SYSTEM.regions) * WORD)
+	return { count, ..._table({ columns: STAR, buffer, rows: Array.from({ length: count }, (_, star) => star), words: LAYOUT.STAR.words }) }
 }
 
-function system({ batch, at }: { batch: Batch; at: number }): System {
-	const head = new Int32Array(batch.systems, at * LAYOUT.SYSTEM * 4, LAYOUT.SYSTEM)
+function _bodies({ batch, at }: BatchRef): { head: Int32Array; rows: number[]; word: (row: number, offset: number) => number } {
+	const head = new Int32Array(batch.systems, at * SYSTEM.words * WORD, SYSTEM.words)
 	const table = new Int32Array(batch.bodies)
+	const word = (row: number, offset: number) => table[row * LAYOUT.BODY.words + offset]!
 	const rows: number[] = []
-	for (let row = head[4]!; row !== NONE; row = table[row * LAYOUT.BODY + 32]!) rows.push(row)
-	const placeOf = new Map(rows.map((row, body) => [row, body]))
-	const word = (row: number, offset: number) => table[row * LAYOUT.BODY + offset]!
-	const rocks = rows.flatMap((row, body) => (word(row, 40) === NONE ? [] : [{ body, belt: word(row, 40) }]))
-	const around = rows.flatMap((row, body) => Array.from({ length: word(row, 39) }, (_, moon) => ({ body, moon: word(row, 38) + moon })))
+	for (let row = head[SYSTEM.firstBody]!; row !== NONE; row = word(row, LAYOUT.BODY.next)) rows.push(row)
+	return { head, rows, word }
+}
+
+function system(ref: BatchRef): System {
+	const { batch } = ref
+	const { BODY: body } = LAYOUT
+	const { head, rows, word } = _bodies(ref)
+	const placeOf = new Map(rows.map((row, place) => [row, place]))
+	const rocks = rows.flatMap((row, place) => (word(row, body.belt) === NONE ? [] : [{ place, belt: word(row, body.belt) }]))
+	const around = rows.flatMap((row, place) => Array.from({ length: word(row, body.moonCount) }, (_, moon) => ({ place, moon: word(row, body.firstMoon) + moon })))
 	const bodies: Bodies = {
 		count: rows.length,
-		center: Int8Array.from(rows, (row) => (head[0] === 0 ? 0 : head[LAYOUT.REGIONS + word(row, 35) * LAYOUT.REGION]!)),
-		sharedWith: Int16Array.from(rows, (row) => placeOf.get(word(row, 36)) ?? NONE),
-		..._table({ columns: BODY, buffer: batch.bodies, rows, words: LAYOUT.BODY }),
+		center: Int8Array.from(rows, (row) => head[SYSTEM.regions + word(row, body.region) * LAYOUT.REGION.words + LAYOUT.REGION.center]!),
+		sharedWith: Int16Array.from(rows, (row) => placeOf.get(word(row, body.sharedWith)) ?? NONE),
+		..._table({ columns: BODY, buffer: batch.bodies, rows, words: body.words }),
 	}
 	_endless(bodies.axis)
 	_endless(bodies.years)
 	return {
-		stars: stars({ batch, at }),
+		stars: stars(ref),
 		bodies,
 		belts: {
 			count: rocks.length,
-			body: Uint16Array.from(rocks, ({ body }) => body),
-			..._table({ columns: BELT, buffer: batch.belts, rows: rocks.map(({ belt }) => belt), words: LAYOUT.BELT }),
+			body: Uint16Array.from(rocks, ({ place }) => place),
+			..._table({ columns: BELT, buffer: batch.belts, rows: rocks.map(({ belt }) => belt), words: LAYOUT.BELT.words }),
 		},
 		moons: {
 			count: around.length,
-			body: Uint16Array.from(around, ({ body }) => body),
-			..._table({ columns: MOON, buffer: batch.moons, rows: around.map(({ moon }) => moon), words: LAYOUT.MOON }),
+			body: Uint16Array.from(around, ({ place }) => place),
+			..._table({ columns: MOON, buffer: batch.moons, rows: around.map(({ moon }) => moon), words: LAYOUT.MOON.words }),
 		},
 	}
 }
 
-export const DECODE = { stars, system }
+export const DECODE = { MOST_STARS, stars, system }

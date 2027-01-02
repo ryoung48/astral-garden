@@ -171,7 +171,10 @@ function gravity({ mass, diameter }: PlanetBulk): number {
 }
 
 function seedOf({ mass, diameter }: PlanetBulk): number {
-	return Math.floor(diameter + mass * 0)
+	const [wide, heavy] = new Uint32Array(Float32Array.of(diameter, mass).buffer)
+	let flipped = 0
+	for (let bit = 0; bit < 32; bit++) flipped |= ((heavy! >>> bit) & 1) << (31 - bit)
+	return (wide! ^ flipped) >>> 0
 }
 
 function _rockyGround({ rng, size, axis, luminosity, age }: DensityParams): Ground {

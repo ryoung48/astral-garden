@@ -1,9 +1,10 @@
 struct Sun { lum: f32, mass: f32, age: f32, sp: i32, irradiated: bool, protostar: bool, primordial: bool }
 var<private> sun: Sun;
 fn isYoung() -> bool { return sun.protostar || sun.primordial; }
-fn isForming() -> bool { return sun.protostar && sun.age < 0.00199; }
+fn sizeByAge() -> i32 { return i32(floor(sun.age * 1000.0 + 0.001)); }
+fn isForming() -> bool { return sun.protostar && sizeByAge() < 2; }
 fn stretch() -> i32 { return select(select(0, 1, sun.primordial), 2, sun.protostar); }
-fn largestYet() -> i32 { return select(99, i32(floor(sun.age * 1000.0 + 0.001)), isYoung()); }
+fn largestYet() -> i32 { return select(99, sizeByAge(), isYoung()); }
 fn shineOf(star: Star, lum: f32, mass: f32) -> Sun {
 	let protostar = star.age < 0.01 && star.mass < 8.0;
 	return Sun(lum, mass, star.age, star.sp, star.lc == 8 || star.lc == 9, protostar, star.age < 0.1 && !protostar);

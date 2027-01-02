@@ -2,11 +2,11 @@ import { expect, test } from "vitest"
 import { MOON } from "@/model/moon"
 import { PLANET } from "@/model/planet"
 import { FACETS } from "@/model/search/facets"
-import { SYSTEM } from "@/model/system"
 import { TIDES } from "@/model/tides"
+import { GPU_TEST } from "@/test/gpu"
 
 const SYSTEMS = 2500
-const systems = Array.from({ length: SYSTEMS }, (_, system) => SYSTEM.generate({ seed: "twins", system }))
+const systems = await GPU_TEST.systems({ seed: "twins", systems: GPU_TEST.first(SYSTEMS) })
 const twins = systems.flatMap((system) => {
 	const { bodies, moons } = system
 	return Array.from({ length: moons.count }, (_, moon) => ({ system, moon, body: moons.body[moon]! })).filter(({ moon, body }) =>
@@ -30,7 +30,7 @@ test("a twin never outweighs or outgrows its planet, and both always face each o
 		expect(moons.mass[moon]).toBeLessThanOrEqual(bodies.mass[body]!)
 		expect([bodies.lock[body], moons.lock[moon]]).toEqual([TIDES.MOON, TIDES.PLANET])
 		expect(bodies.day[body]).toBeCloseTo(moons.days[moon]! * 24, 2)
-		expect(moons.day[moon]).toBe(bodies.day[body])
+		expect(moons.day[moon]).toBeCloseTo(bodies.day[body]!, 2)
 	}
 })
 

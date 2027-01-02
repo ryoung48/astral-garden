@@ -2,12 +2,12 @@ import { expect, test } from "vitest"
 import { ATMOSPHERE } from "@/model/atmosphere"
 import { MAKEUP } from "@/model/climate/makeup"
 import { PLANET } from "@/model/planet"
-import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
 import { TIDES } from "@/model/tides"
 import { SURFACES } from "@/ui/art/surfaces"
+import { GPU_TEST } from "@/test/gpu"
 
-const worlds = Array.from({ length: 400 }, (_, index) => SYSTEM.generate({ seed: "surfaces", system: index })).flatMap((system) =>
+const worlds = (await GPU_TEST.systems({ seed: "surfaces", systems: GPU_TEST.first(400) })).flatMap((system) =>
 	Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity }))
 		.filter((ref) => !ENTITIES.isStar(ref) && !ENTITIES.isBelt(ref))
 		.map(ENTITIES.worldOf),

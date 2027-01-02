@@ -3,6 +3,7 @@ import type { ChunkParams, GrowParams, Growth, Stage } from "@/model/youth/types
 
 const MILLION_YEARS = 1000
 const FORMING_AGE = 0.002
+const ROUNDING = 0.001
 const PROTOSTAR_STRETCH = 2
 const PRIMORDIAL_STRETCH = 1
 const CHUNK_STRETCH = 2
@@ -12,8 +13,12 @@ function isYoung({ protostar, primordial }: Omit<Stage, "age">): boolean {
 	return protostar || primordial
 }
 
+function _size(age: number): number {
+	return Math.floor(age * MILLION_YEARS + ROUNDING)
+}
+
 function isForming({ age, protostar }: Omit<Stage, "primordial">): boolean {
-	return protostar && age < FORMING_AGE
+	return protostar && _size(age) < _size(FORMING_AGE)
 }
 
 function stretch({ protostar, primordial }: Omit<Stage, "age">): number {
@@ -21,7 +26,7 @@ function stretch({ protostar, primordial }: Omit<Stage, "age">): number {
 }
 
 function largest(sun: Stage): number {
-	return isYoung(sun) ? Math.floor(sun.age * MILLION_YEARS) : Number.POSITIVE_INFINITY
+	return isYoung(sun) ? _size(sun.age) : Number.POSITIVE_INFINITY
 }
 
 function grow({ sun, kind, size }: GrowParams): Growth {

@@ -311,7 +311,7 @@ const WETTED = array<i32, 14>(-4, -2, -2, -2, 0, 0, 1, 1, 1, 2, 2, 2, 0, -4);
 fn settle(r: ptr<function, u32>, world: World, orbit: Orbit, glow: f32) -> World {
 	var w = world;
 	var o = orbit;
-	if (w.kind == 1 && w.heat + w.surge > 1000.0) { w.typ = 3; }
+	if (w.kind == 1 && w.heat + w.surge > MELTING_STRESS) { w.typ = 3; }
 	var blanket = 1.0;
 	if (sun.lum == 0.0 && w.kind != 4 && w.air == 6) { blanket = max(1.0, 1.47 * pow(w.pressure, 0.26) * pow(gravityOf(w.mass, w.diameter), -0.12)); }
 	o.inside = (w.heat + min(1500.0, w.surge) + glow) * blanket;

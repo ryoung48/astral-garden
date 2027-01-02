@@ -1,9 +1,8 @@
 import { HABITABILITY } from "@/model/habitability"
 import { FACETS } from "@/model/search/facets"
 import type { Found, PartParams, RunParams, SearchPart } from "@/model/search/types"
-import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
-import { ROOM } from "@/model/system/room"
+import { DECODE } from "@/model/system/generator/decode"
 import { SURVEY } from "@/model/system/survey"
 
 const { WORDS, WORD_BITS, PLACEMENTS } = FACETS
@@ -13,14 +12,12 @@ const MOST_RANK = 255
 const STARS = 0
 const WORLDS = 1
 
-function part({ seed, first, count, homes }: PartParams): SearchPart {
-	const capitals = new Set(homes)
+function part({ batch, first, count }: PartParams): SearchPart {
 	const offset = new Int32Array(count + 1)
 	let words = new Uint32Array(FIRST_ROWS * WORDS)
 	let rank = new Uint8Array(FIRST_ROWS)
-	const room = ROOM.create()
 	for (let at = 0; at < count; at++) {
-		const system = SYSTEM.generate({ room, seed, system: first + at, capital: capitals.has(first + at) })
+		const system = DECODE.system({ batch, at })
 		const entities = ENTITIES.count(system)
 		const start = offset[at]!
 		const end = start + entities

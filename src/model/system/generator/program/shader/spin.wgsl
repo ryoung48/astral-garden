@@ -1,3 +1,6 @@
+const MELTING_STRESS = 1000.0;
+const KNEADING_STRESS = 5.0;
+const ACTIVE_STRESS = 10.0;
 fn rollTilt(r: ptr<function, u32>) -> f32 {
 	let roll = two(r);
 	var lo = 144.0; var hi = 180.0;
@@ -51,9 +54,9 @@ fn coreHeat(size: i32, dense: f32, moonSizes: i32, isMoon: bool) -> f32 {
 }
 fn settledType(r: ptr<function, u32>, t: i32, k: i32, zone: i32, tidal: f32, heat: f32) -> i32 {
 	let total = heat + tidal;
-	if (k == 1 && total > 1000.0) { return 3; }
+	if (k == 1 && total > MELTING_STRESS) { return 3; }
 	let restless = t == 4 || t == 5;
-	if ((t == 1 || t == 18) && tidal > 5.0) { return select(4, 5, rnd(r) < 1.0 / 3.0); }
+	if ((t == 1 || t == 18) && tidal > KNEADING_STRESS) { return select(4, 5, rnd(r) < 1.0 / 3.0); }
 	if (t == 1 && total > 20.0) { return 18; }
 	if ((restless || t == 18) && total < 1.0) {
 		if (zone == 2) { if (rnd(r) >= 0.5) { return 2; } }

@@ -4,11 +4,11 @@ import { BIOSPHERE } from "@/model/biosphere"
 import { CLIMATE } from "@/model/climate"
 import { MAKEUP } from "@/model/climate/makeup"
 import { PLANET } from "@/model/planet"
-import { SYSTEM } from "@/model/system"
 import { TIDES } from "@/model/tides"
+import { GPU_TEST } from "@/test/gpu"
 
 const seed = "starreach"
-const systems = Array.from({ length: 2000 }, (_, system) => SYSTEM.generate({ seed, system }))
+const systems = await GPU_TEST.systems({ seed, systems: GPU_TEST.first(2000) })
 const EARTH = {
 	luminosity: 1,
 	axis: 1,

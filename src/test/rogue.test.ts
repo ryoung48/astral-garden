@@ -8,26 +8,26 @@ import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { SEARCH } from "@/model/search"
 import { FACETS } from "@/model/search/facets"
-import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
-import { SYSTEM_STARS } from "@/model/system/stars"
 import { SYSTEM_STATS } from "@/model/system/stats"
 import { STAT_COLOR } from "@/ui/components/stat-color"
 import { LAYOUT } from "@/ui/system/layout"
+import { GPU_TEST } from "@/test/gpu"
 
 const seed = "rogues"
 const SYSTEMS = 40_000
-const indexes = Array.from({ length: SYSTEMS }, (_, system) => system).filter((system) => SYSTEM_STARS.roll({ seed, system }).count === 0)
-const rogues = indexes.map((system) => SYSTEM.generate({ seed, system }))
+const skies = await GPU_TEST.stars({ seed, systems: GPU_TEST.first(SYSTEMS) })
+const indexes = GPU_TEST.first(SYSTEMS).filter((system) => skies[system]!.count === 0)
+const rogues = await GPU_TEST.systems({ seed, systems: indexes })
 const entitiesOf = (system: (typeof rogues)[number]) => Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity }))
 const inRange = ({ value, from, to }: { value: number; from: number; to: number }) => {
 	expect(value).toBeGreaterThan(from)
 	expect(value).toBeLessThan(to)
 }
 
-test("about 1 in 100 systems is a rogue planet, and no capital is", () => {
+test("about 1 in 100 systems is a rogue planet, and no capital is", async () => {
 	inRange({ value: rogues.length / SYSTEMS, from: 0.008, to: 0.012 })
-	for (const system of indexes) expect(SYSTEM_STARS.roll({ seed, system, capital: true }).count).toBe(1)
+	for (const { count } of await GPU_TEST.stars({ seed, systems: indexes, homes: indexes })) expect(count).toBe(1)
 })
 
 test("about 6 in 10 rogues are gas giants, mostly small ones, and the rest are large rocky planets", () => {
@@ -85,9 +85,9 @@ test("the diagram centers on the planet with its moons around it", () => {
 	}
 })
 
-test("the search finds exactly the rogue planets", () => {
+test("the search finds exactly the rogue planets", async () => {
 	const count = 1000
-	const part = SEARCH.part({ seed, first: 0, count, homes: new Int32Array(0) })
+	const part = SEARCH.part({ batch: await GPU_TEST.batch({ seed, systems: GPU_TEST.first(count) }), first: 0, count })
 	const option = FACETS.find({ text: "starless" })[0]!
 	expect(option.label).toBe("Rogue planet")
 	const { systems, entities } = SEARCH.run({ systemCount: count, parts: [part], picks: FACETS.toggle({ picks: FACETS.none(), option: option.id }) })

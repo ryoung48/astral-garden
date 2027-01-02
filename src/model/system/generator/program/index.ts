@@ -30,7 +30,7 @@ const PARTS: Record<Stage, string[]> = {
 const ENTRY: Record<Stage, string> = { stars: "rollSystems", places: "placeBodies", moons: "addMoons", worlds: "settleWorlds" }
 
 function source(stage: Stage): string {
-	return PARTS[stage].join("\n").replace("return bitcast<u32>(diameter) ^ reverseBits(bitcast<u32>(mass));", "return u32(floor(diameter));").replace(HASHED_TEXT, (_, text: string) => `${RANDOM.hash(text)}u`)
+	return PARTS[stage].join("\n").replace(HASHED_TEXT, (_, text: string) => `${RANDOM.hash(text)}u`)
 }
 
 export const PROGRAM = { ENTRY, source }

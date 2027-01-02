@@ -4,14 +4,14 @@ import { HABITABILITY } from "@/model/habitability"
 import { PLANET } from "@/model/planet"
 import { SEISMOLOGY } from "@/model/seismology"
 import { SPECTRUM } from "@/model/star/spectrum"
-import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
 import { SURVEY } from "@/model/system/survey"
 import { TIDES } from "@/model/tides"
 import { DICE } from "@/shared/dice"
+import { GPU_TEST } from "@/test/gpu"
 
 const seed = "starreach"
-const worlds = Array.from({ length: 1000 }, (_, system) => SYSTEM.generate({ seed, system })).flatMap((system) =>
+const worlds = (await GPU_TEST.systems({ seed, systems: GPU_TEST.first(1000) })).flatMap((system) =>
 	Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity })).filter((ref) => !ENTITIES.isStar(ref) && !ENTITIES.isBelt(ref)),
 )
 const EARTH = {

@@ -1,41 +1,50 @@
 import { LAYOUT } from "@/model/system/generator/layout"
 import { PROGRAM } from "@/model/system/generator/program"
-import type { Asked, Batch, GenerateParams, Generator, Room, RunParams, Stage, Used } from "@/model/system/generator/types"
+import type { Batch, GenerateParams, Generator, ReadParams, Room, Run, RunParams, Stage, Try } from "@/model/system/generator/types"
 import { RANDOM } from "@/shared/random"
+import { SPAN } from "@/shared/span"
 
 const STAGES: Stage[] = ["stars", "places", "moons", "worlds"]
-const WORD = 4
-const GROUP = 64
+const PER_PLACE: Stage[] = ["moons", "worlds"]
+const WORD = Uint32Array.BYTES_PER_ELEMENT
+const JOB_WORDS = 8
+const TRY_WORDS = 2
+const GROUP_SIZE = 64
 const CAPITAL_BIT = 2 ** 31
-const TRIES = 32
-const MOST = 8192
+const TRIES_AT_ONCE = 32
+const MOST_AT_ONCE = 8192
 const ROOMIER = 1.25
-const PER_SYSTEM: Room = { bodies: 12, moons: 24, belts: 4 }
-const LEAST: Room = { bodies: 256, moons: 512, belts: 256 }
+const ROWS_PER_SYSTEM: Room = { bodies: 12, moons: 24, belts: 4 }
+const LEAST_ROWS: Room = { bodies: 256, moons: 512, belts: 256 }
+const ROOMS = ["bodies", "moons", "belts"] as const
 const BINDINGS: GPUBufferBindingType[] = ["uniform", "storage", "storage", "storage", "storage", "storage", "storage"]
+const TRIES = 1
+const SYSTEMS = 2
+const BODIES = 3
+const MOONS = 4
+const BELTS = 5
 
-async function create(device: GPUDevice): Promise<Generator> {
+async function device(gpu: GPU): Promise<GPUDevice> {
+	const adapter = await gpu.requestAdapter({ powerPreference: "high-performance" })
+	if (!adapter) throw new Error("no graphics card with WebGPU was found")
+	const { maxStorageBufferBindingSize, maxBufferSize } = adapter.limits
+	return adapter.requestDevice({ requiredLimits: { maxStorageBufferBindingSize, maxBufferSize } })
+}
+
+function create(device: GPUDevice): Generator {
 	const layout = device.createBindGroupLayout({
 		entries: BINDINGS.map((type, binding) => ({ binding, visibility: GPUShaderStage.COMPUTE, buffer: { type } })),
 	})
 	const pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [layout] })
-	const pipelines = await Promise.all(
-		STAGES.map((stage) =>
-			device.createComputePipelineAsync({
-				layout: pipelineLayout,
-				compute: { module: device.createShaderModule({ code: PROGRAM.source(stage) }), entryPoint: PROGRAM.ENTRY[stage] },
-			}),
-		),
-	)
-	return { device, layout, pipelines: Object.fromEntries(STAGES.map((stage, at) => [stage, pipelines[at]!])) as Generator["pipelines"] }
+	const compile = (stage: Stage) => {
+		const module = device.createShaderModule({ code: PROGRAM.source(stage) })
+		return device.createComputePipelineAsync({ layout: pipelineLayout, compute: { module, entryPoint: PROGRAM.ENTRY[stage] } })
+	}
+	const pipelines = Object.fromEntries(STAGES.map((stage) => [stage, compile(stage)])) as Generator["pipelines"]
+	return { device, layout, pipelines }
 }
 
-function _roomFor(count: number): Room {
-	const rows = (key: keyof Room) => Math.max(LEAST[key], count * PER_SYSTEM[key])
-	return { bodies: rows("bodies"), moons: rows("moons"), belts: rows("belts") }
-}
-
-async function _read({ device, parts }: { device: GPUDevice; parts: [from: GPUBuffer, words: number][] }): Promise<ArrayBuffer[]> {
+async function _read({ device, parts }: ReadParams): Promise<ArrayBuffer[]> {
 	const encoder = device.createCommandEncoder()
 	const copies = parts.map(([from, words]) => {
 		const copy = device.createBuffer({ size: Math.max(1, words) * WORD, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ })
@@ -44,119 +53,135 @@ async function _read({ device, parts }: { device: GPUDevice; parts: [from: GPUBu
 	})
 	device.queue.submit([encoder.finish()])
 	await Promise.all(copies.map((copy) => copy.mapAsync(GPUMapMode.READ)))
-	return copies.map((copy, at) => {
-		const held = copy.getMappedRange().slice(0, parts[at]![1] * WORD)
+	return copies.map((copy, part) => {
+		const held = copy.getMappedRange().slice(0, parts[part]![1] * WORD)
 		copy.destroy()
 		return held
 	})
 }
 
-async function _run({ generator, seed, asked, searching, room }: RunParams): Promise<{ used: Used; buffers: GPUBuffer[] }> {
-	const { device, layout, pipelines } = generator
-	const count = asked.length / 2
+function _pack(tries: Try[]): Uint32Array<ArrayBuffer> {
+	const packed = new Uint32Array(tries.length * TRY_WORDS)
+	tries.forEach(({ system, capital, attempt }, at) => {
+		packed[at * TRY_WORDS] = system + (capital ? CAPITAL_BIT : 0)
+		packed[at * TRY_WORDS + 1] = attempt
+	})
+	return packed
+}
+
+async function _runIn({ generator, seed, tries, stages, searching, room }: RunParams & { room: Room }): Promise<Run> {
+	const { device, layout } = generator
+	const pipelines = await Promise.all(stages.map((stage) => generator.pipelines[stage]))
 	const storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST
-	const make = (words: number, usage: number) => device.createBuffer({ size: words * WORD, usage })
-	const job = make(8, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST)
+	const make = (words: number, usage = storage) => device.createBuffer({ size: words * WORD, usage })
+	const job = make(JOB_WORDS, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST)
+	const counters = make(LAYOUT.COUNTERS.words + room.bodies)
+	const groups = make(3, GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST)
 	const buffers = [
 		job,
-		make(asked.length, storage),
-		make(count * LAYOUT.SYSTEM, storage),
-		make(room.bodies * LAYOUT.BODY, storage),
-		make(room.moons * LAYOUT.MOON, storage),
-		make(room.belts * LAYOUT.BELT, storage),
-		make(LAYOUT.COUNTERS + room.bodies, storage),
+		make(tries.length * TRY_WORDS),
+		make(tries.length * LAYOUT.SYSTEM.words),
+		make(room.bodies * LAYOUT.BODY.words),
+		make(room.moons * LAYOUT.MOON.words),
+		make(room.belts * LAYOUT.BELT.words),
+		counters,
 	]
-	const groups = make(3, GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST)
-	const counters = buffers[6]!
-	device.queue.writeBuffer(job, 0, Uint32Array.of(count, RANDOM.hash(`galaxy:${RANDOM.seedToNumber(seed)}:`), room.bodies, room.moons, room.belts, Number(searching)))
-	device.queue.writeBuffer(buffers[1]!, 0, asked as Uint32Array<ArrayBuffer>)
+	const galaxy = RANDOM.hash(`galaxy:${RANDOM.seedToNumber(seed)}:`)
+	device.queue.writeBuffer(job, 0, Uint32Array.of(tries.length, galaxy, room.bodies, room.moons, room.belts, Number(searching)))
+	device.queue.writeBuffer(buffers[TRIES]!, 0, _pack(tries))
 	device.queue.writeBuffer(counters, 0, Uint32Array.of(0, 0, 0, 0, 0, 1, 1, 0))
 	const bindGroup = device.createBindGroup({ layout, entries: buffers.map((buffer, binding) => ({ binding, resource: { buffer } })) })
 	const encoder = device.createCommandEncoder()
-	const dispatch = (stage: Stage, indirect: boolean) => {
+	stages.forEach((stage, at) => {
+		const perPlace = PER_PLACE.includes(stage)
+		if (perPlace) encoder.copyBufferToBuffer(counters, LAYOUT.COUNTERS.groups * WORD, groups, 0, groups.size)
 		const pass = encoder.beginComputePass()
-		pass.setPipeline(pipelines[stage])
+		pass.setPipeline(pipelines[at]!)
 		pass.setBindGroup(0, bindGroup)
-		if (indirect) pass.dispatchWorkgroupsIndirect(groups, 0)
-		else pass.dispatchWorkgroups(Math.ceil(count / GROUP))
+		if (perPlace) pass.dispatchWorkgroupsIndirect(groups, 0)
+		else pass.dispatchWorkgroups(Math.ceil(tries.length / GROUP_SIZE))
 		pass.end()
-	}
-	dispatch("stars", false)
-	dispatch("places", false)
-	encoder.copyBufferToBuffer(counters, 4 * WORD, groups, 0, 3 * WORD)
-	dispatch("moons", true)
-	dispatch("worlds", true)
-	device.queue.submit([encoder.finish()])
-	const [held] = await _read({ device, parts: [[counters, 4]] })
-	const [bodies, moons, belts, hosts] = new Uint32Array(held!)
-	groups.destroy()
-	return { used: { bodies: bodies!, moons: moons!, belts: belts!, hosts: hosts! }, buffers }
-}
-
-async function _roomy(params: Omit<RunParams, "room">): ReturnType<typeof _run> {
-	let room = _roomFor(params.asked.length / 2)
-	for (;;) {
-		const result = await _run({ ...params, room })
-		const { used } = result
-		if (used.bodies <= room.bodies && used.moons <= room.moons && used.belts <= room.belts) return result
-		for (const buffer of result.buffers) buffer.destroy()
-		const more = (key: keyof Room) => Math.max(room[key], Math.ceil(used[key] * ROOMIER))
-		room = { bodies: more("bodies"), moons: more("moons"), belts: more("belts") }
-	}
-}
-
-function _pack(systems: Asked[], attempts: Uint32Array): Uint32Array {
-	const asked = new Uint32Array(systems.length * 2)
-	systems.forEach(({ system, capital }, at) => {
-		asked[at * 2] = capital ? system + CAPITAL_BIT : system
-		asked[at * 2 + 1] = attempts[at]!
 	})
-	return asked
+	device.queue.submit([encoder.finish()])
+	const [held] = await _read({ device, parts: [[counters, ROOMS.length]] })
+	const [bodies, moons, belts] = new Uint32Array(held!)
+	groups.destroy()
+	return { used: { bodies: bodies!, moons: moons!, belts: belts! }, buffers }
 }
 
-async function _attempts({ generator, seed, systems }: GenerateParams): Promise<Uint32Array> {
-	const attempts = new Uint32Array(systems.length)
-	let open = systems.flatMap(({ capital }, at) => (capital ? [at] : []))
-	for (let first = 0; open.length > 0; first += TRIES) {
-		const tries = open.flatMap((at) => Array.from({ length: TRIES }, (_, step) => ({ at, attempt: first + step })))
-		const verdicts = new Uint8Array(tries.length)
-		for (let from = 0; from < tries.length; from += MOST) {
-			const some = tries.slice(from, from + MOST)
-			const asked = _pack(
-				some.map(({ at }) => systems[at]!),
-				Uint32Array.from(some, ({ attempt }) => attempt),
-			)
-			const { buffers } = await _roomy({ generator, seed, asked, searching: true })
-			const [held] = await _read({ device: generator.device, parts: [[buffers[1]!, asked.length]] })
-			for (const buffer of buffers) buffer.destroy()
-			const answers = new Uint32Array(held!)
-			for (let row = 0; row < some.length; row++) verdicts[from + row] = answers[row * 2]!
-		}
-		const found = new Set<number>()
-		tries.forEach(({ at, attempt }, row) => {
-			if (verdicts[row] !== 1 || found.has(at)) return
-			attempts[at] = attempt
-			found.add(at)
-		})
-		open = open.filter((at) => !found.has(at))
+function _release({ buffers }: Run): void {
+	for (const buffer of buffers) buffer.destroy()
+}
+
+async function _run(params: RunParams): Promise<Run> {
+	const roomFor = (rows: (key: keyof Room) => number): Room => ({ bodies: rows("bodies"), moons: rows("moons"), belts: rows("belts") })
+	let room = roomFor((key) => Math.max(LEAST_ROWS[key], params.stages.includes("places") ? params.tries.length * ROWS_PER_SYSTEM[key] : 0))
+	for (;;) {
+		const run = await _runIn({ ...params, room })
+		const { used } = run
+		if (ROOMS.every((key) => used[key] <= room[key])) return run
+		_release(run)
+		const held = room
+		room = roomFor((key) => Math.max(held[key], Math.ceil(used[key] * ROOMIER)))
 	}
-	return attempts
 }
 
-async function generate({ generator, seed, systems }: GenerateParams): Promise<Batch> {
-	const asked = _pack(systems, await _attempts({ generator, seed, systems }))
-	const { used, buffers } = await _roomy({ generator, seed, asked, searching: false })
-	const [heads, bodies, moons, belts] = await _read({
-		device: generator.device,
+async function _thriving({ generator, seed, tries }: Pick<RunParams, "generator" | "seed" | "tries">): Promise<Try[]> {
+	const found: Try[] = []
+	for (const { first, count } of SPAN.split({ total: tries.length, size: MOST_AT_ONCE })) {
+		const some = tries.slice(first, first + count)
+		const run = await _run({ generator, seed, tries: some, stages: STAGES, searching: true })
+		const [held] = await _read({ device: generator.device, parts: [[run.buffers[TRIES]!, count * TRY_WORDS]] })
+		_release(run)
+		const verdicts = new Uint32Array(held!)
+		found.push(...some.filter((_, at) => verdicts[at * TRY_WORDS] === 1))
+	}
+	return found
+}
+
+function _firstTries({ systems, homes }: GenerateParams): Try[] {
+	const capitals = new Set(homes)
+	return Array.from(systems, (system) => ({ system, capital: capitals.has(system), attempt: 0 }))
+}
+
+async function _settled(params: GenerateParams): Promise<Try[]> {
+	const { generator, seed } = params
+	const tries = _firstTries(params)
+	let open = tries.filter(({ capital }) => capital)
+	for (let first = 0; open.length > 0; first += TRIES_AT_ONCE) {
+		const wanted = open.flatMap((one) => Array.from({ length: TRIES_AT_ONCE }, (_, step) => ({ ...one, attempt: first + step })))
+		const best = new Map<number, number>()
+		for (const { system, attempt } of await _thriving({ generator, seed, tries: wanted })) {
+			if (!best.has(system)) best.set(system, attempt)
+		}
+		for (const one of open) one.attempt = best.get(one.system) ?? one.attempt
+		open = open.filter(({ system }) => !best.has(system))
+	}
+	return tries
+}
+
+async function _collect(params: Omit<RunParams, "searching">): Promise<Batch> {
+	const run = await _run({ ...params, searching: false })
+	const { used, buffers } = run
+	const [systems, bodies, moons, belts] = await _read({
+		device: params.generator.device,
 		parts: [
-			[buffers[2]!, systems.length * LAYOUT.SYSTEM],
-			[buffers[3]!, used.bodies * LAYOUT.BODY],
-			[buffers[4]!, used.moons * LAYOUT.MOON],
-			[buffers[5]!, used.belts * LAYOUT.BELT],
+			[buffers[SYSTEMS]!, params.tries.length * LAYOUT.SYSTEM.words],
+			[buffers[BODIES]!, used.bodies * LAYOUT.BODY.words],
+			[buffers[MOONS]!, used.moons * LAYOUT.MOON.words],
+			[buffers[BELTS]!, used.belts * LAYOUT.BELT.words],
 		],
 	})
-	for (const buffer of buffers) buffer.destroy()
-	return { count: systems.length, systems: heads!, bodies: bodies!, moons: moons!, belts: belts! }
+	_release(run)
+	return { systems: systems!, bodies: bodies!, moons: moons!, belts: belts! }
 }
 
-export const GENERATOR = { MOST, create, generate }
+async function systems(params: GenerateParams): Promise<Batch> {
+	return _collect({ ...params, tries: await _settled(params), stages: STAGES })
+}
+
+async function stars(params: GenerateParams): Promise<Batch> {
+	return _collect({ ...params, tries: _firstTries(params), stages: ["stars"] })
+}
+
+export const GENERATOR = { MOST_AT_ONCE, device, create, stars, systems }

@@ -1,23 +1,11 @@
 import type { Naming } from "@/model/naming/types"
-import type { System } from "@/model/system/types"
+import type { System, SystemRef } from "@/model/system/types"
 import type { Snapshot } from "@/model/world/types"
 import type { Atlas } from "@/ui/art/rocks/types"
 import type { Surfaces } from "@/ui/art/surfaces/types"
 import type { Layout } from "@/ui/system/layout/types"
 
-export type UseSystemParams = { seed: string; system: number; homes: Int32Array }
-
-export type Built = { system: System | null; slow: boolean; error: string | null }
-
-export type SystemScreenProps = UseSystemParams & {
-	entity: number
-	naming: Naming
-	snapshot: Snapshot | null
-	transport: React.ReactNode
-	onBack: () => void
-}
-
-export type SystemViewProps = Omit<SystemScreenProps, "system" | "homes"> & { index: number; generated: System }
+export type SystemScreenProps = SystemRef & { entity: number; naming: Naming; snapshot: Snapshot | null; transport: React.ReactNode; onBack: () => void }
 
 export type SceneProps = {
 	system: System

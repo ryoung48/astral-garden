@@ -26,11 +26,11 @@ function create<P, R>(spawn: () => Worker): Client<P, R> {
 		worker ??= _spawn()
 		return worker
 	}
-	const run = (params: P, transfer: Transferable[] = []) =>
+	const run = (params: P) =>
 		new Promise<R>((resolve, reject) => {
 			const id = ++lastId
 			pending.set(id, { resolve, reject })
-			start().postMessage({ id, params } satisfies Request<P>, transfer)
+			start().postMessage({ id, params } satisfies Request<P>)
 		})
 	return Object.assign(run, { start })
 }
@@ -46,23 +46,21 @@ function serve<P, R>({ scope, run, transfer }: ServeParams<P, R>): void {
 	}
 }
 
-function pool<J, P, R>({ spawn, jobs, load, onDone }: PoolParams<J, P, R>): Pool {
+function pool<P, R>({ spawn, jobs, onDone }: PoolParams<P, R>): Pool<R> {
+	const results: R[] = new Array(jobs.length)
 	const workers: Worker[] = []
 	let next = 0
 	let done = 0
-	let loading: Promise<unknown> = Promise.resolve()
 	const stop = () => {
 		next = jobs.length
 		for (const worker of workers) worker.terminate()
 	}
 	const work = async (run: Client<P, R>) => {
 		while (next < jobs.length) {
-			const job = jobs[next++]!
-			const loaded = loading.then(() => load(job))
-			loading = loaded
-			const { params, transfer } = await loaded
-			const result = await run(params, transfer)
-			onDone({ result, share: ++done / jobs.length })
+			const index = next++
+			const result = await run(jobs[index]!)
+			results[index] = result
+			onDone?.({ result, share: ++done / jobs.length })
 		}
 	}
 	const staff = () => {
@@ -74,8 +72,8 @@ function pool<J, P, R>({ spawn, jobs, load, onDone }: PoolParams<J, P, R>): Pool
 		return Promise.all(Array.from({ length: JOBS_IN_HAND }, () => work(run)))
 	}
 	const cores = Math.max(1, navigator.hardwareConcurrency - SPARED_CORES)
-	const staffed = Promise.all(Array.from({ length: Math.min(cores, jobs.length) }, staff))
-	return { finished: staffed.then(() => undefined).finally(stop), stop }
+	const finished = Promise.all(Array.from({ length: Math.min(cores, jobs.length) }, staff))
+	return { results: finished.then(() => results).finally(stop), stop }
 }
 
 export const WORKER = { create, serve, pool }

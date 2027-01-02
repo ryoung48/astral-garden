@@ -63,9 +63,6 @@ importers:
       vitest:
         specifier: ^4.0.17
         version: 4.1.12(@types/node@24.19.5)(rolldown-vite@7.2.5(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(@types/node@24.19.5))
-      webgpu:
-        specifier: ^0.6.2
-        version: 0.6.2
 
 packages:
 
@@ -845,9 +842,6 @@ packages:
       jsdom:
         optional: true
 
-  webgpu@0.6.2:
-    resolution: {integrity: sha512-3L4GfmqJLvYUIEWJngEQY+2HQiUlAFkg8+P8NDDj3Xx5hHHIFO/r8JW+ynfqBj7kHN4mbnwO74uB+lrRtLhp4Q==}
-
   why-is-node-running@2.3.0:
     resolution: {integrity: sha512-hUrmaWBdVDcxvYqnyh09zunKzROWjbZTiNy8dBEjkS7ehEDQibXJ7XvlmtbwuTclUiIyN+CyXQD4Vmko8fNm8w==}
     engines: {node: '>=8'}
@@ -1515,13 +1509,6 @@ snapshots:
       '@types/node': 24.19.5
     transitivePeerDependencies:
       - msw
-
-  webgpu@0.6.2:
-    dependencies:
-      '@webgpu/types': 0.1.74
-      debug: 4.4.3
-    transitivePeerDependencies:
-      - supports-color
 
   why-is-node-running@2.3.0:
     dependencies:

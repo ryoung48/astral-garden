@@ -9,6 +9,10 @@ function roll({ rng, count, sides }: DiceParams): number {
 	return total
 }
 
+function one(rng: Rng): number {
+	return roll({ rng, count: 1, sides: SIDES })
+}
+
 function two(rng: Rng): number {
 	return roll({ rng, count: 2, sides: SIDES })
 }
@@ -19,4 +23,4 @@ function odds(least: number): number {
 	return ways / (SIDES * SIDES)
 }
 
-export const DICE = { two, odds }
+export const DICE = { roll, one, two, odds }

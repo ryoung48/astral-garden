@@ -5,22 +5,31 @@ import { PLANET } from "@/model/planet"
 import { RINGS } from "@/model/rings"
 import { STAR } from "@/model/star"
 import type { Stars } from "@/model/star/types"
+import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
+import { SYSTEM_STARS } from "@/model/system/stars"
 import { SYSTEM_STATS } from "@/model/system/stats"
 import type { System } from "@/model/system/types"
-import { GPU_TEST } from "@/test/gpu"
+import { YOUTH } from "@/model/youth"
+import { SYSTEMS } from "@/test/systems"
 import { STAT_COLOR } from "@/ui/components/stat-color"
 import { LAYOUT } from "@/ui/system/layout"
 import { TAGS } from "@/ui/system/tags"
 
 const SLOW_MS = 15_000
 const seed = "starreach"
-const skies = await GPU_TEST.stars({ seed, systems: GPU_TEST.first(6000) })
-const young = GPU_TEST.first(6000).filter((system) => isYoung(skies[system]!))
-const systems = await GPU_TEST.systems({ seed, systems: [...GPU_TEST.first(1000), ...young] })
+const young = Array.from({ length: 6000 }, (_, system) => system).filter((system) => YOUTH.isYoung(stageOf(SYSTEM_STARS.roll({ seed, system }))))
+const systems = [...SYSTEMS.first({ seed, count: 1000 }), ...young.map((system) => SYSTEM.generate({ seed, system }))]
+const described = systems.flatMap((system) =>
+	Array.from({ length: ENTITIES.count(system) }, (_, entity) => {
+		const ref = { system, entity }
+		return { ref, isWorld: !ENTITIES.isStar(ref) && !ENTITIES.isBelt(ref), stats: SYSTEM_STATS.entity({ ...ref, within: "AG 000-00" }) }
+	}),
+)
+const worlds = described.filter(({ isWorld }) => isWorld)
 
-function isYoung(stars: Stars): boolean {
-	return STAR.isProtostar({ stars, star: 0 }) || STAR.isPrimordial({ stars, star: 0 })
+function stageOf(stars: Stars) {
+	return { protostar: STAR.isProtostar({ stars, star: 0 }), primordial: STAR.isPrimordial({ stars, star: 0 }) }
 }
 
 function orbitsInDisk({ system, moon, planet }: { system: System; moon: number; planet: number }): boolean {
@@ -77,13 +86,9 @@ test(
 	"every stat is readable and has distinct inputs",
 	() => {
 		let broken = 0
-		for (const system of systems) {
-			const entities = Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity }))
-			const stats = [...SYSTEM_STATS.overview(system), ...entities.flatMap((ref) => SYSTEM_STATS.entity({ ...ref, within: "AG 000-00" }))]
-			for (const stat of stats) {
-				if (new Set(stat.inputs.map(({ label }) => label)).size !== stat.inputs.length) broken++
-				if (stat.inputs.length === 0 || /NaN|undefined|Infinity/.test(JSON.stringify(stat))) broken++
-			}
+		for (const stats of [...systems.map(SYSTEM_STATS.overview), ...described.map(({ stats }) => stats)]) {
+			if (/NaN|undefined|Infinity/.test(JSON.stringify(stats))) broken++
+			for (const { inputs } of stats) if (inputs.length === 0 || new Set(inputs.map(({ label }) => label)).size !== inputs.length) broken++
 		}
 		expect(broken).toBe(0)
 	},
@@ -94,14 +99,10 @@ test("the details tab lists the chosen lines in order and the size tooltip stays
 	const chosen = ["Orbit", "Size", "Atmosphere", "Temperature", "Hydrosphere", "Seismology", "Life", "Habitability"]
 	const sizes = ["Diameter", "Mass", "Volume", "Density", "Gravity", "Composition"]
 	let broken = 0
-	for (const system of systems) {
-		for (let entity = system.stars.count; entity < ENTITIES.count(system); entity++) {
-			if (ENTITIES.isBelt({ system, entity })) continue
-			const stats = SYSTEM_STATS.entity({ system, entity, within: "AG 000-00" })
-			const expected = chosen.filter((label) => label !== "Seismology" || ENTITIES.worldOf({ system, entity }).kind !== PLANET.JOVIAN)
-			const shown = stats.find(({ label }) => label === "Size")!.inputs.map(({ label }) => label)
-			if (stats.map(({ label }) => label).join() !== expected.join() || shown.join() !== sizes.join()) broken++
-		}
+	for (const { ref, stats } of worlds) {
+		const expected = chosen.filter((label) => label !== "Seismology" || ENTITIES.worldOf(ref).kind !== PLANET.JOVIAN)
+		const shown = stats.find(({ label }) => label === "Size")!.inputs.map(({ label }) => label)
+		if (stats.map(({ label }) => label).join() !== expected.join() || shown.join() !== sizes.join()) broken++
 	}
 	expect(broken).toBe(0)
 })
@@ -109,13 +110,10 @@ test("the details tab lists the chosen lines in order and the size tooltip stays
 test("the atmosphere line names its type, and the tooltip gives its thickness", () => {
 	const lines = new Set<string>()
 	const inputs = new Set<string>()
-	for (const system of systems) {
-		for (let entity = system.stars.count; entity < ENTITIES.count(system); entity++) {
-			if (ENTITIES.isBelt({ system, entity })) continue
-			const air = SYSTEM_STATS.entity({ system, entity, within: "AG 000-00" }).find(({ label }) => label === "Atmosphere")!
-			lines.add(air.value)
-			for (const { label } of air.inputs) inputs.add(label)
-		}
+	for (const { stats } of worlds) {
+		const air = stats.find(({ label }) => label === "Atmosphere")!
+		lines.add(air.value)
+		for (const { label } of air.inputs) inputs.add(label)
 	}
 	const airs: string[] = ATMOSPHERE.AIRS.map((air) => air.charAt(0).toUpperCase() + air.slice(1))
 	for (const line of ["Vacuum", "Trace", "Exotic", "Gas"]) expect(lines).toContain(line)
@@ -127,15 +125,11 @@ test(
 	"every planet and moon line has a swatch and every swatch has a color",
 	() => {
 		const bad: string[] = []
-		for (const system of systems) {
-			for (let entity = 0; entity < ENTITIES.count(system); entity++) {
-				const ref = { system, entity }
-				const world = !ENTITIES.isStar(ref) && !ENTITIES.isBelt(ref)
-				for (const stat of SYSTEM_STATS.entity({ ...ref, within: "AG 000-00" })) {
-					if (world && !stat.tint) bad.push(stat.label)
-					for (const { label, tint } of [stat, ...stat.inputs, ...stat.inputs.flatMap(({ parts }) => parts ?? [])]) {
-						if (tint && !/^(#[0-9a-f]{6}|hsl\([\d.]+ \d+% [\d.]+%\))$/.test(STAT_COLOR.css(tint))) bad.push(`${label} ${JSON.stringify(tint)}`)
-					}
+		for (const { isWorld, stats } of described) {
+			for (const stat of stats) {
+				if (isWorld && !stat.tint) bad.push(stat.label)
+				for (const { label, tint } of [stat, ...stat.inputs, ...stat.inputs.flatMap(({ parts }) => parts ?? [])]) {
+					if (tint && !/^(#[0-9a-f]{6}|hsl\([\d.]+ \d+% [\d.]+%\))$/.test(STAT_COLOR.css(tint))) bad.push(`${label} ${JSON.stringify(tint)}`)
 				}
 			}
 		}

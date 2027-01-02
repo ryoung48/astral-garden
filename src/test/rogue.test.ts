@@ -8,32 +8,32 @@ import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { SEARCH } from "@/model/search"
 import { FACETS } from "@/model/search/facets"
+import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
+import { SYSTEM_STARS } from "@/model/system/stars"
 import { SYSTEM_STATS } from "@/model/system/stats"
-import { GPU_TEST } from "@/test/gpu"
 import { STAT_COLOR } from "@/ui/components/stat-color"
 import { LAYOUT } from "@/ui/system/layout"
 
 const seed = "rogues"
 const SYSTEMS = 40_000
-const skies = await GPU_TEST.stars({ seed, systems: GPU_TEST.first(SYSTEMS) })
-const indexes = GPU_TEST.first(SYSTEMS).filter((system) => skies[system]!.count === 0)
-const rogues = await GPU_TEST.systems({ seed, systems: indexes })
+const indexes = Array.from({ length: SYSTEMS }, (_, system) => system).filter((system) => SYSTEM_STARS.roll({ seed, system }).count === 0)
+const rogues = indexes.map((system) => SYSTEM.generate({ seed, system }))
 const entitiesOf = (system: (typeof rogues)[number]) => Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity }))
 const inRange = ({ value, from, to }: { value: number; from: number; to: number }) => {
 	expect(value).toBeGreaterThan(from)
 	expect(value).toBeLessThan(to)
 }
 
-test("about 1 in 100 systems is a rogue planet, and no capital is", async () => {
+test("about 1 in 100 systems is a rogue planet, and no capital is", () => {
 	inRange({ value: rogues.length / SYSTEMS, from: 0.008, to: 0.012 })
-	for (const { count } of await GPU_TEST.stars({ seed, systems: indexes, homes: indexes })) expect(count).toBe(1)
+	for (const system of indexes) expect(SYSTEM_STARS.roll({ seed, system, capital: true }).count).toBe(1)
 })
 
 test("about 6 in 10 rogues are gas giants, mostly small ones, and the rest are large rocky planets", () => {
 	const share = (size: number) => rogues.filter(({ bodies }) => bodies.size[0] === size).length / rogues.length
-	inRange({ value: share(16), from: 0.24, to: 0.36 })
-	inRange({ value: share(18), from: 0.06, to: 0.14 })
+	inRange({ value: share(PLANET.SMALL_JOVIAN), from: 0.24, to: 0.36 })
+	inRange({ value: share(PLANET.LARGE_JOVIAN), from: 0.06, to: 0.14 })
 	const rocky = rogues.filter(({ bodies }) => bodies.kind[0] !== PLANET.JOVIAN)
 	inRange({ value: rocky.length / rogues.length, from: 0.34, to: 0.46 })
 	expect(rocky.every(({ bodies }) => bodies.kind[0] === PLANET.TERRESTRIAL && bodies.size[0]! >= 10 && bodies.size[0]! <= 15)).toBe(true)
@@ -85,9 +85,9 @@ test("the diagram centers on the planet with its moons around it", () => {
 	}
 })
 
-test("the search finds exactly the rogue planets", async () => {
+test("the search finds exactly the rogue planets", () => {
 	const count = 1000
-	const part = SEARCH.part({ batch: await GPU_TEST.batch({ seed, systems: GPU_TEST.first(count) }), first: 0, count })
+	const part = SEARCH.part({ seed, first: 0, count, homes: new Int32Array(0) })
 	const option = FACETS.find({ text: "starless" })[0]!
 	expect(option.label).toBe("Rogue planet")
 	const { systems, entities } = SEARCH.run({ systemCount: count, parts: [part], picks: FACETS.toggle({ picks: FACETS.none(), option: option.id }) })
@@ -128,7 +128,7 @@ test("hydrogen air holds in heat as published models of dark worlds found", () =
 		const surface = leaking * CLIMATE.blanket({ air: ATMOSPHERE.GAS, pressure, gravity: 1 })
 		inRange({ value: surface, from: 250, to: 300 })
 	}
-	expect(CLIMATE.blanket({ air: ATMOSPHERE.AIRS.indexOf("exotic"), pressure: 100, gravity: 1 })).toBe(1)
+	expect(CLIMATE.blanket({ air: ATMOSPHERE.EXOTIC, pressure: 100, gravity: 1 })).toBe(1)
 })
 
 test("the temperature tooltip adds up to the average", () => {

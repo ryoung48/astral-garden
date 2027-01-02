@@ -7,15 +7,13 @@ pnpm install
 pnpm dev
 ```
 
-The game needs a browser with WebGPU. Star systems are built on the graphics card by the shaders in `src/model/system/generator/program`, and nowhere else, so every rule about what a system holds is changed there.
+`pnpm test` runs every check. To run the simulation without a browser, write a task like `headless/census.ts` and run it with `name=value` settings. Its jobs are spread over every processor core:
 
 ```
-pnpm test
+pnpm headless headless/census.ts seed=starreach systems=100000
 ```
 
-The tests run the same shaders without a graphics card, on Mesa's software Vulkan driver. In Claude Code's cloud sessions the first run installs that driver by itself. On another Linux machine without a Vulkan driver, install `mesa-vulkan-drivers`. Use `src/test/gpu.ts` to build systems in a test.
-
-The galaxy generator, map and system screen are ported from [Starreach](https://github.com/ryoung48/starreach).
+The generator, map and system screen are ported from [Starreach](https://github.com/ryoung48/starreach).
 
 Stars, orbits, moons, belts and planet types are ported from [Genesis Engine](https://github.com/ryoung48/genesis-engine).
 

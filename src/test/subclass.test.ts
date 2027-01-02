@@ -3,13 +3,13 @@ import { ATMOSPHERE } from "@/model/atmosphere"
 import { MAKEUP } from "@/model/climate/makeup"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
+import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
 import { CONDITION_STATS } from "@/model/system/stats/conditions"
 import { SUBCLASS } from "@/model/system/subclass"
-import { GPU_TEST } from "@/test/gpu"
 
 const SYSTEMS = 1500
-const found = (await GPU_TEST.systems({ seed: "subclasses", systems: GPU_TEST.first(SYSTEMS), homes: GPU_TEST.first(5) })).flatMap((system) =>
+const found = Array.from({ length: SYSTEMS }, (_, system) => SYSTEM.generate({ seed: "subclasses", system, capital: system < 5 })).flatMap((system) =>
 	Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity }))
 		.filter((ref) => !ENTITIES.isStar(ref) && !ENTITIES.isBelt(ref))
 		.map((ref) => {
@@ -23,8 +23,8 @@ const named = (...names: string[]) => {
 	return worlds
 }
 
-test("stars and belts have no subclass", async () => {
-	const [system] = await GPU_TEST.systems({ seed: "subclasses", systems: [0] })
+test("stars and belts have no subclass", () => {
+	const system = SYSTEM.generate({ seed: "subclasses", system: 0 })
 	expect(SUBCLASS.of({ system, entity: 0 })).toBeNull()
 	for (const body of system.belts.body.subarray(0, system.belts.count)) expect(SUBCLASS.of({ system, entity: system.stars.count + body })).toBeNull()
 })

@@ -69,8 +69,7 @@ const _rockball: Rule = (subject) => {
 }
 
 const _snowball: Rule = (subject) => {
-	const { flexing, surge } = SURVEY.quakes(subject.ref)
-	const kneading = SEISMOLOGY.regime(flexing + surge)
+	const kneading = SURVEY.kneading(subject.ref)
 	if (kneading > SEISMOLOGY.DEAD) {
 		if (isCarbon(subject)) return "Iapetean"
 		if (kneading > SEISMOLOGY.LOW) return "Europan"

@@ -1,4 +1,5 @@
 import { expect, test } from "vitest"
+import { ATMOSPHERE } from "@/model/atmosphere"
 import { CLIMATE } from "@/model/climate"
 import { PLANET } from "@/model/planet"
 import { RINGS } from "@/model/rings"
@@ -105,7 +106,7 @@ test("the details tab lists the chosen lines in order and the size tooltip stays
 	expect(broken).toBe(0)
 })
 
-test("the atmosphere line names its type and thickness, and the tooltip does not repeat them", () => {
+test("the atmosphere line names its type, and the tooltip gives its thickness", () => {
 	const lines = new Set<string>()
 	const inputs = new Set<string>()
 	for (const system of systems) {
@@ -116,9 +117,10 @@ test("the atmosphere line names its type and thickness, and the tooltip does not
 			for (const { label } of air.inputs) inputs.add(label)
 		}
 	}
-	for (const line of ["Vacuum", "Trace", "Exotic (very dense)", "Gas (hydrogen)"]) expect(lines).toContain(line)
-	for (const line of lines) expect(line).toMatch(/^(Vacuum|Trace|[A-Z][a-z]+ \([a-z ]+\))$/)
-	expect([...inputs].sort()).toEqual(["Composition", "Hazards", "Oddity", "Pressure"])
+	const airs: string[] = ATMOSPHERE.AIRS.map((air) => air.charAt(0).toUpperCase() + air.slice(1))
+	for (const line of ["Vacuum", "Trace", "Exotic", "Gas"]) expect(lines).toContain(line)
+	for (const line of lines) expect(airs).toContain(line)
+	expect([...inputs].sort()).toEqual(["Composition", "Hazards", "Oddity", "Pressure", "Thickness"])
 })
 
 test(

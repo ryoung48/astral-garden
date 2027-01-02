@@ -111,9 +111,10 @@ function _air({ worlds, row, warmth, age }: AirParams): Stat {
 	})
 	return {
 		label: "Atmosphere",
-		value: TEXT.capitalize(thickness ? `${air} (${ATMOSPHERE.THICKNESSES[thickness]!})` : air),
+		value: TEXT.capitalize(air),
 		tint: makeup,
 		inputs: [
+			{ label: "Thickness", value: TEXT.capitalize(ATMOSPHERE.THICKNESSES[thickness]!) },
 			{ label: "Pressure", value: UNITS.bar(pressure) },
 			...(gases.length > 0 ? [{ label: "Composition", value: "", parts: gases.map(part) }] : []),
 			...(worlds.oddity[row] ? [{ label: "Oddity", value: TEXT.capitalize(ATMOSPHERE.ODDITIES[worlds.oddity[row]!]!) }] : []),

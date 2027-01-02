@@ -50,7 +50,7 @@ function run({ systemCount, parts, picks }: RunParams): Found {
 	const sorted = new Float64Array(systemCount)
 	const matched = new Int16Array(systemCount)
 	const facets = [PLACEMENTS.filter(({ star }) => star), PLACEMENTS.filter(({ star }) => !star)]
-	const wanted = facets.map((group) => group.filter(({ word, mask }) => picks[word]! & mask))
+	const wanted = facets.map((group) => group.filter((place) => FACETS.asks({ picks, place })))
 	const shown = wanted[WORLDS]!.length > 0 ? WORLDS : STARS
 	const open = [FACETS.none(), FACETS.none()]
 	const best = new Int16Array(2)
@@ -64,13 +64,11 @@ function run({ systemCount, parts, picks }: RunParams): Found {
 			const start = offset[at]!
 			for (let row = start; row < offset[at + 1]!; row++) {
 				const from = row * WORDS
-				const about = facets[STARS]!.some(({ word, mask }) => words[from + word]! & mask) ? STARS : WORLDS
+				const about = facets[STARS]!.some((place) => FACETS.holds({ words, from, place })) ? STARS : WORLDS
 				let fails = 0
 				let failed = wanted[about]![0]
 				for (const facet of wanted[about]!) {
-					const asked = picks[facet.word]! & facet.mask
-					const held = words[from + facet.word]! & asked
-					if (facet.every ? held === asked : held !== 0) continue
+					if (FACETS.passes({ words, from, picks, place: facet })) continue
 					fails++
 					failed = facet
 				}
@@ -80,7 +78,10 @@ function run({ systemCount, parts, picks }: RunParams): Found {
 						bestRank[about] = rank[row]!
 						best[about] = row - start
 					}
-				} else if (fails === 1 && !failed!.every) open[about]![failed!.word]! |= words[from + failed!.word]! & failed!.mask
+				} else if (fails === 1 && !failed!.every) {
+					const { word, masks } = failed!
+					for (let at = 0; at < masks.length; at++) open[about]![word + at]! |= words[from + word + at]! & masks[at]!
+				}
 			}
 			const passes = (about: number) => wanted[about]!.length === 0 || bestRank[about]! > NO_RANK
 			for (const about of [STARS, WORLDS]) {

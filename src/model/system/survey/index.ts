@@ -8,7 +8,7 @@ import { STAR } from "@/model/star"
 import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
 import { SURGES } from "@/model/system/surges"
-import type { Quakes, Tide } from "@/model/system/survey/types"
+import type { Heating, Quakes, Tide } from "@/model/system/survey/types"
 import { TIDES } from "@/model/tides"
 import { RANDOM } from "@/shared/random"
 import type { Rng } from "@/shared/random/types"
@@ -50,13 +50,23 @@ function _residual(ref: EntityRef): number {
 	return GEOLOGY.heat({ size: worlds.size[row]!, age: ENTITIES.sunOf(ref).age, density, moonSizes, isMoon })
 }
 
+function _heating(ref: EntityRef): Heating {
+	const { worlds, row } = ENTITIES.rowOf(ref)
+	const heat = worlds.heat[row]!
+	const residual = Math.min(heat, _residual(ref))
+	return { residual, flexing: heat - residual, surge: worlds.surge[row]! }
+}
+
+function kneading(ref: EntityRef): number {
+	const { flexing, surge } = _heating(ref)
+	return SEISMOLOGY.regime(flexing + surge)
+}
+
 function quakes(ref: EntityRef): Quakes {
 	const { worlds, row } = ENTITIES.rowOf(ref)
-	const residual = Math.min(worlds.heat[row]!, _residual(ref))
-	const heat = worlds.heat[row]!
+	const { residual, flexing, surge } = _heating(ref)
 	const tides = _tides(ref)
-	const surge = worlds.surge[row]!
-	const stress = heat + surge
+	const stress = worlds.heat[row]! + surge
 	const crust = SEISMOLOGY.crust({
 		rng: _stream({ stage: "crust", ref }),
 		kind: worlds.kind[row]!,
@@ -68,7 +78,7 @@ function quakes(ref: EntityRef): Quakes {
 		age: ENTITIES.sunOf(ref).age,
 		stress,
 	})
-	return { residual, flexing: heat - residual, tides, surge, stress, regime: SEISMOLOGY.regime(stress), crust }
+	return { residual, flexing, tides, surge, stress, regime: SEISMOLOGY.regime(stress), crust }
 }
 
 function continents(ref: EntityRef): Continents {
@@ -112,4 +122,4 @@ function faced(ref: EntityRef): number {
 	return stars.count + bodies.count + SURGES.facing({ bodies, moons, body: ENTITIES.bodyOf(ref), firstMoon, endMoon: firstMoon + own.length })
 }
 
-export const SURVEY = { quakes, continents, setting, faced }
+export const SURVEY = { quakes, kneading, continents, setting, faced }

@@ -11,6 +11,8 @@ const OUTER = 2
 const EPISTELLAR_KELVIN = 344.15
 const OUTER_KELVIN = 232.15
 
+const ECCENTRICITY_FROM = [0.01, 0.05, 0.15, 0.3, 0.6] as const
+
 function kelvin({ luminosity, axis }: WarmthParams): number {
 	return luminosity === 0 ? KELVIN_IN_DEEP_SPACE : KELVIN_AT_ONE_AU * Math.sqrt(Math.sqrt(luminosity) / axis)
 }
@@ -21,4 +23,4 @@ function zone(params: WarmthParams): number {
 	return warmth > OUTER_KELVIN ? INNER : OUTER
 }
 
-export const ORBIT = { AU_KM, EARTHS_PER_SUN, EPISTELLAR, OUTER, ZONES, kelvin, zone }
+export const ORBIT = { ECCENTRICITY_FROM, AU_KM, EARTHS_PER_SUN, EPISTELLAR, OUTER, ZONES, kelvin, zone }

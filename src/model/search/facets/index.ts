@@ -4,12 +4,13 @@ import { CLIMATE } from "@/model/climate"
 import { MAKEUP } from "@/model/climate/makeup"
 import { HABITABILITY } from "@/model/habitability"
 import { MOON } from "@/model/moon"
+import { ORBIT } from "@/model/orbit"
 import { PASTA } from "@/model/pasta"
 import type { Word } from "@/model/pasta/types"
 import { PLANET } from "@/model/planet"
 import type { PlanetType } from "@/model/planet/types"
 import { RINGS } from "@/model/rings"
-import type { Choice, Facet, FindParams, Option, PickParams, Placement, WriteParams } from "@/model/search/facets/types"
+import type { Bits, Choice, Facet, FindParams, Option, PickParams, Placement, RowParams, WriteParams } from "@/model/search/facets/types"
 import { SEISMOLOGY } from "@/model/seismology"
 import { STAR } from "@/model/star"
 import { SPECTRUM } from "@/model/star/spectrum"
@@ -17,11 +18,15 @@ import { BELTS } from "@/model/system/belts"
 import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
 import { REGIONS } from "@/model/system/regions"
+import { SUBCLASS } from "@/model/system/subclass"
+import { SUBCLASSES } from "@/model/system/subclass/catalog"
+import type { SubclassName } from "@/model/system/subclass/types"
 import { TIDES } from "@/model/tides"
 import { TEXT } from "@/shared/text"
 
 const WORD_BITS = 32
 const NOTHING = 0
+const NOTHING_HELD = -1
 
 const flags = (...held: boolean[]): number => held.reduce((bits, flag, place) => (flag ? bits | (1 << place) : bits), NOTHING)
 const named = (labels: readonly string[]): Choice[] => labels.map((label) => ({ label: TEXT.capitalize(label) }))
@@ -55,6 +60,44 @@ const TYPE_TEXT: Record<Exclude<PlanetType, "asteroid belt">, [note: string, wor
 	"proto-helian": ["Large and still forming.", "young"],
 }
 const TYPE_CHOICES = Object.entries(TYPE_TEXT).map(([type, [note, words]]): Choice => ({ label: TEXT.capitalize(type), note, words }))
+const SUBCLASS_NAMES = Object.keys(SUBCLASSES.NOTES) as SubclassName[]
+const NO_SUBCLASS = 0
+const SUBCLASS_PLACES = new Map(SUBCLASS_NAMES.map((name, at) => [name, at + 1]))
+const SUBCLASS_CHOICES: Choice[] = [
+	{ label: "No subclass", note: "A planet or moon that fits none of the subclasses.", words: "none plain" },
+	...SUBCLASS_NAMES.map((name) => ({ label: name, note: SUBCLASSES.NOTES[name] })),
+]
+const MATERIAL_TEXT: Record<(typeof PLANET.MATERIALS)[number], [note?: string, words?: string]> = {
+	"exotic ice": [undefined, "frozen"],
+	"mostly ice": [undefined, "icy"],
+	"mostly rock": [undefined, "rocky stone silicate"],
+	"rock and metal": [undefined, "rocky iron"],
+	"mostly metal": [undefined, "iron"],
+	"compressed metal": [undefined, "iron dense"],
+	"hydrogen and helium": ["Mostly light gas, as in a gas giant.", "gas"],
+	carbon: ["Rich in carbon.", "diamond graphite"],
+}
+const LOCKS = [TIDES.STAR, TIDES.PLANET, TIDES.MOON, TIDES.RESONANT]
+const SPIN_CHOICES: Choice[] = [
+	{ label: "Star-locked", note: "One side always faces the star.", words: "tidally locked eyeball" },
+	{ label: "Planet-locked", note: "A moon that always shows its planet the same side.", words: "tidally locked" },
+	{ label: "Moon-locked", note: "A planet that always shows its moon the same side.", words: "tidally locked" },
+	{ label: "3:2 resonance", note: "Turns three times for every two orbits.", words: "tidally locked mercury" },
+	{ label: "Ultra fast spin", note: "One full turn takes under 10 hours.", words: "short day" },
+	{ label: "Fast spin", note: "One full turn takes 10 to 18 hours.", words: "short day" },
+	{ label: "Earth-like spin", note: "One full turn takes 18 to 30 hours.", words: "terrestrial day" },
+	{ label: "Slow spin", note: "One full turn takes 30 to 72 hours.", words: "long day" },
+	{ label: "Very slow spin", note: "One full turn takes 72 to 240 hours.", words: "long day" },
+	{ label: "Longest days", note: "One full turn takes over 240 hours.", words: "slow spin long day" },
+]
+const ECCENTRICITY_CHOICES: Choice[] = [
+	{ label: "Circular orbit", note: "Eccentricity under 0.01.", words: "round" },
+	{ label: "Slightly eccentric", note: "Eccentricity 0.01 to 0.05." },
+	{ label: "Moderately eccentric", note: "Eccentricity 0.05 to 0.15." },
+	{ label: "Eccentric", note: "Eccentricity 0.15 to 0.3.", words: "stretched" },
+	{ label: "Highly eccentric", note: "Eccentricity 0.3 to 0.6.", words: "stretched elliptical" },
+	{ label: "Extremely eccentric", note: "Eccentricity of 0.6 or more.", words: "stretched elliptical" },
+]
 const SIMPLEST = Float64Array.of(0, 2, 4, 7, BIOSPHERE.SAPIENCE)
 const SEA_FROM = Float64Array.of(Number.MIN_VALUE, 0.3, 0.7)
 const OVERSIZED = 0.4
@@ -110,6 +153,25 @@ function _hasLiquidWater(ref: EntityRef): boolean {
 	)
 }
 
+function _subclass(ref: EntityRef): number {
+	if (_isBelt(ref)) return NOTHING_HELD
+	const name = SUBCLASS.of(ref)?.name
+	return name ? SUBCLASS_PLACES.get(name)! : NO_SUBCLASS
+}
+
+function _spinBits(ref: EntityRef): number {
+	const { worlds, row } = ENTITIES.rowOf(ref)
+	const lock = worlds.lock[row]!
+	if (lock !== TIDES.FREE) return 1 << LOCKS.indexOf(lock)
+	return 1 << (LOCKS.length + TIDES.DAY_FROM.findLastIndex((least) => worlds.day[row]! >= least) + 1)
+}
+
+function _eccentricityBits(ref: EntityRef): number {
+	if (ENTITIES.isRogue(ref)) return NOTHING
+	const { worlds, row } = ENTITIES.rowOf(ref)
+	return 1 << (ORBIT.ECCENTRICITY_FROM.findLastIndex((least) => worlds.eccentricity[row]! >= least) + 1)
+}
+
 function _isTwin(ref: EntityRef): boolean {
 	const { bodies, moons } = ref.system
 	const { row } = ENTITIES.rowOf(ref)
@@ -127,8 +189,6 @@ function _featureBits(ref: EntityRef): number {
 	return flags(
 		_hasLiquidWater(ref),
 		worlds.ecology[row] === BIOSPHERE.HOMEWORLD,
-		worlds.lock[row] === TIDES.STAR,
-		worlds.material[row] === PLANET.CARBON,
 		SEISMOLOGY.regime(worlds.heat[row]! + worlds.surge[row]!) === SEISMOLOGY.EXTREME,
 		ENTITIES.isTrojan(ref),
 		planet && ref.system.bodies.center[row] === REGIONS.BARYCENTER,
@@ -181,7 +241,7 @@ const airOf = (ref: EntityRef): number => {
 	return worlds.air[row]!
 }
 const solid =
-	(bits: Facet["bits"]): Facet["bits"] =>
+	(bits: Bits): Bits =>
 	(ref) =>
 		_isBelt(ref) ? NOTHING : bits(ref)
 const FACETS_LIST: Facet[] = [
@@ -259,8 +319,6 @@ const FACETS_LIST: Facet[] = [
 		choices: [
 			{ label: "Liquid water", note: "Open water that is not frozen on average.", words: "sea ocean" },
 			{ label: "Homeworld", note: "Where a nation began.", words: "capital home" },
-			{ label: "Star-locked", note: "One side always faces the star.", words: "tidally locked eyeball" },
-			{ label: "Carbon world", words: "diamond graphite" },
 			{ label: "Extreme quakes", note: "The highest level of seismic activity.", words: "volcanic seismic volcanoes" },
 			{ label: "Trojan", note: "Shares a larger planet's orbit.", words: "co-orbital" },
 			{ label: "Circles two stars", words: "circumbinary binary tatooine" },
@@ -293,6 +351,27 @@ const FACETS_LIST: Facet[] = [
 		about: "world",
 		choices: TYPE_CHOICES,
 		bits: solid((ref) => 1 << (typeOf(ref) - 1)),
+	},
+	{
+		title: "Composition",
+		about: "world",
+		choices: PLANET.MATERIALS.map((material) => ({ label: TEXT.capitalize(material), note: MATERIAL_TEXT[material][0], words: MATERIAL_TEXT[material][1] })),
+		bits: solid((ref) => {
+			const { worlds, row } = ENTITIES.rowOf(ref)
+			return 1 << worlds.material[row]!
+		}),
+	},
+	{
+		title: "Rotation",
+		about: "world",
+		choices: SPIN_CHOICES,
+		bits: solid(_spinBits),
+	},
+	{
+		title: "Eccentricity",
+		about: "world",
+		choices: ECCENTRICITY_CHOICES,
+		bits: solid(_eccentricityBits),
 	},
 	{
 		title: "Star",
@@ -333,14 +412,24 @@ const FACETS_LIST: Facet[] = [
 		],
 		bits: ({ system: { stars } }) => 1 << (Math.min(MOST_STARS, stars.count) - 1),
 	},
+	{
+		title: "Subclass",
+		about: "world",
+		choices: SUBCLASS_CHOICES,
+		choice: _subclass,
+	},
 ]
 
 const placements: Placement[] = []
 let used = 0
 for (const { about, every, choices } of FACETS_LIST) {
-	if (Math.floor(used / WORD_BITS) !== Math.floor((used + choices.length - 1) / WORD_BITS)) used = Math.ceil(used / WORD_BITS) * WORD_BITS
+	if ((used % WORD_BITS) + choices.length > WORD_BITS) used = Math.ceil(used / WORD_BITS) * WORD_BITS
 	const shift = used % WORD_BITS
-	placements.push({ word: Math.floor(used / WORD_BITS), shift, mask: (2 ** choices.length - 1) << shift, star: about === "star", every: every === true })
+	const masks = Array.from(
+		{ length: Math.ceil(choices.length / WORD_BITS) },
+		(_, at) => (2 ** Math.min(WORD_BITS, choices.length - at * WORD_BITS) - 1) << shift,
+	)
+	placements.push({ word: Math.floor(used / WORD_BITS), shift, masks, star: about === "star", every: every === true })
 	used += choices.length
 }
 const WORDS = Math.ceil(used / WORD_BITS)
@@ -351,10 +440,37 @@ const HAYSTACKS = OPTIONS.map(({ label, words = "", facet }) => `${label} ${word
 
 function write({ words, row, ...ref }: WriteParams): void {
 	const star = ENTITIES.isStar(ref)
-	for (let facet = 0; facet < placements.length; facet++) {
-		const place = placements[facet]!
-		if (place.star === star) words[row * WORDS + place.word]! |= FACETS_LIST[facet]!.bits(ref) << place.shift
+	for (let at = 0; at < placements.length; at++) {
+		const place = placements[at]!
+		if (place.star !== star) continue
+		const facet = FACETS_LIST[at]!
+		const from = row * WORDS + place.word
+		if ("bits" in facet) words[from]! |= facet.bits(ref) << place.shift
+		else {
+			const choice = facet.choice(ref)
+			if (choice !== NOTHING_HELD) words[from + Math.floor(choice / WORD_BITS)]! |= 1 << (choice % WORD_BITS)
+		}
 	}
+}
+
+function asks({ picks, place: { word, masks } }: Pick<RowParams, "picks" | "place">): boolean {
+	return masks.some((mask, at) => (picks[word + at]! & mask) !== 0)
+}
+
+function holds({ words, from, place: { word, masks } }: Omit<RowParams, "picks">): boolean {
+	return masks.some((mask, at) => (words[from + word + at]! & mask) !== 0)
+}
+
+function passes({ words, from, picks, place: { word, masks, every } }: RowParams): boolean {
+	let any = false
+	let all = true
+	for (let at = 0; at < masks.length; at++) {
+		const asked = picks[word + at]! & masks[at]!
+		const held = words[from + word + at]! & asked
+		if (held !== 0) any = true
+		if (held !== asked) all = false
+	}
+	return every ? all : any
 }
 
 function none(): Uint32Array {
@@ -386,6 +502,9 @@ export const FACETS = {
 	PLACEMENTS: placements as readonly Placement[],
 	HEADS: FACETS_LIST.map(({ title, every }) => ({ title, note: every ? "Must have all you pick" : undefined })),
 	write,
+	asks,
+	holds,
+	passes,
 	none,
 	has,
 	toggle,

@@ -18,4 +18,4 @@ function label(elapsed: number): string {
 	return [year, month, day].map((part) => String(part).padStart(2, "0")).join(".")
 }
 
-export const CALENDAR = { START_YEAR, DAYS_PER_YEAR, label }
+export const CALENDAR = { START_YEAR, MONTHS_PER_YEAR, DAYS_PER_YEAR, label }

@@ -2,7 +2,7 @@ import type { Stars } from "@/model/star/types"
 import type { Belts } from "@/model/system/belts/types"
 import type { Bodies } from "@/model/system/bodies/types"
 import type { Conditions } from "@/model/system/conditions/types"
-import type { BatchRef, Columns, HeadTableParams, TableParams } from "@/model/system/generator/decode/types"
+import type { BatchRef, Columns, HeadTableParams, Plan, TableParams, Views } from "@/model/system/generator/decode/types"
 import { LAYOUT } from "@/model/system/generator/layout"
 import type { Moons } from "@/model/system/moons/types"
 import type { Regions } from "@/model/system/regions/types"
@@ -99,49 +99,65 @@ const BELT: Columns<Omit<Belts, "count" | "body">> = {
 	richness: [7, Uint8Array],
 }
 
-function _isReal(column: { BYTES_PER_ELEMENT: number }): boolean {
-	return column.BYTES_PER_ELEMENT >= 4
+const plans = new WeakMap<object, Plan>()
+const views = new WeakMap<ArrayBuffer, Views>()
+
+function _plan(columns: object): Plan {
+	const known = plans.get(columns)
+	if (known) return known
+	const plan = (Object.entries(columns) as [string, [number, Plan[number]["Column"]]][]).map(([name, [word, Column]]) => ({
+		name,
+		word,
+		Column,
+		real: Column.BYTES_PER_ELEMENT >= WORD,
+	}))
+	plans.set(columns, plan)
+	return plan
 }
 
-function _table<T extends object>({ columns, buffer, rows, words }: TableParams<T>): T {
-	const whole = new Int32Array(buffer)
-	const real = new Float32Array(buffer)
-	const entries = Object.entries(columns) as [string, [number, new (length: number) => Uint8Array]][]
-	return Object.fromEntries(
-		entries.map(([name, [word, Column]]) => {
-			const column = new Column(rows.length)
-			const source = _isReal(column) ? real : whole
-			for (let row = 0; row < rows.length; row++) column[row] = source[rows[row]! * words + word]!
-			return [name, column]
-		}),
-	) as T
+function _view(buffer: ArrayBuffer): Views {
+	const known = views.get(buffer)
+	if (known) return known
+	const view = { whole: new Int32Array(buffer), real: new Float32Array(buffer) }
+	views.set(buffer, view)
+	return view
+}
+
+function _table<T extends object>({ columns, buffer, from = 0, rows, words }: TableParams<T>): T {
+	const view = _view(buffer)
+	const table: Record<string, Uint8Array> = {}
+	for (const { name, word, Column, real } of _plan(columns)) {
+		const column = new Column(rows.length)
+		const source = real ? view.real : view.whole
+		for (let row = 0; row < rows.length; row++) column[row] = source[from + rows[row]! * words + word]!
+		table[name] = column
+	}
+	return table as T
 }
 
 function _endless(column: Float64Array): void {
 	for (let row = 0; row < column.length; row++) if (column[row]! > LAYOUT.ENDLESS) column[row] = Number.POSITIVE_INFINITY
 }
 
-function _headTable<T extends object>({ batch, at, count, first, end, ...table }: HeadTableParams<T>): T & { count: number } {
+function _headTable<T extends object>({ batch, at, count, first, ...table }: HeadTableParams<T>): T & { count: number } {
 	const from = at * SYSTEM.words
-	const held = new Int32Array(batch.systems, from * WORD, SYSTEM.words)[count]!
-	const buffer = batch.systems.slice((from + first) * WORD, (from + end) * WORD)
-	return { count: held, ..._table({ ...table, buffer, rows: Array.from({ length: held }, (_, row) => row) }) }
+	const held = _view(batch.systems).whole[from + count]!
+	return { count: held, ..._table({ ...table, buffer: batch.systems, from: from + first, rows: Array.from({ length: held }, (_, row) => row) }) }
 }
 
 function stars(ref: BatchRef): Stars {
-	return _headTable({ ...ref, count: SYSTEM.starCount, first: SYSTEM.stars, end: SYSTEM.regions, columns: STAR, words: LAYOUT.STAR.words })
+	return _headTable({ ...ref, count: SYSTEM.starCount, first: SYSTEM.stars, columns: STAR, words: LAYOUT.STAR.words })
 }
 
 function _regions(ref: BatchRef): Regions {
-	return _headTable({ ...ref, count: SYSTEM.regionCount, first: SYSTEM.regions, end: SYSTEM.words, columns: REGION, words: LAYOUT.REGION.words })
+	return _headTable({ ...ref, count: SYSTEM.regionCount, first: SYSTEM.regions, columns: REGION, words: LAYOUT.REGION.words })
 }
 
 function _bodies({ batch, at }: BatchRef): { rows: number[]; word: (row: number, offset: number) => number } {
-	const head = new Int32Array(batch.systems, at * SYSTEM.words * WORD, SYSTEM.words)
-	const table = new Int32Array(batch.bodies)
+	const table = _view(batch.bodies).whole
 	const word = (row: number, offset: number) => table[row * LAYOUT.BODY.words + offset]!
 	const rows: number[] = []
-	for (let row = head[SYSTEM.firstBody]!; row !== NONE; row = word(row, LAYOUT.BODY.next)) rows.push(row)
+	for (let row = _view(batch.systems).whole[at * SYSTEM.words + SYSTEM.firstBody]!; row !== NONE; row = word(row, LAYOUT.BODY.next)) rows.push(row)
 	return { rows, word }
 }
 

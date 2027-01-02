@@ -32,8 +32,9 @@ function part({ batch, first, count }: PartParams): SearchPart {
 		}
 		for (let entity = 0; entity < entities; entity++) {
 			const ref = { system, entity }
-			FACETS.write({ ...ref, words, row: start + entity })
-			if (!ENTITIES.isStar(ref) && !ENTITIES.isBelt(ref)) rank[start + entity] = HABITABILITY.score(SURVEY.setting(ref))
+			const score = ENTITIES.isStar(ref) || ENTITIES.isBelt(ref) ? 0 : HABITABILITY.score(SURVEY.setting(ref))
+			FACETS.write({ ...ref, score, words, row: start + entity })
+			rank[start + entity] = score
 		}
 	}
 	const rows = offset[count]!

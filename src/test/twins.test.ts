@@ -40,7 +40,7 @@ test("the twin filter marks both worlds of a pair", () => {
 	const { stars, bodies, moons } = system
 	const words = new Uint32Array(FACETS.WORDS * (stars.count + bodies.count + moons.count))
 	const marked = Array.from({ length: words.length / FACETS.WORDS }, (_, entity) => entity).filter((entity) => {
-		FACETS.write({ system, entity, words, row: entity })
+		FACETS.write({ system, entity, score: 0, words, row: entity })
 		return FACETS.has({ picks: words.subarray(entity * FACETS.WORDS, (entity + 1) * FACETS.WORDS), option: id })
 	})
 	expect(marked).toContain(stars.count + body)

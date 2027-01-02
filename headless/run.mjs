@@ -14,6 +14,7 @@ async function bundle(file, folder) {
 		configFile: false,
 		logLevel: "error",
 		resolve: { alias: { "@": path.join(root, "src") } },
+		ssr: { noExternal: true },
 		build: { ssr: path.resolve(file), outDir: folder, emptyOutDir: false, target: "node22", rollupOptions: { output: { entryFileNames: "task.mjs" } } },
 	})
 	return pathToFileURL(path.join(folder, "task.mjs")).href

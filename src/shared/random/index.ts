@@ -14,56 +14,37 @@ function seedToNumber(seed: string): number {
 	return Math.abs(hash) || 1
 }
 
-class Stream implements Rng {
-	private state: number
-
-	constructor(seed: number) {
-		this.state = (Math.abs(Math.floor(seed * 9301 + 49297)) % 2147483646) + 1
+function create(seed: number): Rng {
+	let state = (Math.abs(Math.floor(seed * 9301 + 49297)) % 2147483646) + 1
+	const random = () => {
+		const product = state * 16807
+		state = product - Math.floor(product / 2147483647) * 2147483647
+		return (state - 1) / 2147483646
 	}
-
-	random(): number {
-		const product = this.state * 16807
-		this.state = product - Math.floor(product / 2147483647) * 2147483647
-		return (this.state - 1) / 2147483646
-	}
-
-	uniform({ min, max }: Range): number {
-		return this.random() * (max - min) + min
-	}
-
-	randint({ min, max }: Range): number {
-		return min + Math.floor(this.random() * (max - min + 1))
-	}
-
-	weighted(weights: Float64Array): number {
+	const uniform = ({ min, max }: Range) => random() * (max - min) + min
+	const randint = ({ min, max }: Range) => min + Math.floor(random() * (max - min + 1))
+	const weighted = (weights: Float64Array) => {
 		let total = 0
 		for (let i = 0; i < weights.length; i++) total += weights[i]!
-		let roll = this.random() * total
+		let roll = random() * total
 		for (let i = 0; i < weights.length; i++) {
 			roll -= weights[i]!
 			if (roll <= 0) return i
 		}
 		return weights.length - 1
 	}
-
-	choice(values: Int32Array): number {
-		return values[this.randint({ min: 0, max: Math.max(0, values.length - 1) })]!
-	}
-
-	shuffle(values: Int32Array): Int32Array {
+	const choice = (values: Int32Array) => values[randint({ min: 0, max: Math.max(0, values.length - 1) })]!
+	const shuffle = (values: Int32Array) => {
 		const result = values.slice()
 		for (let i = result.length - 1; i > 0; i--) {
-			const j = this.randint({ min: 0, max: i })
+			const j = randint({ min: 0, max: i })
 			const held = result[i]!
 			result[i] = result[j]!
 			result[j] = held
 		}
 		return result
 	}
-}
-
-function create(seed: number): Rng {
-	return new Stream(seed)
+	return { random, uniform, randint, weighted, choice, shuffle }
 }
 
 export const RANDOM = { seedToNumber, create }

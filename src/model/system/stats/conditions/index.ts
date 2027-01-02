@@ -96,7 +96,7 @@ function _air({ worlds, row, warmth, age }: AirParams): Stat {
 		life: worlds.life[row]!,
 	})
 	const dangers = GASES.dangers({ shares, pressure, air: worlds.air[row]! })
-	const hazards = ATMOSPHERE.hazardNames(GASES.hazardsIn({ ...dangers, hazards: worlds.hazards[row]! }))
+	const hazards = ATMOSPHERE.hazardNames(GASES.hazardsIn({ ...dangers, air: worlds.air[row]!, hazards: worlds.hazards[row]! }))
 	const makeup: Tint = { scale: "air", at: ATMOSPHERE.codeOf({ air: worlds.air[row]!, thickness: worlds.thickness[row]!, tainted: hazards.length > 0 }) }
 	const danger = (gas: number) => {
 		const names = [GASES.NAMES[gas]!, ...(dangers.toxic.includes(gas) ? ["toxic"] : []), ...(dangers.flammable.includes(gas) ? ["flammable"] : [])]

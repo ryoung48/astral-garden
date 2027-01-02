@@ -83,19 +83,24 @@ test("known worlds get the gases they really have", () => {
 	expect(main(JUPITER).slice(0, 2)).toEqual(["H₂", "He"])
 })
 
-test("toxic and flammable air counts as a gas mix, and clean breathable air does not", () => {
+test("toxic and flammable air counts as a gas mix, except that exotic air must roll it or burn", () => {
 	const hazards = (world: typeof EARTH) => {
 		const dangers = GASES.dangers({ ...world, shares: GASES.mix(world) })
-		return GASES.hazardsIn({ ...dangers, hazards: world.hazards })
+		return GASES.hazardsIn({ ...dangers, air: world.air, hazards: world.hazards })
 	}
 	expect(hazards(EARTH)).toBe(0)
 	expect(hazards({ ...EARTH, hazards: ATMOSPHERE.SULPHUR })).toBe(ATMOSPHERE.SULPHUR)
 	expect(hazards({ ...EARTH, air: ATMOSPHERE.CORROSIVE })).toBe(ATMOSPHERE.GAS_MIX)
 	expect(hazards({ ...EARTH, air: ATMOSPHERE.INSIDIOUS })).toBe(ATMOSPHERE.GAS_MIX)
+	const exotic = { ...EARTH, air: ATMOSPHERE.EXOTIC, pressure: 5 }
+	expect(GASES.dangers({ ...exotic, shares: GASES.mix(exotic) }).toxic.length).toBeGreaterThan(0)
+	expect(hazards(exotic)).toBe(0)
+	expect(hazards({ ...exotic, hazards: ATMOSPHERE.GAS_MIX })).toBe(ATMOSPHERE.GAS_MIX)
 	const burning = new Float64Array(GASES.NAMES.length)
 	burning[GASES.OXYGEN] = 0.2
 	burning[GASES.FORMULAS.indexOf("CH₄")] = 0.1
-	expect(GASES.dangers({ air: ATMOSPHERE.EXOTIC, pressure: 1, shares: burning }).flammable).toHaveLength(1)
+	const fire = GASES.dangers({ air: ATMOSPHERE.EXOTIC, pressure: 1, shares: burning })
+	expect(GASES.hazardsIn({ ...fire, air: ATMOSPHERE.EXOTIC, hazards: 0 })).toBe(ATMOSPHERE.GAS_MIX)
 })
 
 test("carbon worlds swap carbon dioxide for methane", () => {

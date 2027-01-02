@@ -17,6 +17,7 @@ pnpm headless headless/census.ts seed=starreach systems=100000
 
 ```
 pnpm headless headless/economy.ts galaxies=8 years=300 goodsPerBillion=2
+pnpm headless headless/economy.ts marginalRoom=0.25
 ```
 
 The generator, map and system screen are ported from [Starreach](https://github.com/ryoung48/starreach).

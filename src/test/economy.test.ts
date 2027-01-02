@@ -101,6 +101,15 @@ test("factories start again after a stockpile is emptied", () => {
 	expect(Math.min(...goodsOf(economy.made))).toBeGreaterThan(10)
 })
 
+test("marginal worlds add colonies only when they are opened", () => {
+	const rules = { ...RULES.DEFAULT, marginalRoom: 0.25 }
+	const opened = PROSPECTS.of({ galaxy, seed, marginal: true })
+	expect(opened.size.length).toBeGreaterThan(prospects.size.length)
+	const economy = after(300, ECONOMY.create({ world: WORLD.create({ galaxy, seed }), prospects: opened, rules }))
+	expect(economy.colonies).toBeGreaterThan(after(300).colonies)
+	expect(Math.max(...prospects.score)).toBe(Math.max(...opened.score))
+})
+
 test("an unknown rule is refused", () => {
 	expect(RULES.from({ growth: "0.05" }).growth).toBe(0.05)
 	expect(() => RULES.from({ grwth: "0.05" })).toThrow()

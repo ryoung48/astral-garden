@@ -11,7 +11,7 @@ import { SURVEY } from "@/model/system/survey"
 const KINDS = DEPOSITS.RESOURCES.length
 const CLIMATES: readonly Site[] = ["dry world", "cold world", "wet world"]
 
-function of({ galaxy, seed }: ProspectsParams): Prospects {
+function of({ galaxy, seed, marginal = false }: ProspectsParams): Prospects {
 	const { systemCount, homes } = galaxy
 	const nationOf = new Map(Array.from(homes, (home, nation) => [home, nation]))
 	const stations = new Uint16Array(systemCount * KINDS)
@@ -31,13 +31,15 @@ function of({ galaxy, seed }: ProspectsParams): Prospects {
 		const system = SYSTEM.generate({ room, seed, system: index, capital: nation !== undefined })
 		for (let entity = 0; entity < ENTITIES.count(system); entity++) {
 			const ref = { system, entity }
-			DEPOSITS.fill({ ...ref, amounts })
-			if (!DEPOSITS.isHabitable(ref)) {
+			const settleable = DEPOSITS.isHabitable(ref) || (marginal && DEPOSITS.isMarginal(ref))
+			if (settleable) DEPOSITS.fillSettled({ ...ref, amounts })
+			else {
+				DEPOSITS.fill({ ...ref, amounts })
 				for (let resource = 0; resource < KINDS; resource++) stations[index * KINDS + resource]! += amounts[resource]!
 				continue
 			}
 			const { worlds, row } = ENTITIES.rowOf(ref)
-			const found = CLIMATES.indexOf(DEPOSITS.site(ref))
+			const found = CLIMATES.indexOf(DEPOSITS.settledSite(ref))
 			if (nation !== undefined && worlds.ecology[row] === BIOSPHERE.HOMEWORLD) {
 				homeClimate[nation] = found
 				homeScore[nation] = SURVEY.habitability(ref)

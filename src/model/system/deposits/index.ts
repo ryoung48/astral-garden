@@ -17,6 +17,7 @@ import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
 import { SURVEY } from "@/model/system/survey"
 import { RANDOM } from "@/shared/random"
+import type { Rng } from "@/shared/random/types"
 
 const { RESOURCES } = DEPOSIT_CATALOG
 const SITE_BY_TYPE: Partial<Record<PlanetType, Site>> = {
@@ -38,6 +39,7 @@ const SITE_BY_TYPE: Partial<Record<PlanetType, Site>> = {
 }
 const SITES_BY_TYPE = PLANET.TYPES.map((type) => SITE_BY_TYPE[type])
 const LEAST_SETTLED_RANK = HABITABILITY.LABELS.indexOf("habitable in places")
+const MARGINAL_RANK = HABITABILITY.LABELS.indexOf("marginal")
 const ONCE = 1
 const SETTLED_ROLLS = 7
 const ROLLS_PER_SIZE = 0.8
@@ -49,11 +51,19 @@ const MOST = 15
 const COMMON_PER_SLOT = 8
 const RARE_PER_SLOT = 3
 
-function isHabitable(ref: EntityRef): boolean {
-	if (ENTITIES.isStar(ref) || ENTITIES.isBelt(ref)) return false
+function _breathableRank(ref: EntityRef): number {
+	if (ENTITIES.isStar(ref) || ENTITIES.isBelt(ref)) return 0
 	const { worlds, row } = ENTITIES.rowOf(ref)
-	if (worlds.air[row] !== ATMOSPHERE.BREATHABLE) return false
-	return HABITABILITY.rank(HABITABILITY.score(SURVEY.setting(ref))) >= LEAST_SETTLED_RANK
+	if (worlds.air[row] !== ATMOSPHERE.BREATHABLE) return 0
+	return HABITABILITY.rank(HABITABILITY.score(SURVEY.setting(ref)))
+}
+
+function isHabitable(ref: EntityRef): boolean {
+	return _breathableRank(ref) >= LEAST_SETTLED_RANK
+}
+
+function isMarginal(ref: EntityRef): boolean {
+	return _breathableRank(ref) === MARGINAL_RANK
 }
 
 function _starSite({ system: { stars }, entity: star }: EntityRef): Site {
@@ -68,13 +78,18 @@ function _isCold({ worlds, row }: ReturnType<typeof ENTITIES.rowOf>): boolean {
 	return worlds.kelvin[row]! < CLIMATE.FREEZING[MAKEUP.WATER]!
 }
 
+function settledSite(ref: EntityRef): Site {
+	const place = ENTITIES.rowOf(ref)
+	return _isCold(place) ? "cold world" : place.worlds.water[place.row]! < DRY_BELOW ? "dry world" : "wet world"
+}
+
 function site(ref: EntityRef): Site {
 	if (ENTITIES.isStar(ref)) return _starSite(ref)
 	if (ENTITIES.isBelt(ref)) return BELTS.isIcy({ belts: ref.system.belts, belt: ENTITIES.beltOf(ref) }) ? "icy asteroids" : "rocky asteroids"
 	if (ENTITIES.isAsteroid(ref)) return site({ ...ref, entity: ENTITIES.sharedHost(ref) })
 	const place = ENTITIES.rowOf(ref)
 	const { worlds, row } = place
-	if (isHabitable(ref)) return _isCold(place) ? "cold world" : worlds.water[row]! < DRY_BELOW ? "dry world" : "wet world"
+	if (isHabitable(ref)) return settledSite(ref)
 	const fixed = SITES_BY_TYPE[worlds.type[row]!]
 	if (fixed) return fixed
 	if (_isCold(place)) return "frozen"
@@ -109,19 +124,26 @@ function _settle({ homeworld, ...params }: SettleParams): void {
 	for (let resource = 0; resource < amounts.length; resource++) amounts[resource]! *= resource <= COMMON ? COMMON_PER_SLOT : RARE_PER_SLOT
 }
 
+function _rng(ref: EntityRef): Rng {
+	return RANDOM.create(RANDOM.seedToNumber(`deposits:${PLANET.seedOf(_bulk(ref))}`))
+}
+
+function fillSettled({ amounts, ...ref }: FillParams): void {
+	amounts.fill(0)
+	const { worlds, row } = ENTITIES.rowOf(ref)
+	const rolls = Math.round(SETTLED_ROLLS + ROLLS_PER_SIZE * worlds.size[row]!)
+	_settle({ rng: _rng(ref), table: SITES[settledSite(ref)], rolls, homeworld: worlds.ecology[row] === BIOSPHERE.HOMEWORLD, amounts })
+}
+
 function fill({ amounts, ...ref }: FillParams): void {
 	amounts.fill(0)
 	if (ENTITIES.isBelt(ref)) return
 	const place = site(ref)
-	const table = SITES[place]
-	const rng = RANDOM.create(RANDOM.seedToNumber(`deposits:${PLANET.seedOf(_bulk(ref))}`))
 	if (place === "dry world" || place === "cold world" || place === "wet world") {
-		const { worlds, row } = ENTITIES.rowOf(ref)
-		const rolls = Math.round(SETTLED_ROLLS + ROLLS_PER_SIZE * worlds.size[row]!)
-		_settle({ rng, table, rolls, homeworld: worlds.ecology[row] === BIOSPHERE.HOMEWORLD, amounts })
+		fillSettled({ ...ref, amounts })
 		return
 	}
-	_draw({ table, rolls: ONCE, rng, sure: ENTITIES.isStar(ref) && ref.entity === STAR.PRIMARY, amounts })
+	_draw({ table: SITES[place], rolls: ONCE, rng: _rng(ref), sure: ENTITIES.isStar(ref) && ref.entity === STAR.PRIMARY, amounts })
 }
 
 function of(ref: EntityRef): Uint8Array {
@@ -130,4 +152,4 @@ function of(ref: EntityRef): Uint8Array {
 	return amounts
 }
 
-export const DEPOSITS = { RESOURCES, isHabitable, site, fill, of }
+export const DEPOSITS = { RESOURCES, isHabitable, isMarginal, settledSite, site, fill, fillSettled, of }

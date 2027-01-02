@@ -13,6 +13,7 @@ const NONE = -1
 const MONTHS = CALENDAR.MONTHS_PER_YEAR
 const GARDEN = HABITABILITY.LABELS.indexOf("garden world")
 const SUITABLE = HABITABILITY.LABELS.indexOf("suitable")
+const PATCHY = HABITABILITY.LABELS.indexOf("habitable in places")
 const pools = new Float64Array(COUNT)
 const potential = new Float64Array(COUNT)
 
@@ -23,6 +24,7 @@ function _roomAt({ rules, score }: RoomParams): number {
 }
 
 function _roomOn({ economy: { prospects, rules }, nation, prospect }: FoundParams): number {
+	if (HABITABILITY.rank(prospects.score[prospect]!) < PATCHY) return rules.marginalRoom
 	const strange = prospects.climate[prospect] !== prospects.homeClimate[nation]
 	return _roomAt({ rules, score: prospects.score[prospect]! }) - (strange ? rules.strangeClimate : 0)
 }

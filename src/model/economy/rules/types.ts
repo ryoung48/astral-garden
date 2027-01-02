@@ -4,6 +4,7 @@ export type Rules = {
 	gardenRoom: number
 	suitableRoom: number
 	patchyRoom: number
+	marginalRoom: number
 	strangeClimate: number
 	homeSize: number
 	homeFullness: number

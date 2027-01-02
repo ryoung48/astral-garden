@@ -13,4 +13,4 @@ export type Prospects = {
 	homeScore: Uint8Array
 }
 
-export type ProspectsParams = { galaxy: Galaxy; seed: string }
+export type ProspectsParams = { galaxy: Galaxy; seed: string; marginal?: boolean }

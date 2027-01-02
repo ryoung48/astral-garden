@@ -80,7 +80,7 @@ function _totals(sample: Float64Array): Float64Array {
 function run({ seed, size, years, blight, rules }: Job): Run {
 	const began = performance.now()
 	const galaxy = GALAXY.generate({ seed, shape: "spiral_2", size })
-	const prospects = PROSPECTS.of({ galaxy, seed })
+	const prospects = PROSPECTS.of({ galaxy, seed, marginal: rules.marginalRoom > 0 })
 	const economy = ECONOMY.create({ world: WORLD.create({ galaxy, seed }), prospects, rules })
 	const nations = galaxy.homes.length
 	const marks = Math.floor(years / EVERY) + 1

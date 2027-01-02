@@ -77,6 +77,7 @@ const NOTES = {
 	Janivesperian: "Its water is scarce, or mostly frozen on the night side.",
 	Euvesperian: "Mild enough on average for open seas.",
 	Bathyvesperian: "Hot, with very dense air that spreads the heat to the night side.",
+	Chlorivesperian: "Seas rich in chlorine, under air that can hold free chlorine.",
 
 	Phosphorian: "So close to its star that few clouds can form.",
 	Cytherean: "Far enough from its star for thick clouds, like Venus.",

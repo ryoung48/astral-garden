@@ -119,6 +119,7 @@ const _oceanic: Rule = (subject) => {
 
 const _vesperian: Rule = (subject) => {
 	if (!isWet(subject)) return null
+	if (subject.chemistry === MAKEUP.CHLORINE) return "Chlorivesperian"
 	if (subject.water < SCARCE || subject.thaw < 0) return "Janivesperian"
 	return isSteamy(subject) ? "Bathyvesperian" : "Euvesperian"
 }

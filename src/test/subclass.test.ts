@@ -61,3 +61,12 @@ test("rogue planets are named for having no star, and nothing else is", () => {
 test("carbon names only go to carbon worlds", () => {
 	for (const { world } of named("Carbonian", "Lokian", "Idunnian", "Iapetean")) expect(world.material).toBe(PLANET.CARBON)
 })
+
+test("about one vesperian in ten has chlorine seas, with air nobody can breathe", () => {
+	const vesperians = found.filter(({ world }) => PLANET.TYPES[world.type] === "vesperian")
+	const chlorine = vesperians.filter(({ world }) => world.chemistry === MAKEUP.CHLORINE)
+	expect(chlorine.length / vesperians.length).toBeGreaterThan(0.05)
+	expect(chlorine.length / vesperians.length).toBeLessThan(0.15)
+	for (const { world } of chlorine) expect(world.air).not.toBe(ATMOSPHERE.BREATHABLE)
+	for (const { world } of named("Chlorivesperian")) expect(world.chemistry).toBe(MAKEUP.CHLORINE)
+})

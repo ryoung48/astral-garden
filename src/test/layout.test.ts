@@ -106,6 +106,22 @@ test("the details tab lists the chosen lines in order and the size tooltip stays
 	expect(broken).toBe(0)
 })
 
+test("the atmosphere line names its type and thickness, and the tooltip does not repeat them", () => {
+	const lines = new Set<string>()
+	const inputs = new Set<string>()
+	for (const system of systems) {
+		for (let entity = system.stars.count; entity < ENTITIES.count(system); entity++) {
+			if (ENTITIES.isBelt({ system, entity })) continue
+			const air = SYSTEM_STATS.entity({ system, entity, within: "AG 000-00" }).find(({ label }) => label === "Atmosphere")!
+			lines.add(air.value)
+			for (const { label } of air.inputs) inputs.add(label)
+		}
+	}
+	for (const line of ["Vacuum", "Trace", "Exotic (very dense)", "Gas (hydrogen)"]) expect(lines).toContain(line)
+	for (const line of lines) expect(line).toMatch(/^(Vacuum|Trace|[A-Z][a-z]+ \([a-z ]+\))$/)
+	expect([...inputs].sort()).toEqual(["Composition", "Hazards", "Oddity", "Pressure"])
+})
+
 test(
 	"every planet and moon line has a swatch and every swatch has a color",
 	() => {

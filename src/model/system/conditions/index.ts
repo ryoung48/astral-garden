@@ -26,6 +26,7 @@ import { SURGES } from "@/model/system/surges"
 import { TIDES } from "@/model/tides"
 import type { Spin } from "@/model/tides/types"
 import { YOUTH } from "@/model/youth"
+import { RANDOM } from "@/shared/random"
 import { UNITS } from "@/shared/units"
 
 const ACHERONIAN = PLANET.type("acheronian")
@@ -47,6 +48,7 @@ const SETTLED_SHARE = 0.99
 const DAY_STEP = 4
 const JOVIAN_DAY_STEP = 2
 const NO_TWIN = -1
+const CHLORINE_CHANCE = 0.1
 
 function create(capacity: number): Conditions {
 	return {
@@ -271,7 +273,8 @@ function planet(params: PlanetParams): void {
 	const type = GEOLOGY.mature({ rng, type: bodies.type[body]!, kind, zone, tidal: 0, heat, size, sun })
 	const material = PLANET.settleMaterial({ ...bulk, material: bodies.material[body]!, spectral: sun.spectral })
 	bodies.material[body] = material
-	const form = (formed: number) => CLIMATE.form({ rng, sun, axis, type: formed, kind, size, material, home, envelope, ...bulk })
+	const setting = { rng, sun, axis, kind, size, material, home, envelope, ...bulk }
+	const form = (formed: number) => CLIMATE.form({ ...setting, type: formed })
 	let climate = form(type)
 	const spin = _spin({ ...params, pressure: climate.pressure })
 	bodies.type[body] = spin.lock === TIDES.STAR ? _lockedType({ type, kind, sun, axis }) : type
@@ -287,6 +290,14 @@ function planet(params: PlanetParams): void {
 	for (let moon = firstMoon; moon < moons.count; moon++) moons.surge[moon] = SURGES.total({ ...surging, moon })
 	const glow = kind === PLANET.JOVIAN && sun.luminosity === 0 ? GEOLOGY.giantKelvin({ mass: bulk.mass, age: sun.age }) : 0
 	_settle({ ...orbit, worlds: bodies, row: body, glow })
+	if (bodies.type[body] === VESPERIAN && !home) {
+		const own = RANDOM.create(RANDOM.seedToNumber(`chlorine:${PLANET.seedOf(bulk)}`))
+		if (own.random() < CHLORINE_CHANCE) {
+			climate = CLIMATE.form({ ...setting, rng: own, type: VESPERIAN, chlorinated: true })
+			write({ worlds: bodies, row: body, climate, spin, heat })
+			_settle({ ...orbit, rng: own, worlds: bodies, row: body })
+		}
+	}
 	for (let moon = firstMoon; moon < moons.count; moon++) _settle({ ...orbit, worlds: moons, row: moon })
 }
 

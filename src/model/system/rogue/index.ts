@@ -4,11 +4,10 @@ import { MOON } from "@/model/moon"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { SPECTRUM } from "@/model/star/spectrum"
-import { BELTS } from "@/model/system/belts"
-import { BODIES } from "@/model/system/bodies"
 import { CONDITIONS } from "@/model/system/conditions"
 import { MOONS } from "@/model/system/moons"
 import type { Build, GenerateParams } from "@/model/system/rogue/types"
+import { ROOM } from "@/model/system/room"
 import type { System } from "@/model/system/types"
 import { DICE } from "@/shared/dice"
 import { RANDOM } from "@/shared/random"
@@ -28,12 +27,12 @@ function _build(rng: Rng): Build {
 	return { kind, size: LARGE_ROCKY_SIZE + DICE.one(rng), type: PLANET.rollType({ rng, zone: ORBIT.OUTER, kind, scorched: false }) }
 }
 
-function generate({ stars, seed }: GenerateParams): System {
+function generate({ stars, seed, room: held }: GenerateParams): System {
 	const stream = (stage: string) => RANDOM.create(RANDOM.seedToNumber(`rogue-${stage}:${seed}`))
 	const rng = stream("planet")
 	const climates = stream("climate")
-	const bodies = BODIES.create(1)
-	const moons = MOONS.create(MOON.MOST_PER_GIANT)
+	const room = ROOM.clear({ room: held, capacities: { bodies: 1, belts: 0, moons: MOON.MOST_PER_GIANT } })
+	const { bodies, moons } = room
 	const { kind, size, type } = _build(rng)
 	const sun: Sunlight = {
 		luminosity: 0,
@@ -63,7 +62,7 @@ function generate({ stars, seed }: GenerateParams): System {
 	const skies = stream("envelope")
 	const envelope = kind !== PLANET.JOVIAN && skies.random() < ENVELOPE_CHANCE ? ATMOSPHERE.primordial(skies) : undefined
 	CONDITIONS.planet({ rng: climates, sun, bodies, moons, body: 0, firstMoon: 0, scorched: false, envelope })
-	return { stars, bodies, belts: BELTS.create(0), moons }
+	return { stars, ...room }
 }
 
 export const ROGUE = { generate }

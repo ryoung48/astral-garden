@@ -187,7 +187,7 @@ function _surroundYoung(params: YoungParams): void {
 }
 
 function fill(params: FillParams): void {
-	const { rng: streamOf, stars, regions, region, slots, bodies } = params
+	const { rng: streamOf, stars, regions, region, slots, bodies, draft } = params
 	const host = regions.host[region]!
 	const sun = CONDITIONS.sunlight({ stars, regions, region })
 	const { luminosity, age } = sun
@@ -197,7 +197,8 @@ function fill(params: FillParams): void {
 	let previous = { axis: 0, mass: 0 }
 	let floor = 0
 	let first = true
-	for (let slot = 0; slot < slots.count; slot++) {
+	const end = draft ? slots.home + 1 : slots.count
+	for (let slot = 0; slot < end; slot++) {
 		const slotKind = slots.kind[slot]!
 		if (slotKind === SLOTS.EMPTY) continue
 		let axis = ORBIT.axisOf(slots.number[slot]!)
@@ -246,7 +247,9 @@ function fill(params: FillParams): void {
 		previous = settled
 		if (!regions.paired) _orbit({ rng: stream, stars, bodies, body, host, anomaly: slots.anomaly[slot]!, stretch: YOUTH.stretch(sun) })
 		const climates = streamOf(`climate:${slot}`)
-		_surround({ ...params, stream: streamOf(`moons:${slot}`), climates, sun, body, bands, spread: slots.spread[slot]!, scorched: burned, home })
+		if (home || !draft) {
+			_surround({ ...params, stream: streamOf(`moons:${slot}`), climates, sun, body, bands, spread: slots.spread[slot]!, scorched: burned, home })
+		}
 		if (home) {
 			bodies.life[body] = BIOSPHERE.SAPIENCE
 			bodies.ecology[body] = BIOSPHERE.HOMEWORLD
@@ -256,4 +259,4 @@ function fill(params: FillParams): void {
 	}
 }
 
-export const BODIES = { MOST_PER_YOUNG_SLOT, create, fill }
+export const BODIES = { ALONE, MOST_PER_YOUNG_SLOT, create, fill }

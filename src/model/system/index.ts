@@ -1,15 +1,14 @@
 import { MOON } from "@/model/moon"
-import { BELTS } from "@/model/system/belts"
 import { BODIES } from "@/model/system/bodies"
 import { CONDITIONS } from "@/model/system/conditions"
 import { HOMEWORLD } from "@/model/system/homeworld"
-import { MOONS } from "@/model/system/moons"
 import { REGIONS } from "@/model/system/regions"
 import { ROGUE } from "@/model/system/rogue"
+import { ROOM } from "@/model/system/room"
 import { SLOTS } from "@/model/system/slots"
 import type { Slots } from "@/model/system/slots/types"
 import { SYSTEM_STARS } from "@/model/system/stars"
-import type { AroundParams, CapacityParams, System, SystemRef } from "@/model/system/types"
+import type { AroundParams, CapacityParams, GenerateParams, System } from "@/model/system/types"
 import { WORLDS } from "@/model/system/worlds"
 import { YOUTH } from "@/model/youth"
 import { RANDOM } from "@/shared/random"
@@ -28,7 +27,7 @@ function _mostBodies({ slots, young }: CapacityParams): number {
 	return slots.count * (young ? BODIES.MOST_PER_YOUNG_SLOT : 1) + trojans
 }
 
-function _around({ stars, seed, capital }: AroundParams): System {
+function _around({ stars, seed, capital, draft, room: held }: AroundParams): System {
 	const stream = (stage: string) => RANDOM.create(RANDOM.seedToNumber(`${stage}:${seed}`))
 	const regions = REGIONS.of(stars)
 	const worlds = WORLDS.allocate({ rng: stream("world-type-counts"), stars, regions })
@@ -42,21 +41,26 @@ function _around({ stars, seed, capital }: AroundParams): System {
 		(sum, { region, slots }) => sum + _mostBodies({ slots, young: YOUTH.isYoung(CONDITIONS.sunlight({ stars, regions, region })) }),
 		0,
 	)
-	const bodies = BODIES.create(capacity)
-	const belts = BELTS.create(capacity)
-	const moons = MOONS.create(placed.reduce((sum, { slots }) => sum + _mostMoons(slots), 0))
-	for (const { rng, region, slots } of placed) BODIES.fill({ rng, stars, regions, region, slots, bodies, belts, moons })
-	return { stars, bodies, belts, moons }
+	const mostMoons = placed.reduce((sum, { slots }) => sum + _mostMoons(slots), 0)
+	const room = ROOM.clear({ room: held, capacities: { bodies: capacity, belts: capacity, moons: mostMoons } })
+	for (const { rng, region, slots } of placed) BODIES.fill({ rng, stars, regions, region, slots, draft, ...room })
+	return { stars, ...room }
 }
 
-function generate(ref: SystemRef): System {
-	const capital = ref.capital === true
+function _aroundCapital({ room = ROOM.create(), ...params }: Omit<AroundParams, "capital" | "draft">): System {
+	for (let attempt = 0; ; attempt++) {
+		const around = { ...params, room, seed: attempt === 0 ? params.seed : `${params.seed}:home:${attempt}`, capital: true }
+		if (!HOMEWORLD.thrives(_around({ ...around, draft: true }))) continue
+		const system = _around({ ...around, draft: false })
+		if (HOMEWORLD.thrives(system)) return system
+	}
+}
+
+function generate({ room, ...ref }: GenerateParams): System {
 	const stars = SYSTEM_STARS.roll(ref)
-	const seed = SYSTEM_STARS.seedOf(ref)
-	if (stars.count === 0) return ROGUE.generate({ stars, seed: String(seed) })
-	let system = _around({ stars, seed: String(seed), capital })
-	for (let attempt = 1; capital && !HOMEWORLD.thrives(system); attempt++) system = _around({ stars, seed: `${seed}:home:${attempt}`, capital })
-	return system
+	const seed = String(SYSTEM_STARS.seedOf(ref))
+	if (stars.count === 0) return ROGUE.generate({ stars, seed, room })
+	return ref.capital ? _aroundCapital({ stars, seed, room }) : _around({ stars, seed, room, capital: false, draft: false })
 }
 
 export const SYSTEM = { generate }

@@ -99,7 +99,7 @@ function setting(ref: EntityRef): Setting {
 		kelvin: worlds.kelvin[row]!,
 		hottest: worlds.hottest[row]!,
 		coldest: worlds.coldest[row]!,
-		gravity: PLANET.gravity(ENTITIES.worldOf(ref)),
+		gravity: PLANET.gravity({ mass: worlds.mass[row]!, diameter: worlds.diameter[row]! }),
 		facesStar: worlds.lock[row] === TIDES.STAR,
 		bombarded: _bombarded(ref),
 	}

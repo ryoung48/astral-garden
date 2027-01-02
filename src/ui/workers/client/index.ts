@@ -1,6 +1,7 @@
 import type { Client, Pending, Pool, PoolParams, Request, Response, ServeParams } from "@/ui/workers/client/types"
 
 const SPARED_CORES = 1
+const JOBS_IN_HAND = 2
 
 function create<P, R>(spawn: () => Worker): Client<P, R> {
 	const pending = new Map<number, Pending<R>>()
@@ -54,12 +55,7 @@ function pool<P, R>({ spawn, jobs, onDone }: PoolParams<P, R>): Pool<R> {
 		next = jobs.length
 		for (const worker of workers) worker.terminate()
 	}
-	const work = async () => {
-		const run = create<P, R>(() => {
-			const worker = spawn()
-			workers.push(worker)
-			return worker
-		})
+	const work = async (run: Client<P, R>) => {
 		while (next < jobs.length) {
 			const index = next++
 			const result = await run(jobs[index]!)
@@ -67,8 +63,16 @@ function pool<P, R>({ spawn, jobs, onDone }: PoolParams<P, R>): Pool<R> {
 			onDone?.({ result, share: ++done / jobs.length })
 		}
 	}
+	const staff = () => {
+		const run = create<P, R>(() => {
+			const worker = spawn()
+			workers.push(worker)
+			return worker
+		})
+		return Promise.all(Array.from({ length: JOBS_IN_HAND }, () => work(run)))
+	}
 	const cores = Math.max(1, navigator.hardwareConcurrency - SPARED_CORES)
-	const finished = Promise.all(Array.from({ length: Math.min(cores, jobs.length) }, work))
+	const finished = Promise.all(Array.from({ length: Math.min(cores, jobs.length) }, staff))
 	return { results: finished.then(() => results).finally(stop), stop }
 }
 

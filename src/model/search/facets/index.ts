@@ -17,7 +17,6 @@ import { BELTS } from "@/model/system/belts"
 import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
 import { REGIONS } from "@/model/system/regions"
-import { SURVEY } from "@/model/system/survey"
 import { TIDES } from "@/model/tides"
 import { TEXT } from "@/shared/text"
 
@@ -207,7 +206,7 @@ const FACETS_LIST: Facet[] = [
 		choices: named(HABITABILITY.LABELS).map((choice, place, { length }) =>
 			place === length - 1 ? { ...choice, words: "earth-like earthlike paradise" } : choice,
 		),
-		bits: solid((ref) => 1 << HABITABILITY.rank(HABITABILITY.score(SURVEY.setting(ref)))),
+		bits: solid(({ score }) => 1 << HABITABILITY.rank(score)),
 	},
 	{
 		title: "Temperature",

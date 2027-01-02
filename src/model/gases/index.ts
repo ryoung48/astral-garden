@@ -10,7 +10,6 @@ import type {
 	RareParams,
 	Recipe,
 	TolerableParams,
-	UnfrozenParams,
 	VapourParams,
 } from "@/model/gases/types"
 import { PLANET } from "@/model/planet"
@@ -294,18 +293,6 @@ function _recipe(world: GasParams): Recipe {
 	return { weights, oxygen }
 }
 
-function partials(world: GasParams): Float64Array {
-	const { weights, oxygen } = _recipe(world)
-	const total = weights.reduce((sum, weight) => sum + weight, 0)
-	const bars = weights.map((weight) => (weight / total) * (1 - oxygen) * world.pressure)
-	bars[OXYGEN]! += oxygen * world.pressure
-	return bars
-}
-
-function unfrozen({ bars, kelvin }: UnfrozenParams): number {
-	return bars.reduce((sum, bar, gas) => sum + Math.min(bar, _vapour({ gas, kelvin })), 0)
-}
-
 function mix(world: GasParams): Float64Array {
 	const { air, hazards, pressure, kelvin } = world
 	if (air === ATMOSPHERE.VACUUM) return new Float64Array(COUNT)
@@ -354,4 +341,4 @@ function ranked(shares: Float64Array): number[] {
 		.sort((a, b) => shares[b]! - shares[a]!)
 }
 
-export const GASES = { NAMES, FORMULAS, OXYGEN, STEAM, partials, unfrozen, mix, ranked, dangers, hazardsIn }
+export const GASES = { MOLAR, BOILS, STEEPNESS, NAMES, FORMULAS, OXYGEN, STEAM, mix, ranked, dangers, hazardsIn }

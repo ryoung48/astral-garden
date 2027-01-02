@@ -4,8 +4,8 @@ import { MAKEUP } from "@/model/climate/makeup"
 import { GASES } from "@/model/gases"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
-import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
+import { GPU_TEST } from "@/test/gpu"
 
 const ROCK = PLANET.MATERIALS.indexOf("rock and metal")
 const plain = {
@@ -51,7 +51,7 @@ const TITAN = {
 	type: PLANET.type("geo-cyclic"),
 	diameter: 5150,
 	mass: 0.0225,
-	air: ATMOSPHERE.EXOTIC,
+	air: ATMOSPHERE.AIRS.indexOf("exotic"),
 	pressure: 1.45,
 	greenhouse: 0.6,
 	chemistry: MAKEUP.METHANE,
@@ -110,7 +110,7 @@ test("toxic and flammable air counts as a gas mix, except that exotic air must r
 })
 
 test("carbon worlds swap carbon dioxide for methane", () => {
-	const plainAir = { ...EARTH, air: ATMOSPHERE.EXOTIC }
+	const plainAir = { ...EARTH, air: ATMOSPHERE.AIRS.indexOf("exotic") }
 	const methane = (material: number) => GASES.mix({ ...plainAir, material })[GASES.FORMULAS.indexOf("CH₄")]!
 	expect(methane(PLANET.CARBON)).toBeGreaterThan(0.1)
 	expect(methane(ROCK)).toBeLessThan(0.05)
@@ -118,7 +118,7 @@ test("carbon worlds swap carbon dioxide for methane", () => {
 
 test("rare gases appear where they belong, and never in breathable air", () => {
 	const shareOf = (world: typeof EARTH, formula: (typeof GASES.FORMULAS)[number]) => GASES.mix(world)[GASES.FORMULAS.indexOf(formula)]!
-	const exotic = { ...EARTH, air: ATMOSPHERE.EXOTIC }
+	const exotic = { ...EARTH, air: ATMOSPHERE.AIRS.indexOf("exotic") }
 	const insidious = { ...EARTH, air: ATMOSPHERE.INSIDIOUS }
 	expect(shareOf({ ...exotic, material: PLANET.CARBON }, "HCN")).toBeGreaterThan(0)
 	expect(shareOf(insidious, "HF")).toBeGreaterThan(0)
@@ -129,10 +129,9 @@ test("rare gases appear where they belong, and never in breathable air", () => {
 	for (const formula of ["HCN", "HF", "H₂SO₄", "C₂H₆", "Na"] as const) expect(shareOf(EARTH, formula)).toBe(0)
 })
 
-test("every mix adds up, and only breathable air holds much oxygen", () => {
+test("every mix adds up, and only breathable air holds much oxygen", async () => {
 	let broken = 0
-	for (let index = 0; index < 2000; index++) {
-		const system = SYSTEM.generate({ seed: "starreach", system: index })
+	for (const system of await GPU_TEST.systems({ seed: "starreach", systems: GPU_TEST.first(2000) })) {
 		for (let entity = system.stars.count; entity < ENTITIES.count(system); entity++) {
 			const ref = { system, entity }
 			if (ENTITIES.isBelt(ref)) continue
@@ -173,11 +172,10 @@ test("every mix adds up, and only breathable air holds much oxygen", () => {
 	expect(broken).toBe(0)
 })
 
-test("air freezes onto the coldest worlds instead of leaving full pressure of helium", () => {
+test("air freezes onto the coldest worlds instead of leaving full pressure of helium", async () => {
 	let bare = 0
 	let broken = 0
-	for (let index = 0; index < 150; index++) {
-		const system = SYSTEM.generate({ seed: "garden", system: index })
+	for (const system of await GPU_TEST.systems({ seed: "garden", systems: GPU_TEST.first(150) })) {
 		for (const worlds of [system.bodies, system.moons]) {
 			for (let row = 0; row < worlds.count; row++) {
 				const air = worlds.air[row]!
@@ -191,12 +189,4 @@ test("air freezes onto the coldest worlds instead of leaving full pressure of he
 	}
 	expect(broken).toBe(0)
 	expect(bare).toBeGreaterThan(0)
-})
-
-test("a frozen nitrogen world keeps only its vapor, and a temperate one keeps everything", () => {
-	const bars = GASES.partials(TITAN)
-	const all = bars.reduce((sum, bar) => sum + bar, 0)
-	expect(all).toBeCloseTo(TITAN.pressure, 5)
-	expect(GASES.unfrozen({ bars: GASES.partials(EARTH), kelvin: EARTH.kelvin })).toBeCloseTo(1, 1)
-	expect(GASES.unfrozen({ bars, kelvin: 35 })).toBeLessThan(all * 0.1)
 })

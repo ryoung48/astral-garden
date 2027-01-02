@@ -13,6 +13,6 @@ export type Habitat = {
 
 export type LifeParams = Habitat & { rng: Rng; scorched: boolean }
 
-export type Biosphere = { life: number; ecology: number; air: number }
+export type Biosphere = { life: number; luck: number; ecology: number; air: number }
 
 export type EcologyParams = { rng: Rng; life: number; oxygen: boolean }

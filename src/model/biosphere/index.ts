@@ -84,9 +84,10 @@ function roll(params: LifeParams): Biosphere {
 	const { rng, air, thickness, hazards, age, scorched } = params
 	const breathable = air === ATMOSPHERE.BREATHABLE
 	const oxygen = breathable && thickness !== ATMOSPHERE.UNUSUAL
+	const luck = DICE.two(rng) - 2
 	let life = Math.max(
 		STERILE,
-		modifiers(params).reduce((sum, value) => sum + value, DICE.two(rng) - 2),
+		modifiers(params).reduce((sum, value) => sum + value, luck),
 	)
 	if (life > SAPIENCE) life = rng.randint({ min: 0, max: 8 })
 	if (age < YOUNGEST) life = STERILE
@@ -96,7 +97,7 @@ function roll(params: LifeParams): Biosphere {
 	if (life >= NEAR_SAPIENCE && !gentle) life = rng.randint({ min: 2, max: 8 })
 	if (life >= SAPIENCE && rng.random() > 0.8) life = rng.randint({ min: 2, max: 8 })
 
-	const settled = { life, air: stripped ? ATMOSPHERE.EXOTIC : air }
+	const settled = { life, luck, air: stripped ? ATMOSPHERE.EXOTIC : air }
 	if ((scorched || rng.random() < REMNANT_CHANCE) && life > STERILE) return { ...settled, ecology: REMNANTS }
 	if (life < COMPLEX && rng.random() < ENGINEERED_CHANCE) return { ...settled, life: rng.randint({ min: 2, max: 8 }), ecology: ENGINEERED }
 	return { ...settled, ecology: life > STERILE ? _ecology({ rng, life, oxygen }) : NONE }

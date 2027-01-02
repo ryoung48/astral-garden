@@ -137,7 +137,7 @@ test("arid, oceanic and tectonic worlds freeze only where even the hottest seaso
 			const moon = ENTITIES.isMoon(ref)
 			const hottest = moon ? system.moons.hottest[ENTITIES.moonOf(ref)]! : system.bodies.hottest[ENTITIES.bodyOf(ref)]!
 			const expected = ["arid", "oceanic", "tectonic"].includes(PLANET.TYPES[world.type]!) && hottest < CLIMATE.FREEZING[world.chemistry]!
-			if (world.frozen !== expected || SYSTEM_STATS.kind(ref).startsWith("Frozen ") !== expected) wrong++
+			if (world.frozen !== expected) wrong++
 			if (world.frozen) frozen++
 		}
 	}

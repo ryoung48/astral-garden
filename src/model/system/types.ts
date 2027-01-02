@@ -14,4 +14,6 @@ export type Generated = { stars: Stars; bodies: Bodies; belts: Belts; moons: Moo
 export type System = Generated & { names?: string[] }
 
 export type CapacityParams = { slots: Slots; young: boolean }
-export type AroundParams = { stars: Stars; seed: string; capital: boolean; draft: boolean; room?: Room }
+export type BuildParams = { stars: Stars; seed: string; capital: boolean; room?: Room }
+
+export type AroundParams = BuildParams & { draft: boolean }

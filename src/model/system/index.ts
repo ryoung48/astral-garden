@@ -3,13 +3,14 @@ import { BELTS } from "@/model/system/belts"
 import { BODIES } from "@/model/system/bodies"
 import { CONDITIONS } from "@/model/system/conditions"
 import { HOMEWORLD } from "@/model/system/homeworld"
+import { NATIVES } from "@/model/system/natives"
 import { REGIONS } from "@/model/system/regions"
 import { ROGUE } from "@/model/system/rogue"
 import { ROOM } from "@/model/system/room"
 import { SLOTS } from "@/model/system/slots"
 import type { Slots } from "@/model/system/slots/types"
 import { SYSTEM_STARS } from "@/model/system/stars"
-import type { AroundParams, CapacityParams, GenerateParams, System } from "@/model/system/types"
+import type { AroundParams, BuildParams, CapacityParams, GenerateParams, System } from "@/model/system/types"
 import { WORLDS } from "@/model/system/worlds"
 import { YOUTH } from "@/model/youth"
 import { RANDOM } from "@/shared/random"
@@ -65,11 +66,17 @@ function _aroundCapital({ room = ROOM.create(), ...params }: Omit<AroundParams, 
 	}
 }
 
-function generate({ room, ...ref }: GenerateParams): System {
-	const stars = SYSTEM_STARS.roll(ref)
-	const seed = String(SYSTEM_STARS.seedOf(ref))
+function _build({ stars, seed, capital, room }: BuildParams): System {
 	if (stars.count === 0) return ROGUE.generate({ stars, seed, room })
-	return ref.capital ? _aroundCapital({ stars, seed, room }) : _around({ stars, seed, room, capital: false, draft: false })
+	return capital ? _aroundCapital({ stars, seed, room }) : _around({ stars, seed, room, capital, draft: false })
+}
+
+function generate({ room, capital = false, ...ref }: GenerateParams): System {
+	const stars = SYSTEM_STARS.roll({ ...ref, capital })
+	const seed = String(SYSTEM_STARS.seedOf(ref))
+	const system = _build({ stars, seed, capital, room })
+	NATIVES.settle({ system, seed, capital })
+	return system
 }
 
 export const SYSTEM = { generate }

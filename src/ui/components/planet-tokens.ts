@@ -672,11 +672,11 @@ export const PLANET_TOKENS = {
 		],
 	},
 	asteroid: {
-		kind: "rocky",
-		relief: 0.15,
+		kind: "craggy",
+		relief: 0,
 		...BARE,
-		dials: { ...AIRLESS, pits: [0.3, 0.45], wear: [0.5, 0.8], plains: [0, 0.3] },
-		colors: { stain: ["#000000"] },
+		dials: { ...AIRLESS, girth: [0.54, 0.76], waist: [0, 1], pits: [0.45, 0.95] },
+		colors: {},
 		looks: [
 			{ color: "#7b7168", ramp: ["#35302c", "#58504a", "#7b7168", "#9f9488", "#b8aea1"] },
 			{ color: "#6a6866", ramp: ["#2c2b2a", "#4a4846", "#6a6866", "#8c8987", "#a8a5a2"] },

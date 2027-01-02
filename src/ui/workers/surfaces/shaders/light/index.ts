@@ -1,3 +1,5 @@
+import { COLOR } from "@/ui/workers/surfaces/shaders/color"
+
 const glsl = `#version 300 es
 precision highp float;
 uniform highp usampler2D uGround;
@@ -23,10 +25,7 @@ vec2 shape(ivec2 at) {
 	return uintBitsToFloat(texelFetch(uGround, clamp(at, ivec2(0), ivec2(uPixels) - 1), 0).ba);
 }
 
-vec3 linear(vec3 color) {
-	return pow(max(color, 0.0), vec3(2.2));
-}
-
+${COLOR.linear}
 void main() {
 	ivec2 at = ivec2(gl_FragCoord.xy);
 	vec2 disc = (gl_FragCoord.xy / uPixels * 2.0 - 1.0) * uReach * vec2(1.0, -1.0);

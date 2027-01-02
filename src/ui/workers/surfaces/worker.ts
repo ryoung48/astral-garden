@@ -4,7 +4,7 @@ import { GLOBE } from "@/ui/workers/surfaces/globe"
 import { GPU } from "@/ui/workers/surfaces/gpu"
 import type { Gpu, Program, Target, Uniform } from "@/ui/workers/surfaces/gpu/types"
 import { SHADERS } from "@/ui/workers/surfaces/shaders"
-import type { CollideParams, DrawParams, GlobePicture, Kind, ShaderParams, SurfaceParams } from "@/ui/workers/surfaces/types"
+import type { CollideParams, DrawParams, GlobePicture, GlobeShaderParams, Kind, PaintParams, SurfaceParams } from "@/ui/workers/surfaces/types"
 
 const { reach, star: starLight } = TOKENS.system.surface
 const { blaze, rock } = TOKENS.system.collision
@@ -14,7 +14,7 @@ const HEIGHT_CHANNEL = 2
 const TEXELS_PER_WAVE = 4
 const SEAFARING = new Set<Kind>(["living", "restless"])
 const GASEOUS = new Set<Kind>(["veil", "banded", "envelope"])
-const MOST_COMMON_FIRST: ShaderParams[] = [
+const MOST_COMMON_FIRST: GlobeShaderParams[] = [
 	{ kind: "rocky", cloudy: false },
 	{ kind: "living", cloudy: true },
 	{ kind: "banded", cloudy: false },
@@ -41,12 +41,13 @@ function _program(name: string, source: () => string): Promise<Program> {
 	return program
 }
 
-const _surface = (params: ShaderParams) => _program(`${params.kind}:${params.cloudy}`, () => SHADERS.surface(params))
+const _surface = (params: GlobeShaderParams) => _program(`${params.kind}:${params.cloudy}`, () => SHADERS.surface(params))
 const _collided = () => _program("collided", () => SHADERS.collided)
+const _craggy = () => _program("craggy", () => SHADERS.craggy)
 const _light = () => _program("light", () => SHADERS.light)
 
 async function _prepare(): Promise<void> {
-	await Promise.all([_light(), ...MOST_COMMON_FIRST.map(_surface), _collided()])
+	await Promise.all([_light(), _craggy(), ...MOST_COMMON_FIRST.map(_surface), _collided()])
 }
 
 function _rgb(colors: string[]): Float32Array {
@@ -133,13 +134,45 @@ async function _globe({ picture, pixels, kind, seed, dials, colors, relief, air,
 	gpu!.release(target)
 }
 
+async function _rock({ surface, picture }: PaintParams): Promise<void> {
+	const { pixels, seed, dials, colors, sunlight } = surface
+	const star = GLOBE.star(surface)
+	const program = await _craggy()
+	if (!picture) _resize(pixels)
+	gpu!.run({
+		program,
+		target: picture,
+		width: pixels,
+		height: pixels,
+		uniforms: {
+			..._uniforms({ dials, colors }),
+			uRampCount: colors.ramp!.length,
+			uSeed: seed,
+			uPixels: pixels,
+			uReach: reach,
+			uFinest: pixels / TEXELS_PER_WAVE,
+			uGlobe: GLOBE.axes({ ...surface, star }),
+			uStar: Float32Array.from(star),
+			uFill: starLight.fill,
+			uPower: starLight.power,
+			uSunlight: sunlight,
+		},
+	})
+}
+
+async function _paint({ surface, picture }: PaintParams): Promise<void> {
+	const { kind } = surface
+	if (kind === "craggy") await _rock({ surface, picture })
+	else await _globe({ ...surface, kind, picture })
+}
+
 async function _collide({ surface, impact: { other, size, apart, angle, toward, reach: wide, pixels } }: CollideParams): Promise<void> {
 	const program = await _collided()
 	const pictures: Target[] = []
 	for (const globe of [surface, other]) {
 		const picture = gpu!.picture(globe.pixels, globe.pixels)
 		pictures.push(picture)
-		await _globe({ ...globe, picture })
+		await _paint({ surface: globe, picture })
 	}
 	_resize(pixels)
 	for (const [unit, picture] of pictures.entries()) gpu!.bind(picture, unit)
@@ -170,7 +203,7 @@ async function _collide({ surface, impact: { other, size, apart, angle, toward, 
 
 async function _draw({ surface, impact }: DrawParams): Promise<ImageBitmap> {
 	if (impact) await _collide({ surface, impact })
-	else await _globe({ ...surface, picture: null })
+	else await _paint({ surface, picture: null })
 	return gpu!.canvas.transferToImageBitmap()
 }
 

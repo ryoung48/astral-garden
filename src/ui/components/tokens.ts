@@ -211,6 +211,7 @@ export const TOKENS = {
 				breath: { from: 60, to: 230, least: 0.3 },
 			},
 			nod: 0.5,
+			swing: 1.6,
 			young: {
 				until: 0.1,
 				scarred: 5,

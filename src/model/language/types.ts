@@ -39,3 +39,5 @@ export type LeadParams = { language: Language; endings: string[]; body: string }
 export type HarmonyParams = { word: string; fronted: Map<string, string> }
 
 export type RollParams<Option> = { rng: Rng; options: Option[] }
+
+export type BodyParams = { language: Language; endings: string[] }

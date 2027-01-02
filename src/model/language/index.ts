@@ -1,5 +1,6 @@
 import { LANGUAGE_FAMILIES } from "@/model/language/families"
 import type {
+	BodyParams,
 	CoinParams,
 	CreateParams,
 	HarmonyParams,
@@ -30,8 +31,10 @@ const PARTICLE_SHARE = 0.4
 const PAIR_SHARE = 0.5
 const DOUBLED = /^[bcdfgklmnpqrstvz]$/
 const VOWEL = /[aeiouáàâåäæāéèêëėíîïīóôöøōúûüū]/
+const EVERY_VOWEL = new RegExp(VOWEL, "g")
 const FRONT = /[eiäæéèêëėíîïīöøü]/
 const BACKED = new Map([..."eiäöü"].map((letter, index) => [letter, "auaou"[index]!]))
+const SETTLED_BITS = 8
 const PATIENCE = 200
 const SHORTEST = 3
 const LONGEST = Uint8Array.of(7, 10, 13)
@@ -76,6 +79,19 @@ function _harmonize({ word, fronted }: HarmonyParams): string {
 	return word.replace(/./gu, (letter) => swaps.get(plain(letter)) ?? letter)
 }
 
+function _echo(word: string): string {
+	const first = word.match(VOWEL)
+	return first ? word.replace(EVERY_VOWEL, first[0]) : word
+}
+
+function _body({ language, endings }: BodyParams): string {
+	const { rng, style } = language
+	const stem = _stem(language)
+	const ending = endings[rng.randint({ min: 0, max: endings.length - 1 })]!
+	const word = style.mirrors ? stem + ending + [...stem].reverse().join("") : stem + ending
+	return _harmonize({ word: style.echoes ? _echo(word) : word, fronted: style.harmonies })
+}
+
 function _lead({ language: { rng, family, onsets, style }, endings, body }: LeadParams): string {
 	const particle = style.particles[rng.randint({ min: 0, max: style.particles.length - 1 })]
 	if (particle && rng.random() < PARTICLE_SHARE && !body.includes(particle.at(-1)!)) return particle
@@ -90,14 +106,14 @@ function _isReadable({ word, longest }: ReadableParams): boolean {
 }
 
 function _isOwn({ language: { peers, share }, word }: OwnParams): boolean {
-	return RANDOM.seedToNumber(`word:${word}`) % peers === share
+	return (RANDOM.seedToNumber(`word:${word}`) >>> SETTLED_BITS) % peers === share
 }
 
 function _coin({ language, endings, taken, lead: led }: CoinParams): string {
-	const { rng, family, style } = language
+	const { family, style } = language
 	const longest = LONGEST[LANGUAGE_FAMILIES.FAMILIES[family]!.length]!
 	for (let attempt = 0; ; attempt++) {
-		const body = _harmonize({ word: _stem(language) + endings[rng.randint({ min: 0, max: endings.length - 1 })]!, fronted: style.harmonies })
+		const body = _body({ language, endings })
 		if (taken.has(body) || !_isOwn({ language, word: body }) || !_isReadable({ word: body, longest: longest + Math.floor(attempt / PATIENCE) })) continue
 		const lead = led ? _lead({ language, endings, body }) : ""
 		const isPart = style.particles.includes(lead)
@@ -116,6 +132,8 @@ function create({ seed, nation, family, peers, share }: CreateParams): Language 
 		accents: _roll({ rng, options: sounds.accents }),
 		harmonies: _roll({ rng, options: sounds.harmonies }),
 		doubles: _roll({ rng, options: sounds.doubles }),
+		mirrors: _roll({ rng, options: sounds.mirrors }),
+		echoes: _roll({ rng, options: sounds.echoes }),
 		particles: _roll({ rng, options: sounds.particles }),
 		pairs: _roll({ rng, options: sounds.pairs }),
 		shapes: _roll({ rng, options: sounds.shapes }),

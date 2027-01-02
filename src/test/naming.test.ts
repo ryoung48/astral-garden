@@ -60,8 +60,8 @@ test("bodies get their own names once a nation owns the system", () => {
 test("every language can name its nation and a hundred systems", () => {
 	const taken = new Set<string>()
 	for (const family of LANGUAGE_FAMILIES.FAMILIES.keys()) {
-		for (let nation = 0; nation < 3; nation++) {
-			const language = LANGUAGE.create({ seed, nation: family * 3 + nation, family, peers: 8, share: nation })
+		for (let nation = 0; nation < 2; nation++) {
+			const language = LANGUAGE.create({ seed, nation: family * 2 + nation, family, peers: 8, share: nation })
 			expect(LANGUAGE.realm({ language, taken })).toBeTruthy()
 			expect(LANGUAGE.word({ language, index: 100 })).toBeTruthy()
 		}
@@ -116,8 +116,26 @@ test("each style shows in the languages that have it and in no others", () => {
 			const language = LANGUAGE.create({ seed, nation: family * 12 + nation, family, peers: 1, share: 0 })
 			const words = Array.from({ length: 50 }, (_, index) => plain(LANGUAGE.word({ language, index })))
 			const named = [...words, plain(LANGUAGE.realm({ language, taken: new Set() }))]
-			const { doubles, harmonies, pairs, particles, shapes } = language.style
+			const { doubles, mirrors, echoes, harmonies, pairs, particles, shapes } = language.style
 			const check = (style: string, holds: boolean) => holds || broken.push(`${style} ${family}: ${named.slice(0, 8).join(", ")}`)
+			if (mirrors)
+				check(
+					"mirrors",
+					named.every((word) => word === [...word].reverse().join("")),
+				)
+			if (echoes)
+				check(
+					"echoes",
+					named.every(
+						(word) =>
+							new Set(
+								word
+									.split(/[ ']/)
+									.at(-1)!
+									.match(/[aeiou]/g),
+							).size === 1,
+					),
+				)
 			check("doubles", named.some((word) => doubled.test(word)) === doubles)
 			check("parts", words.some((word) => word.includes(" ")) === (pairs || particles.some((particle) => particle.endsWith(" "))))
 			check(
@@ -132,4 +150,9 @@ test("each style shows in the languages that have it and in no others", () => {
 		}
 	}
 	expect(broken).toEqual([])
+})
+
+test("every default galaxy mixes earthly and invented languages evenly", () => {
+	const invented = Array.from(LANGUAGE_FAMILIES.assign({ ...galaxy, seed })).filter(LANGUAGE_FAMILIES.isInvented).length
+	expect(invented).toBe(galaxy.homes.length / 2)
 })

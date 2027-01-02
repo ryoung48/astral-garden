@@ -124,3 +124,10 @@ test("land below freezing is icy even where the sea stays liquid", () => {
 	expect(water.hoar).toBe(water.frost)
 	expect(ammonia.hoar).toBe(water.hoar)
 })
+
+test("only asteroids are craggy, and their long side is never seen end on", () => {
+	const craggy = drawn.filter(({ params }) => params.kind === "craggy")
+	expect(craggy.length).toBeGreaterThan(100)
+	expect(drawn.every(({ world, params }) => (PLANET.TYPES[world.type] === "asteroid") === (params.kind === "craggy"))).toBe(true)
+	expect(craggy.every(({ params }) => Math.abs(params.spin) < Math.PI / 3)).toBe(true)
+})

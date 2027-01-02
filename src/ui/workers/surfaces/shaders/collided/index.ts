@@ -1,3 +1,4 @@
+import { COLOR } from "@/ui/workers/surfaces/shaders/color"
 import { NOISE } from "@/ui/workers/surfaces/shaders/noise"
 
 const layers = {
@@ -27,10 +28,7 @@ const int ROCKS = 64;
 
 struct Globe { vec4 color; vec3 at; };
 
-vec3 linear(vec3 color) {
-	return pow(max(color, 0.0), vec3(2.2));
-}
-
+${COLOR.linear}
 Globe globe(sampler2D picture, vec2 disc, vec3 center, float size) {
 	vec2 from = (disc - center.xy) / size;
 	vec4 color = texture(picture, from * vec2(0.5, -0.5) / uReach + 0.5);

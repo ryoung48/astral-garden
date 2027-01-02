@@ -1,9 +1,11 @@
 import type { Rings } from "@/model/rings/types"
 import type { Target } from "@/ui/workers/surfaces/gpu/types"
 
-export type Kind = "rocky" | "icy" | "molten" | "baked" | "volcanic" | "living" | "restless" | "veil" | "banded" | "envelope"
+export type GlobeKind = "rocky" | "icy" | "molten" | "baked" | "volcanic" | "living" | "restless" | "veil" | "banded" | "envelope"
 
-export type ShaderParams = { kind: Kind; cloudy: boolean }
+export type Kind = GlobeKind | "craggy"
+
+export type GlobeShaderParams = { kind: GlobeKind; cloudy: boolean }
 
 export type Layer = { scale: number; octaves: number; rough: number; salt: number; mode?: "plain" | "ridged" | "eroded" }
 
@@ -39,6 +41,8 @@ export type Vector = [number, number, number]
 
 export type GlobeParams = Pick<SurfaceParams, "locked" | "spin" | "lean" | "nod"> & { star: Vector }
 
-export type GlobePicture = SurfaceParams & { picture: Target | null }
+export type PaintParams = { surface: SurfaceParams; picture: Target | null }
+
+export type GlobePicture = Omit<SurfaceParams, "kind"> & { kind: GlobeKind; picture: Target | null }
 
 export type CollideParams = { surface: SurfaceParams; impact: Impact }

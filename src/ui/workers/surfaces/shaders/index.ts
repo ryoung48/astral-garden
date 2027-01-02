@@ -1,6 +1,8 @@
 import { BAKED } from "@/ui/workers/surfaces/shaders/baked"
 import { CLOUDY } from "@/ui/workers/surfaces/shaders/cloudy"
 import { COLLIDED } from "@/ui/workers/surfaces/shaders/collided"
+import { COLOR } from "@/ui/workers/surfaces/shaders/color"
+import { CRAGGY } from "@/ui/workers/surfaces/shaders/craggy"
 import { ENVELOPE } from "@/ui/workers/surfaces/shaders/envelope"
 import { ICY } from "@/ui/workers/surfaces/shaders/icy"
 import { LIGHT } from "@/ui/workers/surfaces/shaders/light"
@@ -10,9 +12,9 @@ import { NOISE } from "@/ui/workers/surfaces/shaders/noise"
 import { RESTLESS } from "@/ui/workers/surfaces/shaders/restless"
 import { ROCKY } from "@/ui/workers/surfaces/shaders/rocky"
 import { VOLCANIC } from "@/ui/workers/surfaces/shaders/volcanic"
-import type { Kind, ShaderParams, Sketch } from "@/ui/workers/surfaces/types"
+import type { GlobeKind, GlobeShaderParams, Sketch } from "@/ui/workers/surfaces/types"
 
-const KINDS: Record<Kind, Sketch> = {
+const KINDS: Record<GlobeKind, Sketch> = {
 	rocky: ROCKY,
 	icy: ICY,
 	molten: MOLTEN,
@@ -31,7 +33,7 @@ void main() {
 }
 `
 
-const surface = ({ kind, cloudy }: ShaderParams) => `#version 300 es
+const surface = ({ kind, cloudy }: GlobeShaderParams) => `#version 300 es
 precision highp float;
 precision highp int;
 uniform vec2 uSize;
@@ -39,17 +41,10 @@ uniform float uReach;
 uniform bool uUnrolled;
 uniform mat3 uGlobe;
 uniform float uLocked;
-uniform vec3 uRamp[6];
-uniform int uRampCount;
 uniform vec3 uStain;
 out uvec4 ground;
 
-vec3 ramp(float share) {
-	float at = clamp(share, 0.0, 1.0) * float(uRampCount - 1);
-	int low = min(int(at), uRampCount - 2);
-	return mix(uRamp[low], uRamp[low + 1], at - float(low));
-}
-${NOISE.glsl}
+${COLOR.ramp}${NOISE.glsl}
 ${NOISE.survey({ ...KINDS[kind].layers, ...(cloudy ? CLOUDY.weather.layers : {}) })}
 ${KINDS[kind].glsl}
 ${cloudy ? CLOUDY.weather.glsl : ""}
@@ -75,4 +70,4 @@ void main() {
 }
 `
 
-export const SHADERS = { vertex, surface, light: LIGHT.glsl, collided: COLLIDED.glsl }
+export const SHADERS = { vertex, surface, light: LIGHT.glsl, collided: COLLIDED.glsl, craggy: CRAGGY.glsl }

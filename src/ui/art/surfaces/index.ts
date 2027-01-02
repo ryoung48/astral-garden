@@ -172,7 +172,7 @@ function request({ world, rings, light, radius }: RequestParams): SurfaceParams 
 		locked: world.lock === TIDES.STAR,
 		light,
 		sunlight: world.adrift ? STYLE.star.adrift : 1,
-		spin: rng.random() * TAU,
+		spin: kind === "craggy" ? (rng.random() - 0.5) * STYLE.swing : rng.random() * TAU,
 		lean: (rng.random() < 0.5 ? -1 : 1) * world.tilt * DEGREE,
 		nod: rings ? (rng.random() < 0.5 ? -1 : 1) * rng.uniform(ringStyle.nod) : (rng.random() - 0.5) * STYLE.nod,
 	}

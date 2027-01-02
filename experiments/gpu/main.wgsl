@@ -151,7 +151,7 @@ fn rollMoons(r: ptr<function, u32>, cl: ptr<function, u32>, axis: f32, scorched:
 		let lo = max(c.nearest, max(2.0 + span * from_, taken + radius + gap));
 		let hi = min(stable, 2.0 + span * to_) - reserved - radius;
 		C[i].at = -1.0;
-		if (hi <= lo) { continue; }
+		if (hi < lo - 0.001) { continue; }
 		C[i].at = min(max(c.rolled, lo), hi);
 		taken = C[i].at + radius;
 	}
@@ -408,7 +408,7 @@ fn fill(region: i32) {
 			if (half_ >= 1.0) { clear = BIG; } else { clear = max(clear, before.x * (1.0 + half_) / (1.0 - half_)); }
 			for (var b = 0; b < bandCount; b++) { if (clear >= bandFrom[b] && clear <= bandTo[b]) { clear = bandTo[b] * 1.02; } }
 			if (turn == 1) { if (clear > axis * 1.000001) { open = false; } }
-			else { axis = clear; if (axis < g.inner || axis > g.outer) { open = false; break; } }
+			else { axis = clear; if (axis < g.inner * 0.99999 || axis > g.outer * 1.00001) { open = false; break; } }
 		}
 		if (!open) { continue; }
 		floor_ = axis;

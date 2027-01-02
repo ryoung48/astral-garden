@@ -6,6 +6,7 @@ import type { Job, Packed } from "./pack"
 import stars from "./stars.wgsl?raw"
 import worlds from "./worlds.wgsl?raw"
 
+declare const __EVEN__: boolean
 const STRIDE = 256
 const PUNTED = 0xffffffff
 const ROW_WORDS = 3
@@ -16,7 +17,7 @@ function fnv(text: string): number {
 	for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619)
 	return hash >>> 0
 }
-const source = (salt: number) => `${[stars, worlds, climate, main].join("\n")}\nconst SALT = ${salt};`.replace(/\bH\("([^"]+)"\)/g, (_, text: string) => `${fnv(text)}u`)
+const source = (salt: number) => `${[stars, worlds, climate, main].join("\n")}\nconst SALT = ${salt};\nconst EVEN = ${__EVEN__};`.replace(/\bH\("([^"]+)"\)/g, (_, text: string) => `${fnv(text)}u`)
 
 type Gpu = { device: GPUDevice; pipeline: GPUComputePipeline; compile: number; adapter: string }
 

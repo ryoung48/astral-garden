@@ -332,7 +332,7 @@ fn volume(diameter: f32) -> f32 { let e = diameter / 12742.0; return e * e * e; 
 fn density(mass: f32, diameter: f32) -> f32 { return mass / volume(diameter); }
 fn gravityOf(mass: f32, diameter: f32) -> f32 { let e = diameter / 12742.0; return mass / (e * e); }
 fn kindOf(size: i32) -> i32 { return select(select(select(select(4, 3, size <= 15), 2, size <= 10), 1, size <= 4), 0, size < 0); }
-fn seedOf(mass: f32, diameter: f32) -> u32 { return u32(floor(diameter * 97.0 + mass * 1e6)); }
+fn seedOf(mass: f32, diameter: f32) -> u32 { return u32(floor(select(diameter * 97.0 + mass * 1e6, diameter, EVEN))); }
 const DENSE_BASE = array<f32, 6>(0.03, 0.18, 0.5, 0.82, 1.15, 1.5);
 const DENSE_STEP = array<f32, 6>(0.03, 0.029, 0.03, 0.03, 0.03, 0.05);
 struct Ground { material: i32, density: f32 }

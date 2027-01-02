@@ -13,6 +13,7 @@ import { OVERLAY } from "@/ui/map/overlay"
 import type { SceneHandle, SceneParams } from "@/ui/map/scene/types"
 import { STARS } from "@/ui/map/stars"
 import type { StarLayer } from "@/ui/map/stars/types"
+import { YIELDS } from "@/ui/map/yields"
 import { DUST_WORKER } from "@/ui/workers/dust"
 import { SCENERY_WORKER } from "@/ui/workers/scenery"
 
@@ -39,7 +40,7 @@ function _lanes({ positions, lanes, laneCount }: Galaxy) {
 	return new LineSegments2(geometry, material)
 }
 
-function create({ canvas, frame: frameElement, galaxy, seed, onPick, onHover, onReady }: SceneParams): SceneHandle {
+function create({ canvas, yields: yieldsCanvas, frame: frameElement, galaxy, seed, onPick, onHover, onReady }: SceneParams): SceneHandle {
 	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
 	renderer.setPixelRatio(window.devicePixelRatio)
 	const scene = new THREE.Scene()
@@ -64,6 +65,7 @@ function create({ canvas, frame: frameElement, galaxy, seed, onPick, onHover, on
 
 	const marks = MARKS.create({ scene, positions: galaxy.positions })
 	let marked = false
+	const yields = YIELDS.create({ canvas: yieldsCanvas, galaxy, seed, onChange: () => requestDraw() })
 	const overlay = OVERLAY.create({ scene, galaxy, onChange: () => requestDraw() })
 
 	let view = FRAME.measure({ stage: canvas, frame: frameElement })
@@ -105,6 +107,7 @@ function create({ canvas, frame: frameElement, galaxy, seed, onPick, onHover, on
 		if (dust) dust.material.opacity = Math.max(STYLE.dustOpacity.min, STYLE.dustOpacity.max / Math.sqrt(zoom / farthest))
 		overlay.prepare({ renderer, camera })
 		renderer.render(scene, camera)
+		yields.draw({ left: camera.left, top: camera.top, scale, starPx: diameter, spacingPx })
 	}
 
 	function requestDraw(): void {
@@ -250,6 +253,7 @@ function create({ canvas, frame: frameElement, galaxy, seed, onPick, onHover, on
 		mark(systems) {
 			marked = systems !== null
 			marks.set(systems)
+			yields.only(systems)
 			requestDraw()
 		},
 		fit() {
@@ -268,6 +272,7 @@ function create({ canvas, frame: frameElement, galaxy, seed, onPick, onHover, on
 		},
 		dispose() {
 			disposed = true
+			yields.dispose()
 			cancelAnimationFrame(frame)
 			observer.disconnect()
 			canvas.removeEventListener("pointerdown", grab)

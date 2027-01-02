@@ -1,6 +1,8 @@
 import type React from "react"
 import { useEffect, useMemo, useRef } from "react"
 import { ENTITIES } from "@/model/system/entities"
+import type { YieldRow } from "@/ui/art/resources/types"
+import { YieldBadge } from "@/ui/components/composites/YieldBadge"
 import { TOKENS } from "@/ui/components/tokens"
 import { LAYOUT } from "@/ui/system/layout"
 import { SYSTEM_PAINT } from "@/ui/system/paint"
@@ -9,7 +11,7 @@ import type { CameraHandle, SceneProps } from "@/ui/system/types"
 
 const STYLE = TOKENS.system
 
-export const SystemPlot: React.FC<SceneProps & { view: CameraHandle; names: string[] }> = ({
+export const SystemPlot: React.FC<SceneProps & { view: CameraHandle; names: string[]; rows: (YieldRow | null)[] }> = ({
 	system,
 	layout,
 	seed,
@@ -19,11 +21,12 @@ export const SystemPlot: React.FC<SceneProps & { view: CameraHandle; names: stri
 	onSelect,
 	view,
 	names,
+	rows,
 }) => {
 	const { plot, size, eye, unit, pan, focus } = view
 	const canvas = useRef<HTMLCanvasElement>(null)
 	const belts = useMemo(() => SYSTEM_PAINT.belts({ system, layout, seed }), [system, layout, seed])
-	const tags = useMemo(() => TAGS.place({ system, layout, names, selected, unit }), [system, layout, names, selected, unit])
+	const tags = useMemo(() => TAGS.place({ system, layout, names, rows, selected, unit }), [system, layout, names, rows, selected, unit])
 
 	useEffect(() => {
 		const frame = requestAnimationFrame(() => {
@@ -44,7 +47,7 @@ export const SystemPlot: React.FC<SceneProps & { view: CameraHandle; names: stri
 				role="img"
 				viewBox={`${eye.x - width / 2} ${eye.y - height / 2} ${width} ${height}`}
 				onPointerDown={(event) => {
-					if (!(event.target as Element).closest("[data-entity]")) event.currentTarget.setPointerCapture(event.pointerId)
+					if (!(event.target as Element).closest("[data-entity], [data-badge]")) event.currentTarget.setPointerCapture(event.pointerId)
 				}}
 				onPointerMove={(event) => {
 					if (event.currentTarget.hasPointerCapture(event.pointerId)) pan({ x: event.movementX, y: event.movementY })
@@ -82,10 +85,23 @@ export const SystemPlot: React.FC<SceneProps & { view: CameraHandle; names: stri
 							<title>{names[entity]}</title>
 						</circle>
 					))}
-				{tags.map((tag) => (
+				{tags.names.map((tag) => (
 					<text key={tag.entity} x={tag.x} y={tag.y} fontSize={STYLE.label.fontPx * unit} strokeWidth={STYLE.label.haloPx * unit}>
 						{tag.name}
 					</text>
+				))}
+				{tags.badges.map(({ entity, row, x, y, width, height }) => (
+					// biome-ignore lint/a11y/noStaticElementInteractions: the body list offers the same selection to keyboards
+					<g
+						key={entity}
+						data-badge={entity}
+						transform={`translate(${x - width / 2} ${y - height / 2}) scale(${unit})`}
+						onClick={() => onSelect(entity)}
+						onDoubleClick={() => focus(entity)}
+					>
+						<title>{[names[entity], ...row.items.map(({ label, value }) => `${label} ${value}`)].join("\n")}</title>
+						<YieldBadge row={row} />
+					</g>
 				))}
 			</svg>
 		</div>

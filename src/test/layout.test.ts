@@ -6,12 +6,14 @@ import { RINGS } from "@/model/rings"
 import { STAR } from "@/model/star"
 import type { Stars } from "@/model/star/types"
 import { SYSTEM } from "@/model/system"
+import { DEPOSITS } from "@/model/system/deposits"
 import { ENTITIES } from "@/model/system/entities"
 import { SYSTEM_STARS } from "@/model/system/stars"
 import { SYSTEM_STATS } from "@/model/system/stats"
 import type { System } from "@/model/system/types"
 import { YOUTH } from "@/model/youth"
 import { SYSTEMS } from "@/test/systems"
+import { RESOURCE_ART } from "@/ui/art/resources"
 import { STAT_COLOR } from "@/ui/components/stat-color"
 import { LAYOUT } from "@/ui/system/layout"
 import { TAGS } from "@/ui/system/tags"
@@ -27,6 +29,10 @@ const described = systems.flatMap((system) =>
 	}),
 )
 const worlds = described.filter(({ isWorld }) => isWorld)
+
+function rowsOf(system: System) {
+	return Array.from({ length: ENTITIES.count(system) }, (_, entity) => RESOURCE_ART.row(DEPOSITS.of({ system, entity })))
+}
 
 function stageOf(stars: Stars) {
 	return { protostar: STAR.isProtostar({ stars, star: 0 }), primordial: STAR.isPrimordial({ stars, star: 0 }) }
@@ -168,7 +174,7 @@ test("every star is labeled when the whole system is in view", () => {
 		const names = Array.from({ length: layout.count }, (_, entity) =>
 			ENTITIES.isStar({ system, entity }) ? ENTITIES.designation({ system, entity, within: "AG 000-00" }) : ENTITIES.name({ system, entity }),
 		)
-		const tagged = new Set(TAGS.place({ system, layout, names, selected: 0, unit }).map(({ entity }) => entity))
+		const tagged = new Set(TAGS.place({ system, layout, names, rows: rowsOf(system), selected: 0, unit }).names.map(({ entity }) => entity))
 		for (let star = 0; star < system.stars.count; star++) if (!tagged.has(star)) missing++
 	}
 	expect(missing).toBe(0)

@@ -3,8 +3,10 @@ import { useMemo, useState } from "react"
 import { NAMING } from "@/model/naming"
 import { STAR } from "@/model/star"
 import { SYSTEM } from "@/model/system"
+import { DEPOSITS } from "@/model/system/deposits"
 import { ENTITIES } from "@/model/system/entities"
 import { SYSTEM_STATS } from "@/model/system/stats"
+import { RESOURCE_ART } from "@/ui/art/resources"
 import { Shell } from "@/ui/components/composites/Shell"
 import { StatReadout } from "@/ui/components/composites/StatReadout"
 import { ViewTools } from "@/ui/components/composites/ViewTools"
@@ -29,6 +31,7 @@ export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index,
 		() => new Set([STAR.PRIMARY, ...Array.from({ length: system.stars.count }, (_, star) => star), ...ENTITIES.above({ system, entity: first })]),
 	)
 	const view = useCamera(layout)
+	const rows = useMemo(() => Array.from({ length: layout.count }, (_, entity) => RESOURCE_ART.row(DEPOSITS.of({ system, entity }))), [system, layout])
 	const surfaces = useSurfaces({ system, layout, selected })
 	const rocks = useRocks()
 	const place = { naming, snapshot, system: index }
@@ -85,7 +88,7 @@ export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index,
 			status="Click a body for details, double-click to zoom in"
 			tools={<ViewTools onZoom={view.zoomBy} onFit={view.reset} atFarthest={view.camera.zoom <= 1} atNearest={view.camera.zoom >= TOKENS.system.zoomMax} />}
 		>
-			<SystemPlot {...scene} layout={layout} view={view} onSelect={pick} />
+			<SystemPlot {...scene} rows={rows} layout={layout} view={view} onSelect={pick} />
 		</Shell>
 	)
 }

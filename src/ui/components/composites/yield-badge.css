@@ -1,0 +1,14 @@
+.yield-badge rect {
+	fill: var(--color-space);
+	fill-opacity: 0.8;
+}
+
+.yield-badge path {
+	fill: none;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.yield-badge text {
+	stroke: none;
+}

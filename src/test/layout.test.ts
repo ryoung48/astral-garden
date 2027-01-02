@@ -96,7 +96,7 @@ test(
 )
 
 test("the details tab lists the chosen lines in order and the size tooltip stays short", () => {
-	const chosen = ["Orbit", "Collision", "Size", "Atmosphere", "Temperature", "Hydrosphere", "Seismology", "Life", "Habitability"]
+	const chosen = ["Orbit", "Collision", "Size", "Atmosphere", "Temperature", "Hydrosphere", "Seismology", "Life", "Habitability", "Resources"]
 	const sizes = ["Diameter", "Mass", "Volume", "Density", "Gravity", "Composition"]
 	let broken = 0
 	for (const { ref, stats } of worlds) {

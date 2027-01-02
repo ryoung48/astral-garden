@@ -15,6 +15,8 @@ import { SEISMOLOGY } from "@/model/seismology"
 import { STAR } from "@/model/star"
 import { SPECTRUM } from "@/model/star/spectrum"
 import { BELTS } from "@/model/system/belts"
+import { DEPOSITS } from "@/model/system/deposits"
+import type { Resource } from "@/model/system/deposits/catalog/types"
 import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
 import { REGIONS } from "@/model/system/regions"
@@ -114,6 +116,28 @@ const TEMPERATURE_TEXT: Record<Word, [note: string, words?: string]> = {
 	boiling: ["Warm all year, with summers above 90 °C.", "hot"],
 	scorching: ["Above 100 °C even in the coldest season.", "hot burning"],
 }
+
+const RESOURCE_TEXT: Partial<Record<Resource, string>> = {
+	energy: "power credits",
+	minerals: "ore metal mining",
+	food: "farm crops",
+	"exotic gas": "rare strategic",
+	"rare crystals": "strategic",
+	"volatile motes": "rare strategic explosive",
+	zro: "rare strategic psionic",
+	"society research": "science",
+	"engineering research": "science",
+}
+const WORLD_RESOURCES = Object.keys(RESOURCE_TEXT) as Resource[]
+const STAR_RESOURCES: Resource[] = ["energy", "physics research", "engineering research"]
+const amounts = new Uint8Array(DEPOSITS.RESOURCES.length)
+
+const offering =
+	(resources: Resource[]): Bits =>
+	({ system, entity }) => {
+		DEPOSITS.fill({ system, entity, amounts })
+		return flags(...resources.map((resource) => amounts[DEPOSITS.RESOURCES.indexOf(resource)]! > 0))
+	}
 
 function _isBelt(ref: EntityRef): boolean {
 	return ENTITIES.isBelt(ref)
@@ -270,6 +294,12 @@ const FACETS_LIST: Facet[] = [
 		bits: solid(({ score }) => 1 << HABITABILITY.rank(score)),
 	},
 	{
+		title: "Resources",
+		about: "world",
+		choices: WORLD_RESOURCES.map((resource) => ({ label: TEXT.capitalize(resource), words: RESOURCE_TEXT[resource] })),
+		bits: offering(WORLD_RESOURCES),
+	},
+	{
 		title: "Temperature",
 		about: "world",
 		choices: PASTA.WORDS.map((word) => ({ label: TEXT.capitalize(word), note: TEMPERATURE_TEXT[word][0], words: TEMPERATURE_TEXT[word][1] })),
@@ -388,6 +418,12 @@ const FACETS_LIST: Facet[] = [
 			{ label: "Black hole", words: "dead remnant" },
 		],
 		bits: _starBits,
+	},
+	{
+		title: "Star resources",
+		about: "star",
+		choices: STAR_RESOURCES.map((resource) => ({ label: `Star ${resource}`, words: "resources power science" })),
+		bits: offering(STAR_RESOURCES),
 	},
 	{
 		title: "Star stage",

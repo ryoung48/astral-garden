@@ -46,6 +46,7 @@ function create(capacity: number): Bodies {
 		size: new Int8Array(capacity),
 		diameter: new Float64Array(capacity),
 		mass: new Float64Array(capacity),
+		age: new Float64Array(capacity),
 		axis: new Float64Array(capacity),
 		eccentricity: new Float64Array(capacity),
 		inclination: new Float64Array(capacity),
@@ -103,7 +104,7 @@ function _surround(params: SurroundParams): void {
 	CONDITIONS.planet({ rng: climates, sun, bodies, moons, body, firstMoon, scorched, home })
 }
 
-function _record({ regions, region, bodies, kind, size, planet }: RecordParams): number {
+function _record({ regions, region, bodies, sun, kind, size, planet }: RecordParams): number {
 	const body = bodies.count++
 	bodies.center[body] = regions.center[region]!
 	bodies.kind[body] = kind
@@ -111,6 +112,7 @@ function _record({ regions, region, bodies, kind, size, planet }: RecordParams):
 	bodies.size[body] = size
 	bodies.diameter[body] = planet.diameter
 	bodies.mass[body] = planet.mass
+	bodies.age[body] = sun.age
 	bodies.material[body] = planet.material
 	bodies.axis[body] = planet.axis
 	bodies.years[body] = ORBIT.years({ axis: planet.axis, mass: regions.mass[region]! })
@@ -235,7 +237,7 @@ function fill(params: FillParams): void {
 			age,
 		})
 		if (!settled) continue
-		const body = _record({ ...params, kind, size, planet: settled })
+		const body = _record({ ...params, sun, kind, size, planet: settled })
 		floor = settled.axis
 		if (kind === PLANET.BELT) {
 			_addBelt({ ...params, stream, sun, body, slot })

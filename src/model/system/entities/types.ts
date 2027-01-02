@@ -25,6 +25,7 @@ export type World = {
 	water: number
 	age: number
 	crusted: number
+	adrift: boolean
 }
 
 export type Sun = { mass: number; luminosity: number; axis: number; eccentricity: number; age: number; protostar: boolean }

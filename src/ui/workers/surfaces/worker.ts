@@ -78,7 +78,7 @@ async function _shore(program: Program, uniforms: Record<string, Uniform>): Prom
 	return shore
 }
 
-async function _draw({ pixels, kind, seed, dials, colors, relief, air, cloud, light, rings, ...turn }: SurfaceParams): Promise<ImageBitmap> {
+async function _draw({ pixels, kind, seed, dials, colors, relief, air, cloud, light, sunlight, rings, ...turn }: SurfaceParams): Promise<ImageBitmap> {
 	const star = GLOBE.star({ light })
 	const cloudy = dials.cover! > 0
 	const [program, lighting] = await Promise.all([_surface({ kind, cloudy }), _light()])
@@ -121,6 +121,7 @@ async function _draw({ pixels, kind, seed, dials, colors, relief, air, cloud, li
 			uRings: Float32Array.of(rings?.inner ?? 0, rings?.outer ?? 0, rings?.opacity ?? 0),
 			uFill: starLight.fill,
 			uPower: starLight.power,
+			uSunlight: sunlight,
 		},
 	})
 	gpu!.release(target)

@@ -20,7 +20,7 @@ test("a system is the same every time and uses the map's stars", () => {
 
 test("every body orbits inside the space its stars leave stable", () => {
 	let broken = 0
-	for (const { stars, bodies } of systems) {
+	for (const { stars, bodies } of systems.filter(({ stars }) => stars.count > 0)) {
 		const regions = REGIONS.of(stars)
 		for (let body = 0; body < bodies.count; body++) {
 			const region = regions.center.indexOf(bodies.center[body]!)

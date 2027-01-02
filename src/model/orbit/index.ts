@@ -9,6 +9,7 @@ const MAX_NUMBER = AXIS.length - 1
 const EARTHS_PER_SUN = 332_949
 const MIN_HILL_SPACING = 7.5
 const KELVIN_AT_ONE_AU = 279
+const KELVIN_IN_DEEP_SPACE = 2.7
 const ZONES = ["epistellar", "inner", "outer"] as const
 const EPISTELLAR = 0
 const INNER = 1
@@ -44,7 +45,7 @@ function hillRadius({ axis, mass, hostMass }: HillParams): number {
 }
 
 function kelvin({ luminosity, axis }: WarmthParams): number {
-	return KELVIN_AT_ONE_AU * Math.sqrt(Math.sqrt(luminosity) / axis)
+	return luminosity === 0 ? KELVIN_IN_DEEP_SPACE : KELVIN_AT_ONE_AU * Math.sqrt(Math.sqrt(luminosity) / axis)
 }
 
 function zone(params: WarmthParams): number {

@@ -55,15 +55,16 @@ function of(ref: DesignationParams): SpinStats {
 	const day = worlds.day[row]!
 	const year = years * UNITS.DAYS_PER_YEAR * UNITS.HOURS_PER_DAY
 	const sunrise = worlds.lock[row] === TIDES.STAR ? Number.POSITIVE_INFINITY : _sunrise({ day, tilt, year })
+	const adrift = ENTITIES.isAdrift(ref.system)
 	const direction = tilt > RETROGRADE_DEGREES ? "retrograde" : "prograde"
 	const locked = worlds.lock[row] !== TIDES.FREE
 	const lock: Tint = { scale: "lock", at: worlds.lock[row]! }
 	const turn: Tint = { scale: "rotation", at: day }
 	return {
 		day: [
-			{ label: "Day", value: sunrise === Number.POSITIVE_INFINITY ? "Never ends" : UNITS.hours(sunrise), tint: locked ? lock : turn },
+			...(adrift ? [] : [{ label: "Day", value: sunrise === Number.POSITIVE_INFINITY ? "Never ends" : UNITS.hours(sunrise), tint: locked ? lock : turn }]),
 			{ label: "One full turn", value: UNITS.hours(day), tint: turn },
-			...(ENTITIES.isMoon(ref)
+			...(ENTITIES.isMoon(ref) && !adrift
 				? [{ label: "Planet's year", value: UNITS.years(years), tint: { scale: "period" as const, at: years * UNITS.DAYS_PER_YEAR } }]
 				: []),
 		],

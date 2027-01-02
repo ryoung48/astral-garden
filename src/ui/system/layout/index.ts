@@ -172,9 +172,13 @@ function _placeChunks({ system, layout }: FinishParams): void {
 
 function _bound({ system, layout }: FinishParams): void {
 	const { bounds } = layout
+	if (ENTITIES.isAdrift(system)) {
+		const reach = STYLE.rogueReach
+		Object.assign(bounds, { left: -reach, right: reach, top: -reach, bottom: reach })
+	}
 	for (let entity = 0; entity < layout.count; entity++) {
 		const ref = { system, entity }
-		const ring = !ENTITIES.isStar(ref)
+		const ring = !ENTITIES.isStar(ref) && !ENTITIES.isRogue(ref)
 		const center = ring ? ENTITIES.hostOf(ref) : entity
 		const reach = layout.radius[entity]! * layout.span[entity]! + (ring ? layout.orbit[entity]! : 0)
 		bounds.left = Math.min(bounds.left, layout.x[center]! - reach)
@@ -204,6 +208,7 @@ function build({ system, index }: LayoutParams): Layout {
 }
 
 function lightAngle({ system, layout, entity }: LightParams): number {
+	if (ENTITIES.isAdrift(system)) return STYLE.skyglowAngle
 	let star = entity
 	while (!ENTITIES.isStar({ system, entity: star })) star = ENTITIES.hostOf({ system, entity: star })
 	return Math.atan2(layout.y[star]! - layout.y[entity]!, layout.x[star]! - layout.x[entity]!)

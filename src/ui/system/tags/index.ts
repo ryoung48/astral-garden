@@ -19,7 +19,7 @@ function place({ system, layout, names, selected, unit }: TagParams): Tag[] {
 	const gap = STYLE.gapPx * unit
 	const height = STYLE.heightPx * unit
 	const tags: Tag[] = []
-	const rank = (entity: number) => (entity === selected ? 0 : ENTITIES.isStar({ system, entity }) ? 1 : 2)
+	const rank = (entity: number) => (entity === selected ? 0 : ENTITIES.isStar({ system, entity }) || ENTITIES.isRogue({ system, entity }) ? 1 : 2)
 	for (const entity of discs.sort((a, b) => rank(a) - rank(b))) {
 		const width = names[entity]!.length * STYLE.charPx * unit
 		const radius = LAYOUT.shownRadius({ system, layout, entity, unit })

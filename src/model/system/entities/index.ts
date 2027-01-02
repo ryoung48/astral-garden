@@ -25,6 +25,14 @@ function isStar({ system, entity }: EntityRef): boolean {
 	return entity < system.stars.count
 }
 
+function isAdrift({ stars }: System): boolean {
+	return stars.count === 0
+}
+
+function isRogue({ system, entity }: EntityRef): boolean {
+	return isAdrift(system) && entity === STAR.PRIMARY
+}
+
 function isMoon({ system, entity }: EntityRef): boolean {
 	return entity >= system.stars.count + system.bodies.count
 }
@@ -61,6 +69,7 @@ function isTrojan(ref: EntityRef): boolean {
 
 function hostOf(ref: EntityRef): number {
 	if (isStar(ref)) return ref.system.stars.parent[ref.entity]!
+	if (isRogue(ref)) return NONE
 	if (isMoon(ref)) return ref.system.stars.count + ref.system.moons.body[moonOf(ref)]!
 	return Math.max(STAR.PRIMARY, ref.system.bodies.center[bodyOf(ref)]!)
 }
@@ -91,15 +100,15 @@ function _regionsOf(stars: Stars): Regions {
 function sunOf(ref: EntityRef): Sun {
 	const { stars, bodies, moons } = ref.system
 	const body = isMoon(ref) ? moons.body[moonOf(ref)]! : bodyOf(ref)
+	const place = { axis: bodies.axis[body]!, eccentricity: bodies.eccentricity[body]!, age: bodies.age[body]! }
+	if (isAdrift(ref.system)) return { ...place, mass: 0, luminosity: 0, protostar: false }
 	const regions = _regionsOf(stars)
 	const region = regions.center.indexOf(bodies.center[body]!)
 	const host = regions.host[region]!
 	return {
+		...place,
 		mass: regions.mass[region]!,
 		luminosity: regions.luminosity[region]!,
-		axis: bodies.axis[body]!,
-		eccentricity: bodies.eccentricity[body]!,
-		age: stars.age[host]!,
 		protostar: STAR.isProtostar({ stars, star: host }),
 	}
 }
@@ -113,13 +122,14 @@ function worldOf(ref: EntityRef): World {
 	const type = source.type[index]!
 	const chemistry = source.chemistry[index]!
 	const sun = sunOf(ref)
+	const adrift = isAdrift(ref.system)
 	return {
 		type,
 		material: source.material[index]!,
 		kind: source.kind[index]!,
 		diameter: source.diameter[index]!,
 		mass: source.mass[index]!,
-		kelvin: ORBIT.kelvin(sun),
+		kelvin: adrift ? source.kelvin[index]! : ORBIT.kelvin(sun),
 		surface: source.kelvin[index]!,
 		hottest: source.hottest[index]!,
 		heat: source.heat[index]!,
@@ -134,6 +144,7 @@ function worldOf(ref: EntityRef): World {
 		water: source.water[index]!,
 		age: sun.age,
 		crusted: GEOLOGY.crusted({ size: source.size[index]!, age: sun.age }),
+		adrift,
 	}
 }
 
@@ -175,9 +186,11 @@ function name(ref: EntityRef): string {
 	const { system, entity } = ref
 	if (system.names) return system.names[entity]!
 	if (isStar(ref)) return _starName(ref)
+	if (isRogue(ref)) return "Planet"
 	if (isMoon(ref)) {
 		const planet = hostOf(ref)
-		return `${name({ system, entity: planet })} ${TEXT.roman(childrenOf({ system, entity: planet }).indexOf(entity) + 1)}`
+		const place = TEXT.roman(childrenOf({ system, entity: planet }).indexOf(entity) + 1)
+		return isAdrift(system) ? place : `${name({ system, entity: planet })} ${place}`
 	}
 	const host = sharedHost(ref)
 	if (host !== NONE) {
@@ -200,12 +213,14 @@ function name(ref: EntityRef): string {
 }
 
 function designation({ within, ...ref }: DesignationParams): string {
+	if (isRogue(ref)) return within
 	if (ref.system.names) return name(ref)
 	if (!isStar(ref)) return `${within} ${name(ref)}`
 	return ref.system.stars.count === 1 ? within : `${within} ${_letter(ref.entity)}`
 }
 
 function label({ within, ...ref }: DesignationParams): string {
+	if (isRogue(ref)) return `${within} (planet)`
 	return isStar(ref) ? `${designation({ ...ref, within })} (star)` : `${name(ref)} (${isMoon(ref) ? "moon" : "planet"})`
 }
 
@@ -222,6 +237,8 @@ export const ENTITIES = {
 	centerLabel,
 	count,
 	isStar,
+	isAdrift,
+	isRogue,
 	isMoon,
 	isBelt,
 	bodyOf,

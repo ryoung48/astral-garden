@@ -24,6 +24,7 @@ export type SurfaceParams = {
 	rings: Pick<Rings, "inner" | "outer" | "opacity"> | null
 	locked: boolean
 	light: number
+	sunlight: number
 	spin: number
 	lean: number
 	nod: number

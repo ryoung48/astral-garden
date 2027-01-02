@@ -35,7 +35,7 @@ function kind(ref: EntityRef): string {
 	if (ENTITIES.isStar(ref)) return spectralType(ref)
 	if (ENTITIES.isBelt(ref) && BELTS.isIcy({ belts: ref.system.belts, belt: ENTITIES.beltOf(ref) })) return "Ice asteroid belt"
 	const { type, frozen } = ENTITIES.worldOf(ref)
-	return TEXT.capitalize(`${ENTITIES.isRogue(ref) ? "rogue " : ""}${frozen ? "frozen " : ""}${PLANET.TYPES[type]}`)
+	return TEXT.capitalize(frozen ? `frozen ${PLANET.TYPES[type]}` : PLANET.TYPES[type]!)
 }
 
 function _path({ around, axis, eccentricity, inclination, years, length, tint, zone, setting, spin }: PathParams): Stat {

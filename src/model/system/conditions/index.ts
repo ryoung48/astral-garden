@@ -64,6 +64,7 @@ function create(capacity: number): Conditions {
 		hottest: new Float32Array(capacity),
 		coldest: new Float32Array(capacity),
 		life: new Uint8Array(capacity),
+		luck: new Uint8Array(capacity),
 		ecology: new Uint8Array(capacity),
 	}
 }
@@ -157,6 +158,7 @@ function _settle({ worlds, row, sun, axis, eccentricity, years, rng, scorched, g
 		liquid: worlds.liquid[row]!,
 	})
 	worlds.life[row] = biosphere.life
+	worlds.luck[row] = biosphere.luck
 	worlds.ecology[row] = biosphere.ecology
 	worlds.air[row] = biosphere.air
 }

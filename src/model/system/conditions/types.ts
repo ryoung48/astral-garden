@@ -29,6 +29,7 @@ export type Conditions = {
 	hottest: Float32Array
 	coldest: Float32Array
 	life: Uint8Array
+	luck: Uint8Array
 	ecology: Uint8Array
 }
 

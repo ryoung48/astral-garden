@@ -54,7 +54,7 @@ function _temperature({ worlds, row, warmth, adrift }: TemperatureParams): Stat 
 	const average = { label: "Average", ..._heat(worlds.kelvin[row]!) }
 	return {
 		label: "Temperature",
-		value: TEXT.capitalize(molten ? "molten" : PASTA.word({ kelvin: worlds.kelvin[row]!, hottest: worlds.hottest[row]!, coldest: worlds.coldest[row]! })),
+		value: TEXT.capitalize(PASTA.word({ kelvin: worlds.kelvin[row]!, hottest: worlds.hottest[row]!, coldest: worlds.coldest[row]! })),
 		tint: { scale: "temperature", at: worlds.kelvin[row]! },
 		inputs: adrift
 			? [{ label: "Empty space", ..._heat(warmth) }, ..._inside({ worlds, row, warmth }), average]

@@ -1,7 +1,10 @@
+import { HABITABILITY } from "@/model/habitability"
 import { DEPOSITS } from "@/model/system/deposits"
 import type { Resource } from "@/model/system/deposits/catalog/types"
+import type { EntityRef } from "@/model/system/entities/types"
+import { SURVEY } from "@/model/system/survey"
 import { TEXT } from "@/shared/text"
-import type { DrawParams, RowParams, YieldRow } from "@/ui/art/resources/types"
+import type { DrawParams, Entry, YieldRow } from "@/ui/art/resources/types"
 import { STAT_COLOR } from "@/ui/components/stat-color"
 import { TOKENS } from "@/ui/components/tokens"
 
@@ -23,15 +26,9 @@ const PATHS: Record<Resource, string> = {
 const WORLD = "M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12 M3 9L8 10L11 13L9 16L10 21 M14 3L13 7L18 10L22 9 M21 14L17 13L14 16L16 21"
 const SHAPES = new Map<string, Path2D>()
 
-function row({ amounts, habitable = 0 }: RowParams): YieldRow | null {
-	const held = DEPOSITS.RESOURCES.map((resource, at) => ({
-		path: PATHS[resource],
-		color: STAT_COLOR.css({ scale: "resource", at }),
-		label: TEXT.capitalize(resource),
-		amount: amounts[at]!,
-	}))
+function _line(entries: Entry[]): YieldRow | null {
 	let width: number = STYLE.gapPx
-	const items = [...held, { path: WORLD, color: STYLE.habitable, label: "Habitable worlds", amount: habitable }].flatMap(({ amount, ...item }) => {
+	const items = entries.flatMap(({ amount, ...item }) => {
 		if (amount === 0) return []
 		const value = String(amount)
 		const digits = value.length * STYLE.digitPx
@@ -40,6 +37,38 @@ function row({ amounts, habitable = 0 }: RowParams): YieldRow | null {
 		return [{ ...item, value, x, center: x + STYLE.iconPx + STYLE.iconGapPx + digits / 2 }]
 	})
 	return items.length > 0 ? { items, width } : null
+}
+
+function _worlds(counts: ArrayLike<number>): Entry[] {
+	return Array.from(counts, (amount, at) => ({
+		path: WORLD,
+		color: STAT_COLOR.css({ scale: "habitability", at: at + 1 }),
+		label: `Worlds at habitability ${at + 1}`,
+		amount,
+	})).reverse()
+}
+
+function _resources(amounts: ArrayLike<number>): Entry[] {
+	return DEPOSITS.RESOURCES.map((resource, at) => ({
+		path: PATHS[resource],
+		color: STAT_COLOR.css({ scale: "resource", at }),
+		label: TEXT.capitalize(resource),
+		amount: amounts[at]!,
+	}))
+}
+
+function row(amounts: ArrayLike<number>): YieldRow | null {
+	return _line(_resources(amounts))
+}
+
+function worlds(counts: ArrayLike<number>): YieldRow | null {
+	return _line(_worlds(counts))
+}
+
+function body(ref: EntityRef): YieldRow | null {
+	const score = SURVEY.habitability(ref)
+	const counts = Array.from({ length: HABITABILITY.BASE }, (_, at) => Number(at + 1 === Math.min(score, HABITABILITY.BASE)))
+	return _line([..._worlds(counts), ...(DEPOSITS.isHabitable(ref) ? [] : _resources(DEPOSITS.of(ref)))])
 }
 
 function _shape(path: string): Path2D {
@@ -77,4 +106,4 @@ function draw({ ctx, row: { items, width }, x, y, font }: DrawParams): void {
 	ctx.restore()
 }
 
-export const RESOURCE_ART = { row, draw }
+export const RESOURCE_ART = { row, worlds, body, draw }

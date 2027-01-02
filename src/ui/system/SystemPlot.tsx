@@ -1,6 +1,5 @@
 import type React from "react"
 import { useEffect, useMemo, useRef } from "react"
-import { DEPOSITS } from "@/model/system/deposits"
 import { ENTITIES } from "@/model/system/entities"
 import type { YieldRow } from "@/ui/art/resources/types"
 import { YieldBadge } from "@/ui/components/composites/YieldBadge"
@@ -100,13 +99,7 @@ export const SystemPlot: React.FC<SceneProps & { view: CameraHandle; names: stri
 						onClick={() => onSelect(entity)}
 						onDoubleClick={() => focus(entity)}
 					>
-						<title>
-							{[
-								names[entity],
-								...row.items.map(({ label, value }) => `${label} ${value}`),
-								...(DEPOSITS.isHabitable({ system, entity }) ? ["A month, fully populated"] : []),
-							].join("\n")}
-						</title>
+						<title>{[names[entity], ...row.items.map(({ label, value }) => `${label}: ${value}`)].join("\n")}</title>
 						<YieldBadge row={row} />
 					</g>
 				))}

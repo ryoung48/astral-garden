@@ -1,4 +1,3 @@
-import { HABITABILITY } from "@/model/habitability"
 import { FACETS } from "@/model/search/facets"
 import type { Found, PartParams, RunParams, SearchPart } from "@/model/search/types"
 import { SYSTEM } from "@/model/system"
@@ -35,7 +34,7 @@ function part({ seed, first, count, homes }: PartParams): SearchPart {
 		}
 		for (let entity = 0; entity < entities; entity++) {
 			const ref = { system, entity }
-			const score = ENTITIES.isStar(ref) || ENTITIES.isBelt(ref) ? 0 : HABITABILITY.score(SURVEY.setting(ref))
+			const score = SURVEY.habitability(ref)
 			FACETS.write({ ...ref, score, words, row: start + entity })
 			rank[start + entity] = score
 		}

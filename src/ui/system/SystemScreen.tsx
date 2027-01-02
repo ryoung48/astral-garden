@@ -3,7 +3,6 @@ import { useMemo, useState } from "react"
 import { NAMING } from "@/model/naming"
 import { STAR } from "@/model/star"
 import { SYSTEM } from "@/model/system"
-import { DEPOSITS } from "@/model/system/deposits"
 import { ENTITIES } from "@/model/system/entities"
 import { SYSTEM_STATS } from "@/model/system/stats"
 import { RESOURCE_ART } from "@/ui/art/resources"
@@ -31,10 +30,7 @@ export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index,
 		() => new Set([STAR.PRIMARY, ...Array.from({ length: system.stars.count }, (_, star) => star), ...ENTITIES.above({ system, entity: first })]),
 	)
 	const view = useCamera(layout)
-	const rows = useMemo(
-		() => Array.from({ length: layout.count }, (_, entity) => RESOURCE_ART.row({ amounts: DEPOSITS.of({ system, entity }) })),
-		[system, layout],
-	)
+	const rows = useMemo(() => Array.from({ length: layout.count }, (_, entity) => RESOURCE_ART.body({ system, entity })), [system, layout])
 	const surfaces = useSurfaces({ system, layout, selected })
 	const rocks = useRocks()
 	const place = { naming, snapshot, system: index }

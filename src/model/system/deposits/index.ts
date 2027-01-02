@@ -35,11 +35,9 @@ const SITE_BY_TYPE: Partial<Record<PlanetType, Site>> = {
 	jovian: "gas giant",
 	helian: "gas giant",
 	"proto-helian": "gas giant",
-	asteroid: "rocky asteroids",
 }
 const SITES_BY_TYPE = PLANET.TYPES.map((type) => SITE_BY_TYPE[type])
 const LEAST_SETTLED_RANK = HABITABILITY.LABELS.indexOf("habitable in places")
-const MOST_ASTEROIDS = 6
 const ONCE = 1
 const SETTLED_ROLLS = 7
 const ROLLS_PER_SIZE = 0.8
@@ -71,6 +69,7 @@ function _isCold({ worlds, row }: ReturnType<typeof ENTITIES.rowOf>): boolean {
 function site(ref: EntityRef): Site {
 	if (ENTITIES.isStar(ref)) return _starSite(ref)
 	if (ENTITIES.isBelt(ref)) return BELTS.isIcy({ belts: ref.system.belts, belt: ENTITIES.beltOf(ref) }) ? "icy asteroids" : "rocky asteroids"
+	if (ENTITIES.isAsteroid(ref)) return site({ ...ref, entity: ENTITIES.sharedHost(ref) })
 	const place = ENTITIES.rowOf(ref)
 	const { worlds, row } = place
 	if (_isSettled(ref)) return _isCold(place) ? "cold world" : worlds.water[row]! < DRY_BELOW ? "dry world" : "wet world"
@@ -81,12 +80,8 @@ function site(ref: EntityRef): Site {
 }
 
 function _bulk(ref: EntityRef): PlanetBulk {
-	const { stars, belts } = ref.system
+	const { stars } = ref.system
 	if (ENTITIES.isStar(ref)) return { mass: stars.mass[ref.entity]!, diameter: stars.age[ref.entity]! }
-	if (ENTITIES.isBelt(ref)) {
-		const belt = ENTITIES.beltOf(ref)
-		return { mass: belts.inner[belt]!, diameter: belts.outer[belt]! }
-	}
 	const { worlds, row } = ENTITIES.rowOf(ref)
 	return { mass: worlds.mass[row]!, diameter: worlds.diameter[row]! }
 }
@@ -113,6 +108,7 @@ function _settle({ homeworld, ...params }: SettleParams): void {
 
 function fill({ amounts, ...ref }: FillParams): void {
 	amounts.fill(0)
+	if (ENTITIES.isBelt(ref)) return
 	const place = site(ref)
 	const table = SITES[place]
 	const rng = RANDOM.create(RANDOM.seedToNumber(`deposits:${PLANET.seedOf(_bulk(ref))}`))
@@ -122,8 +118,7 @@ function fill({ amounts, ...ref }: FillParams): void {
 		_settle({ rng, table, rolls, homeworld: worlds.ecology[row] === BIOSPHERE.HOMEWORLD, amounts })
 		return
 	}
-	const rolls = !ENTITIES.isStar(ref) && ENTITIES.isBelt(ref) ? rng.randint({ min: 1, max: MOST_ASTEROIDS }) : ONCE
-	_draw({ table, rolls, rng, sure: ENTITIES.isStar(ref) && ref.entity === STAR.PRIMARY, amounts })
+	_draw({ table, rolls: ONCE, rng, sure: ENTITIES.isStar(ref) && ref.entity === STAR.PRIMARY, amounts })
 }
 
 function of(ref: EntityRef): Uint8Array {

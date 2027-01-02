@@ -105,7 +105,9 @@ test("strong seismic activity warms worlds and melts small ones", () => {
 })
 
 test("carbon worlds are rare, never breathable and never around hot young stars", () => {
-	const rocky = worlds.filter((ref) => ["mostly rock", "rock and metal", "carbon"].includes(PLANET.MATERIALS[ENTITIES.worldOf(ref).material]!))
+	const rocky = worlds.filter(
+		(ref) => !ENTITIES.isAsteroid(ref) && ["mostly rock", "rock and metal", "carbon"].includes(PLANET.MATERIALS[ENTITIES.worldOf(ref).material]!),
+	)
 	const carbon = rocky.filter((ref) => ENTITIES.worldOf(ref).material === PLANET.CARBON)
 	expect(carbon.length / rocky.length).toBeGreaterThan(0.004)
 	expect(carbon.length / rocky.length).toBeLessThan(0.02)

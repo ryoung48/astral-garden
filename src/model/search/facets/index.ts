@@ -145,8 +145,8 @@ function _isBelt(ref: EntityRef): boolean {
 
 function _bodyBits(ref: EntityRef): number {
 	if (ENTITIES.isMoon(ref)) return flags(false, true)
-	if (!_isBelt(ref)) return flags(true)
-	return flags(false, false, true, BELTS.isIcy({ belts: ref.system.belts, belt: ENTITIES.beltOf(ref) }))
+	if (!_isBelt(ref)) return ENTITIES.isAsteroid(ref) ? flags(false, false, true) : flags(true)
+	return flags(false, false, false, true, BELTS.isIcy({ belts: ref.system.belts, belt: ENTITIES.beltOf(ref) }))
 }
 
 function _temperatureBits(ref: EntityRef): number {
@@ -375,7 +375,7 @@ const FACETS_LIST: Facet[] = [
 	{
 		title: "Body",
 		about: "world",
-		choices: [{ label: "Planet" }, { label: "Moon" }, { label: "Asteroid belt" }, { label: "Ice belt", words: "asteroid icy" }],
+		choices: [{ label: "Planet" }, { label: "Moon" }, { label: "Asteroid" }, { label: "Asteroid belt" }, { label: "Ice belt", words: "asteroid icy" }],
 		bits: _bodyBits,
 	},
 	{

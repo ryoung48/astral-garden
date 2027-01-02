@@ -31,8 +31,8 @@ test("every main star offers something", () => {
 	for (const { amounts } of found.filter((body) => isStar(body) && body.ref.entity === 0)) expect(Math.max(...amounts)).toBeGreaterThan(0)
 })
 
-test("bodies other than belts and habitable worlds offer one thing at most", () => {
-	for (const { amounts } of found.filter(({ site }) => !SETTLED.includes(site) && !site.endsWith("asteroids"))) {
+test("bodies other than habitable worlds offer one thing at most", () => {
+	for (const { amounts } of found.filter(({ site }) => !SETTLED.includes(site))) {
 		expect(amounts.filter((amount) => amount > 0).length).toBeLessThanOrEqual(1)
 	}
 })

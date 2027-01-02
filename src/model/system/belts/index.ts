@@ -1,5 +1,6 @@
 import { ORBIT } from "@/model/orbit"
-import type { BeltParams, BeltRef, Belts, ShareParams } from "@/model/system/belts/types"
+import { PLANET } from "@/model/planet"
+import type { BeltParams, BeltRef, Belts, RollParams, ShareParams } from "@/model/system/belts/types"
 import { DICE } from "@/shared/dice"
 
 const METAL_BASE = Uint8Array.of(60, 50, 40, 25, 15, 5, 0, 5, 5, 0, 0, 0, 0)
@@ -16,6 +17,9 @@ const LEAST_FROZEN = 0.6
 const MOST_FROZEN = 0.95
 const MIN_RICHNESS = 2
 const MAX_RICHNESS = 12
+const ROCKY_COUNTS = Float64Array.of(6, 6, 9.5, 9.5, 3.5, 3.5)
+const ICY_COUNTS = Float64Array.of(0, 1, 5, 5, 5, 4)
+const MOST_ASTEROIDS = ROCKY_COUNTS.length
 
 function create(capacity: number): Belts {
 	return {
@@ -91,4 +95,17 @@ function isIcy({ belts, belt }: BeltRef): boolean {
 	return belts.ice[belt]! > Math.max(belts.metal[belt]!, belts.stone[belt]!, belts.carbon[belt]!)
 }
 
-export const BELTS = { SNOW_KELVIN, create, add, isIcy }
+function rollAsteroids({ rng, ...ref }: RollParams): number {
+	return 1 + rng.weighted(isIcy(ref) ? ICY_COUNTS : ROCKY_COUNTS)
+}
+
+function rollMaterial({ rng, belts: { metal, stone, carbon, ice }, belt }: RollParams): number {
+	let left = rng.random() * (metal[belt]! + stone[belt]! + carbon[belt]! + ice[belt]!)
+	left -= metal[belt]!
+	if (left < 0) return PLANET.METAL
+	left -= stone[belt]!
+	if (left < 0) return PLANET.ROCK
+	return left < carbon[belt]! ? PLANET.CARBON : PLANET.ICE
+}
+
+export const BELTS = { SNOW_KELVIN, MOST_ASTEROIDS, create, add, isIcy, rollAsteroids, rollMaterial }

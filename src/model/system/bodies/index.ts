@@ -7,6 +7,7 @@ import { SPECTRUM } from "@/model/star/spectrum"
 import type { StarRef } from "@/model/star/types"
 import { BELTS } from "@/model/system/belts"
 import type {
+	AsteroidsParams,
 	BeltParams,
 	Bodies,
 	ChunkParams,
@@ -38,6 +39,8 @@ const TROJAN_ANGLE = 60
 const MELTBALL_CHANCE = 0.2
 const MOST_PER_YOUNG_SLOT = 18
 const CROWDED_AXIS = 0.4
+const MOST_ASTEROID_ECCENTRICITY = 0.25
+const MOST_ASTEROID_TILT = 15
 const ANOMALY_ECCENTRICITY = Uint8Array.of(0, 2, 5, 2, 2)
 
 function create(capacity: number): Bodies {
@@ -264,4 +267,22 @@ function fill(params: FillParams): void {
 	}
 }
 
-export const BODIES = { ALONE, MOST_PER_YOUNG_SLOT, create, fill }
+function addAsteroids({ rng, climates, stars, regions, bodies, belts, moons }: AsteroidsParams): void {
+	for (let belt = 0; belt < belts.count; belt++) {
+		const host = belts.body[belt]!
+		const region = regions.center.indexOf(bodies.center[host]!)
+		const sun = CONDITIONS.sunlight({ stars, regions, region })
+		const count = BELTS.rollAsteroids({ rng, belts, belt })
+		for (let asteroid = 0; asteroid < count; asteroid++) {
+			const axis = rng.uniform({ min: belts.inner[belt]!, max: belts.outer[belt]! })
+			const planet = { ...PLANET.asteroid({ rng, material: BELTS.rollMaterial({ rng, belts, belt }) }), axis }
+			const body = _record({ regions, region, bodies, sun, kind: PLANET.DWARF, size: 0, planet })
+			bodies.sharedWith[body] = host
+			bodies.eccentricity[body] = rng.uniform({ min: 0, max: MOST_ASTEROID_ECCENTRICITY })
+			bodies.inclination[body] = bodies.inclination[host]! + rng.uniform({ min: 0, max: MOST_ASTEROID_TILT })
+			CONDITIONS.planet({ rng: climates, sun, bodies, moons, body, firstMoon: moons.count, scorched: false })
+		}
+	}
+}
+
+export const BODIES = { ALONE, MOST_PER_YOUNG_SLOT, create, fill, addAsteroids }

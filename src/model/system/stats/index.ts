@@ -293,9 +293,11 @@ function entity(ref: DesignationParams): Stat[] {
 
 function overview(system: System): Stat[] {
 	const { stars, bodies, belts, moons } = system
-	const kindCounts = ({ kind: kinds, count }: { kind: Uint8Array; count: number }) =>
+	const isPlanet = (body: number) => bodies.kind[body] !== PLANET.BELT && !ENTITIES.isAsteroid({ system, entity: stars.count + body })
+	const planets = bodies.kind.subarray(0, bodies.count).filter((_, body) => isPlanet(body))
+	const kindCounts = (kinds: Uint8Array) =>
 		PLANET.KINDS.flatMap((label, index) =>
-			index === PLANET.BELT ? [] : [{ label: TEXT.capitalize(label), value: String(kinds.subarray(0, count).filter((other) => other === index).length) }],
+			index === PLANET.BELT ? [] : [{ label: TEXT.capitalize(label), value: String(kinds.filter((other) => other === index).length) }],
 		)
 	return [
 		{
@@ -310,16 +312,17 @@ function overview(system: System): Stat[] {
 		},
 		{
 			label: "Planets",
-			value: String(bodies.count - belts.count),
-			inputs: kindCounts(bodies),
+			value: String(planets.length),
+			inputs: kindCounts(planets),
 		},
-		{ label: "Moons", value: String(moons.count), inputs: kindCounts(moons) },
+		{ label: "Moons", value: String(moons.count), inputs: kindCounts(moons.kind.subarray(0, moons.count)) },
 		{
 			label: "Belts",
 			value: String(belts.count),
 			inputs: [
-				{ label: "Orbits filled", value: String(bodies.count) },
-				{ label: "Planets", value: `− ${bodies.count - belts.count}` },
+				{ label: "Orbits filled", value: String(planets.length + belts.count) },
+				{ label: "Planets", value: `− ${planets.length}` },
+				{ label: "Asteroids", value: String(bodies.count - belts.count - planets.length) },
 			],
 		},
 	]

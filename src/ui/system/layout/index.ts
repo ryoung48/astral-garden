@@ -156,7 +156,7 @@ function _placeChunks({ system, layout }: FinishParams): void {
 		const host = ENTITIES.sharedHost({ system, entity: chunk })
 		const star = ENTITIES.hostOf({ system, entity: host })
 		const orbit = layout.orbit[host]!
-		const from = Math.atan2(layout.y[host]! - layout.y[star]!, layout.x[host]! - layout.x[star]!)
+		const from = ENTITIES.isBelt({ system, entity: host }) ? host : Math.atan2(layout.y[host]! - layout.y[star]!, layout.x[host]! - layout.x[star]!)
 		layout.orbit[chunk] = orbit
 		for (let step = 1; step <= CHUNK_TRIES; step++) {
 			const angle = from + step * GOLDEN_DEGREES * RADIANS

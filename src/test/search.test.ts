@@ -8,6 +8,8 @@ import { SPECTRUM } from "@/model/star/spectrum"
 import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
+import { SUBCLASS } from "@/model/system/subclass"
+import { TIDES } from "@/model/tides"
 
 const seed = "search"
 const systemCount = 300
@@ -108,4 +110,42 @@ test("world type filters line up with the planet types", () => {
 		const expected = matching((ref) => isSolid(ref) && PLANET.TYPES[ENTITIES.worldOf(ref).type] === label.toLowerCase())
 		expect([label, sorted(search(label).systems)]).toEqual([label, expected])
 	}
+})
+
+test("subclass filters find each subclass, or the worlds with none", () => {
+	const subclassOf = (ref: EntityRef) => (isSolid(ref) ? (SUBCLASS.of(ref)?.name ?? "No subclass") : null)
+	const found = new Set(systems.flatMap((system) => Array.from({ length: ENTITIES.count(system) }, (_, entity) => subclassOf({ system, entity }))))
+	found.delete(null)
+	expect(found).toContain("No subclass")
+	expect(found.size).toBeGreaterThan(30)
+	const { counts } = search()
+	for (const name of found) {
+		const expected = matching((ref) => subclassOf(ref) === name)
+		expect([name, sorted(search(name!).systems)]).toEqual([name, expected])
+		expect([name, counts[idOf(name!)]]).toEqual([name, expected.length])
+	}
+	const either = matching((ref) => isMoon(ref) && ["Lithic", "No subclass"].includes(subclassOf(ref)!))
+	expect(sorted(search("Moon", "Lithic", "No subclass").systems)).toEqual(either)
+})
+
+test("composition filters find each material, carbon among them", () => {
+	for (const label of PLANET.MATERIALS.map((material) => material.charAt(0).toUpperCase() + material.slice(1))) {
+		const expected = matching((ref) => isSolid(ref) && PLANET.MATERIALS[ENTITIES.worldOf(ref).material] === label.toLowerCase())
+		expect([label, sorted(search(label).systems)]).toEqual([label, expected])
+	}
+})
+
+test("rotation and eccentricity filters sort worlds into buckets", () => {
+	const worldOf = (ref: EntityRef) => {
+		const { worlds, row } = ENTITIES.rowOf(ref)
+		return { lock: worlds.lock[row]!, day: worlds.day[row]!, eccentricity: worlds.eccentricity[row]! }
+	}
+	const locked = matching((ref) => isSolid(ref) && worldOf(ref).lock === TIDES.STAR)
+	expect(locked.length).toBeGreaterThan(0)
+	expect(sorted(search("Star-locked").systems)).toEqual(locked)
+	const earthly = matching((ref) => isSolid(ref) && worldOf(ref).lock === TIDES.FREE && worldOf(ref).day >= 18 && worldOf(ref).day < 30)
+	expect(sorted(search("Earth-like spin").systems)).toEqual(earthly)
+	const stretched = matching((ref) => isSolid(ref) && !ENTITIES.isRogue(ref) && worldOf(ref).eccentricity >= 0.3 && worldOf(ref).eccentricity < 0.6)
+	expect(stretched.length).toBeGreaterThan(0)
+	expect(sorted(search("Highly eccentric").systems)).toEqual(stretched)
 })

@@ -13,6 +13,8 @@ const METERS_PER_KM = 1000
 const LONG_DAY = 40
 const THICK_BAR = 2.5
 
+const DAY_FROM = [10, 18, 30, 72, 240] as const
+
 const FREE = 0
 const RESONANT = 1
 const STAR = 2
@@ -85,6 +87,7 @@ function heat({ planet, moon, distance, days, eccentricity }: HeatParams): numbe
 }
 
 export const TIDES = {
+	DAY_FROM,
 	FREE,
 	RESONANT,
 	STAR,

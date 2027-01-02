@@ -17,6 +17,8 @@ const OUTER = 2
 const EPISTELLAR_KELVIN = 344.15
 const OUTER_KELVIN = 232.15
 
+const ECCENTRICITY_FROM = [0.01, 0.05, 0.15, 0.3, 0.6] as const
+
 function axisOf(number: number): number {
 	if (number <= 0) return 0
 	if (number >= MAX_NUMBER) return AXIS[MAX_NUMBER]!
@@ -103,6 +105,7 @@ function tilt(rng: Rng): number {
 }
 
 export const ORBIT = {
+	ECCENTRICITY_FROM,
 	AU_KM,
 	EARTHS_PER_SUN,
 	MAX_NUMBER,

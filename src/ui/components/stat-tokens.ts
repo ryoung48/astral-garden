@@ -1,3 +1,6 @@
+import { ORBIT } from "@/model/orbit"
+import { TIDES } from "@/model/tides"
+
 export const STAT_TOKENS = {
 	neutral: "#94a3b8",
 	levels: {
@@ -68,8 +71,8 @@ export const STAT_TOKENS = {
 		source: ["#64748b", "#f59e0b", "#0ea5e9"],
 	},
 	steps: {
-		rotation: { from: [10, 18, 30, 72, 240], colors: ["#4eb6a4", "#94c796", "#f1d08c", "#f7b67b", "#f18c6e", "#b57de2"] },
-		eccentricity: { from: [0.01, 0.05, 0.15, 0.3, 0.6], colors: ["#0c6ba2", "#2a9ad4", "#56b9e5", "#7fcaf0", "#ffb97d", "#f77f72"] },
+		rotation: { from: TIDES.DAY_FROM, colors: ["#4eb6a4", "#94c796", "#f1d08c", "#f7b67b", "#f18c6e", "#b57de2"] },
+		eccentricity: { from: ORBIT.ECCENTRICITY_FROM, colors: ["#0c6ba2", "#2a9ad4", "#56b9e5", "#7fcaf0", "#ffb97d", "#f77f72"] },
 		tilt: {
 			from: [1, 10, 25, 45, 65, 90, 135],
 			colors: ["#385d7c", "#4b81a6", "#769fc2", "#b3c6d6", "#f6b38f", "#f79a8a", "#f78285", "#f06778"],

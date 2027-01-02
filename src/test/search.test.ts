@@ -82,6 +82,20 @@ test("oversized moons are at least 40% as wide as their planet", () => {
 	expect(sorted(search("Oversized moon").systems)).toEqual(wide)
 })
 
+test("unusual air can be searched as a whole or by kind", () => {
+	const oddityOf = (ref: EntityRef) => {
+		const { worlds, row } = ENTITIES.rowOf(ref)
+		return isSolid(ref) ? worlds.oddity[row]! : 0
+	}
+	const any = matching((ref) => oddityOf(ref) > 0)
+	expect(any.length).toBeGreaterThan(0)
+	expect(sorted(search("Any unusual air").systems)).toEqual(any)
+	for (const oddity of ATMOSPHERE.ODDITIES.slice(1)) {
+		const label = oddity.charAt(0).toUpperCase() + oddity.slice(1)
+		expect([label, sorted(search(label).systems)]).toEqual([label, matching((ref) => ATMOSPHERE.ODDITIES[oddityOf(ref)] === oddity)])
+	}
+})
+
 test("options are found by everyday words", () => {
 	const labels = (text: string) => FACETS.find({ text }).map(({ label }) => label)
 	expect(labels("earth-like")).toContain("Garden world")

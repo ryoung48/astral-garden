@@ -222,6 +222,25 @@ const FACETS_LIST: Facet[] = [
 		bits: solid((ref) => 1 << airOf(ref)),
 	},
 	{
+		title: "Unusual air",
+		about: "world",
+		choices: [
+			{ label: "Any unusual air", note: "Mostly on large worlds, such as helians.", words: "odd strange atmosphere" },
+			{ label: "Uneven", note: "The air is much thicker in some regions than others.", words: "ellipsoid atmosphere" },
+			{ label: "Layered", note: "Strong gravity makes pressure change quickly with height.", words: "atmosphere" },
+			{ label: "High radiation", note: "Radiation in the air itself.", words: "radioactive atmosphere" },
+			{ label: "Steam", note: "Thick, wet air over hot seas.", words: "atmosphere water vapor" },
+			{ label: "Storms", note: "Violent weather that rarely stops.", words: "wind atmosphere" },
+			{ label: "Tides", note: "The air swells and thins as tides pass.", words: "tidal atmosphere" },
+			{ label: "Seasonal", note: "The air changes with the seasons.", words: "atmosphere" },
+		],
+		bits: solid((ref) => {
+			const { worlds, row } = ENTITIES.rowOf(ref)
+			const oddity = worlds.oddity[row]!
+			return oddity ? 1 | (1 << oddity) : NOTHING
+		}),
+	},
+	{
 		title: "Seas",
 		about: "world",
 		choices: [

@@ -6,15 +6,15 @@ import { STAT_COLOR } from "@/ui/components/stat-color"
 import { TOKENS } from "@/ui/components/tokens"
 
 const STYLE = TOKENS.yields
-const STRATEGIC = "M12 2 L19 9 L12 22 L5 9 Z M5 9 H19 M12 2 L9 9 L12 22 M12 2 L15 9 L12 22"
 const PATHS: Record<Resource, string> = {
 	energy: "M13 2 L5 13 H11 L10 22 L19 10 H13 Z",
 	minerals: "M7 4 H17 L21 9 L12 21 L3 9 Z M3 9 H21 M8 9 L10 4 M16 9 L14 4 M8 9 L12 21 M16 9 L12 21",
 	food: "M12 21 V9 M12 9 C8 9 6 6 6 3 C10 3 12 5 12 9 M12 12 C16 12 18 9 18 6 C14 6 12 8 12 12 M12 16 C9 16 7 14 7 11 C10 11 12 13 12 16",
 	"exotic gas": "M12 2 C13 7 7 8 9 13 Q6 12 6 9 C1 16 6 22 12 22 C19 22 23 14 17 8 Q17 11 15 12 Q17 6 12 2 Z M12 15 Q8 20 12 22 Q16 20 12 15 Z",
-	"rare crystals": STRATEGIC,
-	"volatile motes": STRATEGIC,
-	zro: STRATEGIC,
+	"rare crystals": "M12 2 L18 7.5 V16.5 L12 22 L6 16.5 V7.5 Z M12 7.5 L15 10.5 V14 L12 17 L9 14 V10.5 Z M8.5 9 V15",
+	"volatile motes":
+		"M9 11 A3 3 0 1 0 9 17 A3 3 0 1 0 9 11 Z M16 5 A2 2 0 1 0 16 9 A2 2 0 1 0 16 5 Z M17 14 A1.5 1.5 0 1 0 17 17 A1.5 1.5 0 1 0 17 14 Z M4 5 L6 7 M11 3 V6 M2 14 H4 M20 10 L22 9 M13 20 L14 22",
+	zro: "M12 2 C9 7 5 11 5 15 A7 7 0 0 0 19 15 C19 11 15 7 12 2 Z M12 18 A3 3 0 1 1 15 15 A1.5 1.5 0 1 1 12 15",
 	"physics research": "M12 3 A4 9 0 1 0 12 21 A4 9 0 1 0 12 3 M3 12 A9 4 0 1 0 21 12 A9 4 0 1 0 3 12 M11 12 H13",
 	"society research": "M8 5 A3 3 0 1 0 8 11 A3 3 0 1 0 8 5 M16 7 A2.5 2.5 0 1 0 16 12 A2.5 2.5 0 1 0 16 7 M3 20 C3 15 13 15 13 20 M13 20 C13 16 21 16 21 20",
 	"engineering research":

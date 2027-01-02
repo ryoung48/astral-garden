@@ -1,5 +1,3 @@
-import type { Rng } from "@/shared/random/types"
-
 export type Stars = {
 	count: number
 	parent: Int8Array
@@ -20,7 +18,3 @@ export type Stars = {
 }
 
 export type StarRef = { stars: Stars; star: number }
-
-export type RollParams = StarRef & { rng: Rng; sunlike: boolean }
-
-export type PairRef = { stars: Stars; a: number; b: number }

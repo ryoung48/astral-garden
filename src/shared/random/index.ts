@@ -1,17 +1,18 @@
 import type { Range, Rng } from "@/shared/random/types"
 
+function hash(text: string): number {
+	let held = 2166136261
+	for (let i = 0; i < text.length; i++) held = Math.imul(held ^ text.charCodeAt(i), 16777619)
+	return held >>> 0
+}
+
 function seedToNumber(seed: string): number {
 	const normalized = seed.includes(":") ? "" : seed.trim().toLowerCase()
 	if (/^[0-9a-z]+$/.test(normalized)) {
 		const parsed = Number.parseInt(normalized, 36)
 		if (Number.isFinite(parsed) && parsed !== 0) return parsed
 	}
-	let hash = 2166136261
-	for (let i = 0; i < seed.length; i++) {
-		hash ^= seed.charCodeAt(i)
-		hash = Math.imul(hash, 16777619)
-	}
-	return Math.abs(hash) || 1
+	return Math.abs(hash(seed) | 0) || 1
 }
 
 function create(seed: number): Rng {
@@ -45,4 +46,4 @@ function create(seed: number): Rng {
 	return { random, uniform, randint, weighted, choice, shuffle }
 }
 
-export const RANDOM = { seedToNumber, create }
+export const RANDOM = { hash, seedToNumber, create }

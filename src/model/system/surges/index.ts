@@ -41,12 +41,4 @@ function each(params: SurgeParams, visit: Visit): void {
 	}
 }
 
-function total(params: SurgeParams): number {
-	let sum = 0
-	each(params, ({ meters }) => {
-		sum += meters
-	})
-	return sum
-}
-
-export const SURGES = { NONE, STAR, PLANET, MOON, facing, each, total }
+export const SURGES = { NONE, STAR, MOON, facing, each }

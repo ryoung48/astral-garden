@@ -1,26 +1,26 @@
 import { expect, test } from "vitest"
+import { ATMOSPHERE } from "@/model/atmosphere"
 import { CLIMATE } from "@/model/climate"
 import { PLANET } from "@/model/planet"
 import { RINGS } from "@/model/rings"
 import { STAR } from "@/model/star"
 import type { Stars } from "@/model/star/types"
-import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
-import { SYSTEM_STARS } from "@/model/system/stars"
 import { SYSTEM_STATS } from "@/model/system/stats"
 import type { System } from "@/model/system/types"
-import { YOUTH } from "@/model/youth"
+import { GPU_TEST } from "@/test/gpu"
 import { STAT_COLOR } from "@/ui/components/stat-color"
 import { LAYOUT } from "@/ui/system/layout"
 import { TAGS } from "@/ui/system/tags"
 
 const SLOW_MS = 15_000
 const seed = "starreach"
-const young = Array.from({ length: 6000 }, (_, system) => system).filter((system) => YOUTH.isYoung(stageOf(SYSTEM_STARS.roll({ seed, system }))))
-const systems = [...Array.from({ length: 1000 }, (_, system) => system), ...young].map((system) => SYSTEM.generate({ seed, system }))
+const skies = await GPU_TEST.stars({ seed, systems: GPU_TEST.first(6000) })
+const young = GPU_TEST.first(6000).filter((system) => isYoung(skies[system]!))
+const systems = await GPU_TEST.systems({ seed, systems: [...GPU_TEST.first(1000), ...young] })
 
-function stageOf(stars: Stars) {
-	return { protostar: STAR.isProtostar({ stars, star: 0 }), primordial: STAR.isPrimordial({ stars, star: 0 }) }
+function isYoung(stars: Stars): boolean {
+	return STAR.isProtostar({ stars, star: 0 }) || STAR.isPrimordial({ stars, star: 0 })
 }
 
 function orbitsInDisk({ system, moon, planet }: { system: System; moon: number; planet: number }): boolean {
@@ -106,7 +106,7 @@ test("the details tab lists the chosen lines in order and the size tooltip stays
 	expect(broken).toBe(0)
 })
 
-test("the atmosphere line names its type and thickness, and the tooltip does not repeat them", () => {
+test("the atmosphere line names its type, and the tooltip gives its thickness", () => {
 	const lines = new Set<string>()
 	const inputs = new Set<string>()
 	for (const system of systems) {
@@ -117,9 +117,10 @@ test("the atmosphere line names its type and thickness, and the tooltip does not
 			for (const { label } of air.inputs) inputs.add(label)
 		}
 	}
-	for (const line of ["Vacuum", "Trace", "Exotic (very dense)", "Gas (hydrogen)"]) expect(lines).toContain(line)
-	for (const line of lines) expect(line).toMatch(/^(Vacuum|Trace|[A-Z][a-z]+ \([a-z ]+\))$/)
-	expect([...inputs].sort()).toEqual(["Composition", "Hazards", "Oddity", "Pressure"])
+	const airs: string[] = ATMOSPHERE.AIRS.map((air) => air.charAt(0).toUpperCase() + air.slice(1))
+	for (const line of ["Vacuum", "Trace", "Exotic", "Gas"]) expect(lines).toContain(line)
+	for (const line of lines) expect(airs).toContain(line)
+	expect([...inputs].sort()).toEqual(["Composition", "Hazards", "Oddity", "Pressure", "Thickness"])
 })
 
 test(

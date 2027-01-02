@@ -1,9 +1,8 @@
 import { HABITABILITY } from "@/model/habitability"
 import { FACETS } from "@/model/search/facets"
 import type { Found, PartParams, RunParams, SearchPart } from "@/model/search/types"
-import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
-import { ROOM } from "@/model/system/room"
+import { DECODE } from "@/model/system/generator/decode"
 import { SURVEY } from "@/model/system/survey"
 
 const { WORDS, WORD_BITS, PLACEMENTS } = FACETS
@@ -13,14 +12,12 @@ const MOST_RANK = 255
 const STARS = 0
 const WORLDS = 1
 
-function part({ seed, first, count, homes }: PartParams): SearchPart {
-	const capitals = new Set(homes)
+function part({ batch, first, count }: PartParams): SearchPart {
 	const offset = new Int32Array(count + 1)
 	let words = new Uint32Array(FIRST_ROWS * WORDS)
 	let rank = new Uint8Array(FIRST_ROWS)
-	const room = ROOM.create()
 	for (let at = 0; at < count; at++) {
-		const system = SYSTEM.generate({ room, seed, system: first + at, capital: capitals.has(first + at) })
+		const system = DECODE.system({ batch, at })
 		const entities = ENTITIES.count(system)
 		const start = offset[at]!
 		const end = start + entities
@@ -35,8 +32,9 @@ function part({ seed, first, count, homes }: PartParams): SearchPart {
 		}
 		for (let entity = 0; entity < entities; entity++) {
 			const ref = { system, entity }
-			FACETS.write({ ...ref, words, row: start + entity })
-			if (!ENTITIES.isStar(ref) && !ENTITIES.isBelt(ref)) rank[start + entity] = HABITABILITY.score(SURVEY.setting(ref))
+			const score = ENTITIES.isStar(ref) || ENTITIES.isBelt(ref) ? 0 : HABITABILITY.score(SURVEY.setting(ref))
+			FACETS.write({ ...ref, score, words, row: start + entity })
+			rank[start + entity] = score
 		}
 	}
 	const rows = offset[count]!
@@ -52,7 +50,7 @@ function run({ systemCount, parts, picks }: RunParams): Found {
 	const sorted = new Float64Array(systemCount)
 	const matched = new Int16Array(systemCount)
 	const facets = [PLACEMENTS.filter(({ star }) => star), PLACEMENTS.filter(({ star }) => !star)]
-	const wanted = facets.map((group) => group.filter(({ word, mask }) => picks[word]! & mask))
+	const wanted = facets.map((group) => group.filter((place) => FACETS.asks({ picks, place })))
 	const shown = wanted[WORLDS]!.length > 0 ? WORLDS : STARS
 	const open = [FACETS.none(), FACETS.none()]
 	const best = new Int16Array(2)
@@ -66,13 +64,11 @@ function run({ systemCount, parts, picks }: RunParams): Found {
 			const start = offset[at]!
 			for (let row = start; row < offset[at + 1]!; row++) {
 				const from = row * WORDS
-				const about = facets[STARS]!.some(({ word, mask }) => words[from + word]! & mask) ? STARS : WORLDS
+				const about = facets[STARS]!.some((place) => FACETS.holds({ words, from, place })) ? STARS : WORLDS
 				let fails = 0
 				let failed = wanted[about]![0]
 				for (const facet of wanted[about]!) {
-					const asked = picks[facet.word]! & facet.mask
-					const held = words[from + facet.word]! & asked
-					if (facet.every ? held === asked : held !== 0) continue
+					if (FACETS.passes({ words, from, picks, place: facet })) continue
 					fails++
 					failed = facet
 				}
@@ -82,7 +78,10 @@ function run({ systemCount, parts, picks }: RunParams): Found {
 						bestRank[about] = rank[row]!
 						best[about] = row - start
 					}
-				} else if (fails === 1 && !failed!.every) open[about]![failed!.word]! |= words[from + failed!.word]! & failed!.mask
+				} else if (fails === 1 && !failed!.every) {
+					const { word, masks } = failed!
+					for (let at = 0; at < masks.length; at++) open[about]![word + at]! |= words[from + word + at]! & masks[at]!
+				}
 			}
 			const passes = (about: number) => wanted[about]!.length === 0 || bestRank[about]! > NO_RANK
 			for (const about of [STARS, WORLDS]) {

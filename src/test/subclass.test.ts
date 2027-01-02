@@ -3,13 +3,14 @@ import { ATMOSPHERE } from "@/model/atmosphere"
 import { MAKEUP } from "@/model/climate/makeup"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
-import { SYSTEM } from "@/model/system"
 import { BELTS } from "@/model/system/belts"
 import { ENTITIES } from "@/model/system/entities"
+import { CONDITION_STATS } from "@/model/system/stats/conditions"
 import { SUBCLASS } from "@/model/system/subclass"
+import { GPU_TEST } from "@/test/gpu"
 
 const SYSTEMS = 1500
-const found = Array.from({ length: SYSTEMS }, (_, system) => SYSTEM.generate({ seed: "subclasses", system, capital: system < 5 })).flatMap((system) =>
+const found = (await GPU_TEST.systems({ seed: "subclasses", systems: GPU_TEST.first(SYSTEMS), homes: GPU_TEST.first(5) })).flatMap((system) =>
 	Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity }))
 		.filter((ref) => !ENTITIES.isStar(ref) && !ENTITIES.isBelt(ref))
 		.map((ref) => {
@@ -23,8 +24,8 @@ const named = (...names: string[]) => {
 	return worlds
 }
 
-test("stars and belts have no subclass", () => {
-	const system = SYSTEM.generate({ seed: "subclasses", system: 0 })
+test("stars and belts have no subclass", async () => {
+	const [system] = await GPU_TEST.systems({ seed: "subclasses", systems: [0] })
 	expect(SUBCLASS.of({ system, entity: 0 })).toBeNull()
 	for (const body of system.belts.body.subarray(0, system.belts.count)) expect(SUBCLASS.of({ system, entity: system.stars.count + body })).toBeNull()
 })
@@ -44,7 +45,14 @@ test("names that promise a sea match the sea that is there", () => {
 })
 
 test("names that promise breathable air keep the promise", () => {
-	for (const { world } of named("Continental", "Campian", "Pelagic Gaian", "Eupelagic", "Eupromethean")) expect(world.air).toBe(ATMOSPHERE.BREATHABLE)
+	for (const { world } of named("Continental", "Campian", "Pelagaian", "Eupelagic", "Euprometh")) expect(world.air).toBe(ATMOSPHERE.BREATHABLE)
+})
+
+test("giants named for their water list water vapor", () => {
+	for (const { ref } of named("Poseidonic", "Brammian")) {
+		const composition = CONDITION_STATS.of(ref)[0]!.inputs!.find(({ label }) => label === "Composition")!
+		expect(composition.parts!.map(({ label }) => label)).toContain("Water vapor")
+	}
 })
 
 test("close giants and tellurics are named for it", () => {
@@ -54,7 +62,7 @@ test("close giants and tellurics are named for it", () => {
 })
 
 test("rogue planets are named for having no star, and nothing else is", () => {
-	const rogues = ["Odyssian", "Kauketean", "Stevensonian", "Hauhetean", "Nyxian"]
+	const rogues = ["Odyssian", "Kauketean", "Stevensian", "Hauhetean", "Nyxian"]
 	for (const { ref } of named(...rogues)) expect(ENTITIES.isRogue(ref)).toBe(true)
 	for (const { name } of found.filter(({ ref }) => ENTITIES.isRogue(ref))) expect(rogues).toContain(name)
 })
@@ -76,5 +84,5 @@ test("about one vesperian in ten has chlorine seas, with air nobody can breathe"
 	expect(chlorine.length / vesperians.length).toBeGreaterThan(0.05)
 	expect(chlorine.length / vesperians.length).toBeLessThan(0.15)
 	for (const { world } of chlorine) expect(world.air).not.toBe(ATMOSPHERE.BREATHABLE)
-	for (const { world } of named("Chlorivesperian")) expect(world.chemistry).toBe(MAKEUP.CHLORINE)
+	for (const { world } of named("Chlorvesper")) expect(world.chemistry).toBe(MAKEUP.CHLORINE)
 })

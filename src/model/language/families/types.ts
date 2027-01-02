@@ -9,6 +9,8 @@ export type Styles = {
 	accents: Map<string, string>
 	harmonies: Map<string, string>
 	doubles: boolean
+	mirrors: boolean
+	echoes: boolean
 	particles: string[]
 	pairs: boolean
 	shapes: RegExp

@@ -61,7 +61,7 @@ test("a body's row counts itself by habitability and lists resources only where 
 			const score = SURVEY.habitability(ref)
 			const labels = RESOURCE_ART.body(ref)?.items.map(({ label, value }) => `${label}: ${value}`) ?? []
 			const native = NATIVES.kindOf(ref)
-			const world = score > 0 && native !== NATIVES.PRIMITIVES ? [`Worlds at habitability ${Math.min(score, 10)}: 1`] : []
+			const world = score > 0 ? [`Worlds at habitability ${Math.min(score, 10)}: 1`] : []
 			if (native >= 0) world.push(native === NATIVES.PRIMITIVES ? "Primitives: 1" : "Pre-sapients: 1")
 			const held = DEPOSITS.isHabitable(ref) ? [] : (RESOURCE_ART.row(DEPOSITS.of(ref))?.items ?? []).map(({ label, value }) => `${label}: ${value}`)
 			expect(labels).toEqual([...world, ...held])

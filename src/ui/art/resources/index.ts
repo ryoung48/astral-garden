@@ -78,8 +78,7 @@ function worlds({ scores, natives }: WorldCounts): YieldRow | null {
 function body(ref: EntityRef): YieldRow | null {
 	const score = SURVEY.habitability(ref)
 	const native = NATIVES.kindOf(ref)
-	const shown = native === NATIVES.PRIMITIVES ? 0 : Math.min(score, HABITABILITY.BASE)
-	const scores = Array.from({ length: HABITABILITY.BASE }, (_, at) => Number(at + 1 === shown))
+	const scores = Array.from({ length: HABITABILITY.BASE }, (_, at) => Number(at + 1 === Math.min(score, HABITABILITY.BASE)))
 	const natives = NATIVES.KINDS.map((_, kind) => Number(kind === native))
 	return _line([..._worlds(scores), ..._natives(natives), ...(DEPOSITS.isHabitable(ref) ? [] : _resources(DEPOSITS.of(ref)))])
 }

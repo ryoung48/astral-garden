@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from "react"
 import { STAR } from "@/model/star"
 import { ENTITIES } from "@/model/system/entities"
 import { SYSTEM_STATS } from "@/model/system/stats"
+import { SUBCLASS } from "@/model/system/subclass"
 import type { Stat } from "@/shared/stat/types"
 import { TEXT } from "@/shared/text"
 import { StatReadout } from "@/ui/components/composites/StatReadout"
@@ -90,6 +91,8 @@ export const SystemInspector: React.FC<SystemInspectorProps> = ({
 
 	const stats = useMemo(() => SYSTEM_STATS.entity({ system, entity: selected, within }), [system, selected, within])
 
+	const subclass = useMemo(() => SUBCLASS.of({ system, entity: selected }), [system, selected])
+
 	return (
 		<>
 			<Tabs
@@ -109,7 +112,17 @@ export const SystemInspector: React.FC<SystemInspectorProps> = ({
 							<button type="button">{title}</button>
 						</Tooltip>
 					</h2>
-					<small>{SYSTEM_STATS.kind({ system, entity: selected })}</small>
+					<small>
+						{SYSTEM_STATS.kind({ system, entity: selected })}
+						{subclass && (
+							<>
+								{", "}
+								<Tooltip stat={{ inputs: [{ label: "Subclass", value: subclass.name, note: subclass.note }] }} side="beside">
+									<button type="button">{subclass.name}</button>
+								</Tooltip>
+							</>
+						)}
+					</small>
 				</div>
 			</div>
 			{tab === "details" ? (

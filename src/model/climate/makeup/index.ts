@@ -45,7 +45,7 @@ function _air({ rng, size, chemistry }: AirParams): number {
 	return chemistry === WATER ? clamp(DICE.two(rng) - 7 + size, 2, 9) : _foul(rng)
 }
 
-function roll({ rng, type, size, zone, spectral, home = false }: MakeupParams): Makeup {
+function roll({ rng, type, size, zone, spectral, home = false, chlorinated = false }: MakeupParams): Makeup {
 	if (home) return { code: CODES.CLEAN, liquid: rng.randint({ min: 5, max: 9 }), chemistry: WATER, crust: ROCK }
 	const rock = { chemistry: NONE, crust: ROCK }
 	const shift = spectral === SPECTRUM.K ? 2 : spectral === SPECTRUM.M ? 4 : 0
@@ -102,8 +102,10 @@ function roll({ rng, type, size, zone, spectral, home = false }: MakeupParams): 
 			const chemistry = _cold({ rng, zone, shift, wettest: 6 })
 			return { code: _air({ rng, size, chemistry }), liquid: rng.randint({ min: 1, max: 3 }), chemistry, crust: ROCK }
 		}
-		case "vesperian":
-			return { code: _air({ rng, size, chemistry: WATER }), liquid: Math.max(1, DICE.two(rng) - 2), chemistry: WATER, crust: ROCK }
+		case "vesperian": {
+			const chemistry = chlorinated ? CHLORINE : WATER
+			return { code: _air({ rng, size, chemistry }), liquid: Math.max(1, DICE.two(rng) - 2), chemistry, crust: ROCK }
+		}
 		case "oceanic": {
 			const chemistry = _cold({ rng, zone, shift, wettest: 6 })
 			const die = DICE.one(rng)

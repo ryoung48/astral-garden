@@ -25,6 +25,7 @@ export type FormParams = {
 	diameter: number
 	mass: number
 	home?: boolean
+	chlorinated?: boolean
 	envelope?: Atmosphere | undefined
 }
 

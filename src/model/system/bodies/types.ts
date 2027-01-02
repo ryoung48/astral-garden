@@ -35,10 +35,12 @@ export type FillParams = RegionRef & {
 	draft: boolean
 }
 
+export type Spot = { axis: number; mass: number }
+
 export type SettleParams = RegionRef & {
 	rng: () => Rng
 	bands: Bands
-	previous: { axis: number; mass: number }
+	previous: Spot
 	floor: number
 	axis: number
 	kind: number

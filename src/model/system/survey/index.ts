@@ -35,7 +35,7 @@ function _tides(ref: EntityRef): Tide[] {
 	const firstMoon = own[0] ?? 0
 	const found: Tide[] = []
 	const moon = ENTITIES.isMoon(ref) ? ENTITIES.moonOf(ref) : SURGES.NONE
-	SURGES.each({ bodies, moons, body, moon, firstMoon, endMoon: firstMoon + own.length, axis, hostMass: mass }, ({ source, row, meters }) => {
+	SURGES.each({ bodies, moons, body, moon, firstMoon, endMoon: firstMoon + own.length, axis, hostMass: mass }, (meters, source, row) => {
 		const entity = source === SURGES.STAR ? Math.max(STAR.PRIMARY, row) : stars.count + row + (source === SURGES.MOON ? bodies.count : 0)
 		found.push({ entity, meters })
 	})
@@ -90,9 +90,11 @@ function _bombarded(ref: EntityRef): boolean {
 	const planet = _planetRow(ref)
 	const axis = bodies.axis[planet]!
 	const reach = axis * bodies.eccentricity[planet]!
-	return belts.body
-		.subarray(0, belts.count)
-		.some((body, belt) => bodies.center[body] === bodies.center[planet] && belts.outer[belt]! >= axis - reach && belts.inner[belt]! <= axis + reach)
+	for (let belt = 0; belt < belts.count; belt++) {
+		const near = belts.outer[belt]! >= axis - reach && belts.inner[belt]! <= axis + reach
+		if (near && bodies.center[belts.body[belt]!] === bodies.center[planet]) return true
+	}
+	return false
 }
 
 function setting(ref: EntityRef): Setting {

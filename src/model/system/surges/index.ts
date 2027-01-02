@@ -1,5 +1,5 @@
 import { ORBIT } from "@/model/orbit"
-import type { FacingParams, RaiseParams, SurgeParams, Visit } from "@/model/system/surges/types"
+import type { FacingParams, SurgeParams, Visit } from "@/model/system/surges/types"
 import { TIDES } from "@/model/tides"
 import { UNITS } from "@/shared/units"
 
@@ -23,27 +23,27 @@ function each(params: SurgeParams, visit: Visit): void {
 	const worlds = isMoon ? moons : bodies
 	const row = isMoon ? moon : body
 	const lock = worlds.lock[row]!
-	const bulk = { mass: worlds.mass[row]!, diameter: worlds.diameter[row]! }
-	const meters = (raise: RaiseParams) => TIDES.surge({ ...bulk, ...raise })
+	const mass = worlds.mass[row]!
+	const diameter = worlds.diameter[row]!
 	if (hostMass > 0 && lock !== TIDES.STAR) {
 		const distance = axis * (1 - bodies.eccentricity[body]!) * ORBIT.AU_KM
-		visit({ source: STAR, row: bodies.center[body]!, meters: meters({ raiserMass: hostMass * ORBIT.EARTHS_PER_SUN, distance }) })
+		visit(TIDES.surge({ mass, diameter, raiserMass: hostMass * ORBIT.EARTHS_PER_SUN, distance }), STAR, bodies.center[body]!)
 	}
 	if (isMoon && lock !== TIDES.PLANET) {
 		const distance = moons.distance[moon]! * (1 - moons.eccentricity[moon]!)
-		visit({ source: PLANET, row: body, meters: meters({ raiserMass: bodies.mass[body]!, distance }) })
+		visit(TIDES.surge({ mass, diameter, raiserMass: bodies.mass[body]!, distance }), PLANET, body)
 	}
 	const faced = isMoon ? moon : facing(params)
 	for (let other = firstMoon; other < endMoon; other++) {
 		if (other === faced) continue
 		const distance = isMoon ? Math.abs(moons.distance[other]! - moons.distance[moon]!) : moons.distance[other]! * (1 - moons.eccentricity[other]!)
-		visit({ source: MOON, row: other, meters: meters({ raiserMass: moons.mass[other]!, distance }) })
+		visit(TIDES.surge({ mass, diameter, raiserMass: moons.mass[other]!, distance }), MOON, other)
 	}
 }
 
 function total(params: SurgeParams): number {
 	let sum = 0
-	each(params, ({ meters }) => {
+	each(params, (meters) => {
 		sum += meters
 	})
 	return sum

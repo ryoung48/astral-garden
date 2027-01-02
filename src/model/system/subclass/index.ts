@@ -168,9 +168,9 @@ const RULES: Partial<Record<PlanetType, Rule>> = {
 
 function of(ref: EntityRef): Subclass | null {
 	if (ENTITIES.isStar(ref) || ENTITIES.isBelt(ref)) return null
-	const world = ENTITIES.worldOf(ref)
 	const { worlds, row } = ENTITIES.rowOf(ref)
 	const sun = ENTITIES.sunOf(ref)
+	const world = ENTITIES.worldOf(ref, sun)
 	const rule = ENTITIES.isRogue(ref) ? _rogue : RULES[PLANET.TYPES[world.type]!]
 	const name = rule?.({
 		...world,

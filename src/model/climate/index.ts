@@ -118,16 +118,20 @@ function blanket({ air, pressure, gravity }: BlanketParams): number {
 	return Math.max(1, BLANKET.base * pressure ** BLANKET.pressure * gravity ** BLANKET.gravity)
 }
 
-function warm(params: WarmParams): Warmth {
-	const { luminosity, axis, eccentricity, heat, albedo, greenhouse, molten } = params
+function _surface({ luminosity, albedo, greenhouse, heat, molten }: WarmParams, { share, axis }: { share: number; axis: number }): number {
 	const kept = luminosity * (1 - albedo) * (1 + greenhouse)
-	const inside = _fourth(heat)
-	const at = (share: number, distance: number) => {
-		const surface = Math.sqrt(Math.sqrt(_fourth(ORBIT.kelvin({ luminosity: kept * share, axis: distance })) + inside))
-		return molten ? Math.max(MAGMA, surface) : surface
-	}
+	const surface = Math.sqrt(Math.sqrt(_fourth(ORBIT.kelvin({ luminosity: kept * share, axis })) + _fourth(heat)))
+	return molten ? Math.max(MAGMA, surface) : surface
+}
+
+function warm(params: WarmParams): Warmth {
+	const { axis, eccentricity } = params
 	const change = swing(params)
-	return { kelvin: at(1, axis), hottest: at(1 + change, axis * (1 - eccentricity)), coldest: at(1 - change, axis * (1 + eccentricity)) }
+	return {
+		kelvin: _surface(params, { share: 1, axis }),
+		hottest: _surface(params, { share: 1 + change, axis: axis * (1 - eccentricity) }),
+		coldest: _surface(params, { share: 1 - change, axis: axis * (1 + eccentricity) }),
+	}
 }
 
 function boiling({ chemistry, pressure }: BoilingParams): number {

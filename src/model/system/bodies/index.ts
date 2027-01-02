@@ -18,6 +18,7 @@ import type {
 	SettleParams,
 	SharerParams,
 	SlotParams,
+	Spot,
 	SurroundParams,
 	YoungParams,
 } from "@/model/system/bodies/types"
@@ -63,7 +64,7 @@ function _scorchedSlots({ rng, stars, star }: StarRef & { rng: Rng }): number {
 	return stars.luminosityClass[star] === SPECTRUM.III || stars.spectral[star] === SPECTRUM.WHITE_DWARF ? rng.randint({ min: 1, max: 3 }) : 0
 }
 
-function _clear({ regions, region, bands, previous, floor, axis, mass }: SettleParams & { mass: number }): number {
+function _clear({ regions, region, bands, previous, floor }: SettleParams, { axis, mass }: Spot): number {
 	let clear = Math.max(axis, floor, ORBIT.nextClearAxis({ axis: previous.axis, innerMass: previous.mass, outerMass: mass, hostMass: regions.mass[region]! }))
 	for (let band = 0; band < bands.from.length; band++) {
 		if (clear >= bands.from[band]! && clear <= bands.to[band]!) clear = bands.to[band]! * REGIONS.TOUCHING_BANDS
@@ -73,11 +74,13 @@ function _clear({ regions, region, bands, previous, floor, axis, mass }: SettleP
 
 function _settle(params: SettleParams): Settled | null {
 	const { regions, region } = params
-	const roll = (axis: number) => PLANET.roll({ ...params, rng: params.rng(), axis, luminosity: regions.luminosity[region]! })
-	const axis = _clear({ ...params, mass: roll(params.axis).mass })
+	const { kind, size, type, scorched, age } = params
+	const luminosity = regions.luminosity[region]!
+	const roll = (axis: number) => PLANET.roll({ rng: params.rng(), kind, size, type, scorched, age, axis, luminosity })
+	const axis = _clear(params, { axis: params.axis, mass: roll(params.axis).mass })
 	if (axis < regions.innermost[region]! * (1 - EDGE_ROUNDING) || axis > regions.outermost[region]! * (1 + EDGE_ROUNDING)) return null
 	const planet = roll(axis)
-	return _clear({ ...params, axis, mass: planet.mass }) > axis * (1 + SPACING_ROUNDING) ? null : { ...planet, axis }
+	return _clear(params, { axis, mass: planet.mass }) > axis * (1 + SPACING_ROUNDING) ? null : { ...planet, axis }
 }
 
 function _orbit({ rng, stars, bodies, body, host, anomaly, stretch }: OrbitParams): void {
@@ -97,11 +100,11 @@ function _crowded({ regions, region, bands, axis, spread }: CrowdedParams): bool
 }
 
 function _surround(params: SurroundParams): void {
-	const { stream: rng, climates, sun, bodies, moons, body, scorched, home } = params
+	const { stream: rng, climates, sun, regions, region, bodies, moons, body, bands, spread, scorched, home } = params
 	const axis = bodies.axis[body]!
 	const parent = { kind: bodies.kind[body]!, size: bodies.size[body]!, diameter: bodies.diameter[body]!, mass: bodies.mass[body]! }
 	const firstMoon = moons.count
-	const count = YOUTH.isForming(sun) ? 0 : MOON.rollCount({ rng, size: parent.size, crowded: _crowded({ ...params, axis }) })
+	const count = YOUTH.isForming(sun) ? 0 : MOON.rollCount({ rng, size: parent.size, crowded: _crowded({ regions, region, bands, axis, spread }) })
 	MOONS.add({ rng, climates, moons, body, parent, count, axis, eccentricity: bodies.eccentricity[body]!, sun, scorched })
 	CONDITIONS.planet({ rng: climates, sun, bodies, moons, body, firstMoon, scorched, home })
 }
@@ -240,7 +243,7 @@ function fill(params: FillParams): void {
 			age,
 		})
 		if (!settled) continue
-		const body = _record({ ...params, sun, kind, size, planet: settled })
+		const body = _record({ regions, region, bodies, sun, kind, size, planet: settled })
 		floor = settled.axis
 		if (kind === PLANET.BELT) {
 			_addBelt({ ...params, stream, sun, body, slot })

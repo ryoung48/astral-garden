@@ -30,40 +30,48 @@ const GRAVITY_MAX = Float64Array.of(0.2, 0.4, 0.7, 0.9, 1.1, 1.4, 2, Number.POSI
 const GRAVITY_MODIFIER = Int8Array.of(-4, -2, -1, 1, 0, -1, -3, -6)
 const SMALL = 4
 const LARGE = 9
+const scratch = new Int8Array(FACTORS.length)
 
 function _air({ air, thickness }: AirParams): number {
 	if (thickness === ATMOSPHERE.UNUSUAL || air === ATMOSPHERE.BREATHABLE) return CLEAN_MODIFIER[thickness]!
 	return AIR_MODIFIER[air]!
 }
 
-function _hazards({ air, hazards }: Pick<Setting, "air" | "hazards">): Int8Array {
+function _gravity(gravity: number): number {
+	let row = 0
+	while (gravity > GRAVITY_MAX[row]!) row++
+	return GRAVITY_MODIFIER[row]!
+}
+
+function _write(setting: Setting, points: Int8Array): void {
+	const { size, air, hazards, liquid, kelvin, hottest, coldest, gravity, facesStar, stress, surge, bombarded } = setting
 	const breathed = air === ATMOSPHERE.BREATHABLE ? hazards : 0
-	return HAZARD_MODIFIER.map((points, hazard) => (breathed & (1 << hazard) ? points : 0))
+	let at = 0
+	points[at++] = size <= SMALL ? -1 : size >= LARGE ? 1 : 0
+	points[at++] = _air(setting)
+	for (let hazard = 0; hazard < HAZARD_MODIFIER.length; hazard++) points[at++] = breathed & (1 << hazard) ? HAZARD_MODIFIER[hazard]! : 0
+	points[at++] = LIQUID_MODIFIER[liquid]!
+	points[at++] = kelvin < CHILLING || kelvin > SWELTERING ? -4 : 0
+	points[at++] = coldest < CHILLING ? -2 : 0
+	points[at++] = hottest > SWELTERING ? -2 : 0
+	points[at++] = _gravity(gravity)
+	points[at++] = facesStar ? -2 : 0
+	points[at++] = -Math.min(5, Math.floor(stress / 100))
+	points[at++] = -Math.min(2, Math.floor(surge / 5))
+	points[at++] = bombarded ? -2 : 0
 }
 
 function modifiers(setting: Setting): Int8Array {
-	const { size, liquid, kelvin, hottest, coldest, gravity, facesStar, stress, surge, bombarded } = setting
-	return Int8Array.of(
-		size <= SMALL ? -1 : size >= LARGE ? 1 : 0,
-		_air(setting),
-		..._hazards(setting),
-		LIQUID_MODIFIER[liquid]!,
-		kelvin < CHILLING || kelvin > SWELTERING ? -4 : 0,
-		coldest < CHILLING ? -2 : 0,
-		hottest > SWELTERING ? -2 : 0,
-		GRAVITY_MODIFIER[GRAVITY_MAX.findIndex((most) => gravity <= most)]!,
-		facesStar ? -2 : 0,
-		-Math.min(5, Math.floor(stress / 100)),
-		-Math.min(2, Math.floor(surge / 5)),
-		bombarded ? -2 : 0,
-	)
+	const points = new Int8Array(FACTORS.length)
+	_write(setting, points)
+	return points
 }
 
 function score(setting: Setting): number {
-	return Math.max(
-		0,
-		modifiers(setting).reduce((sum, value) => sum + value, BASE),
-	)
+	_write(setting, scratch)
+	let sum = BASE
+	for (let factor = 0; factor < scratch.length; factor++) sum += scratch[factor]!
+	return Math.max(0, sum)
 }
 
 function rank(points: number): number {

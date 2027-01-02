@@ -49,6 +49,10 @@ function _sprite({ rings, surface, shadow, lit }: SpriteParams): HTMLCanvasEleme
 		ctx.fillStyle = STYLE.unlit
 		ctx.fillRect(-rings.outer, -rings.outer, 2 * rings.outer, 2 * rings.outer)
 	}
+	if (surface.sunlight < 1) {
+		ctx.fillStyle = _rgba(STYLE.night, 1 - surface.sunlight)
+		ctx.fillRect(-rings.outer, -rings.outer, 2 * rings.outer, 2 * rings.outer)
+	}
 	ctx.rotate(shadow.angle)
 	ctx.fillStyle = STYLE.shadow.color
 	for (const width of STYLE.shadow.widths) {

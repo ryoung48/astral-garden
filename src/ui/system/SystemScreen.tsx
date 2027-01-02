@@ -1,6 +1,7 @@
 import type React from "react"
 import { useMemo, useState } from "react"
 import { NAMING } from "@/model/naming"
+import { STAR } from "@/model/star"
 import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
 import { SYSTEM_STATS } from "@/model/system/stats"
@@ -25,7 +26,7 @@ export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index,
 	const [selected, setSelected] = useState(first)
 	const [tab, setTab] = useState<InspectorTab>("details")
 	const [open, setOpen] = useState<ReadonlySet<number>>(
-		() => new Set([...Array.from({ length: system.stars.count }, (_, star) => star), ...ENTITIES.above({ system, entity: first })]),
+		() => new Set([STAR.PRIMARY, ...Array.from({ length: system.stars.count }, (_, star) => star), ...ENTITIES.above({ system, entity: first })]),
 	)
 	const view = useCamera(layout)
 	const surfaces = useSurfaces({ system, layout, selected })
@@ -36,7 +37,9 @@ export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index,
 	const named = useMemo(() => NAMING.bodies({ naming, nation, system: index, title, bodies: system }), [naming, nation, index, title, system])
 	const names = useMemo(() => {
 		const nameOf = (entity: number) =>
-			ENTITIES.isStar({ system: named, entity }) ? ENTITIES.designation({ system: named, entity, within: title }) : ENTITIES.name({ system: named, entity })
+			ENTITIES.isStar({ system: named, entity }) || ENTITIES.isRogue({ system: named, entity })
+				? ENTITIES.designation({ system: named, entity, within: title })
+				: ENTITIES.name({ system: named, entity })
 		return Array.from({ length: layout.count }, (_, entity) => nameOf(entity))
 	}, [named, layout, title])
 	const scene = { system, seed: `${seed}:${index}`, surfaces, rocks, selected, names }

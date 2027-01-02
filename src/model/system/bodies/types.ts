@@ -16,6 +16,7 @@ export type Bodies = Conditions & {
 	size: Int8Array
 	diameter: Float64Array
 	mass: Float64Array
+	age: Float64Array
 	axis: Float64Array
 	eccentricity: Float64Array
 	inclination: Float64Array
@@ -41,7 +42,7 @@ export type SettleParams = RegionRef & {
 
 export type Settled = Planet & { axis: number }
 
-export type RecordParams = RegionRef & { bodies: Bodies; kind: number; size: number; planet: Settled }
+export type RecordParams = RegionRef & { bodies: Bodies; sun: Sunlight; kind: number; size: number; planet: Settled }
 
 export type OrbitParams = { rng: Rng; stars: Stars; bodies: Bodies; body: number; host: number; anomaly: number; stretch: number }
 

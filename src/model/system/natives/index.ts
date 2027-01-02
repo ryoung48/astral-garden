@@ -1,6 +1,7 @@
 import { BIOSPHERE } from "@/model/biosphere"
 import { HABITABILITY } from "@/model/habitability"
 import { ENTITIES } from "@/model/system/entities"
+import type { EntityRef } from "@/model/system/entities/types"
 import type { SettleParams, StageParams, TameParams } from "@/model/system/natives/types"
 import { SURVEY } from "@/model/system/survey"
 import type { System } from "@/model/system/types"
@@ -11,6 +12,10 @@ const PLACED_CHANCE = 0.47
 const LEAST_RANK = HABITABILITY.LABELS.indexOf("habitable in places")
 const HOSTILE = HABITABILITY.LABELS.indexOf("hostile")
 const NOWHERE = -1
+const KINDS = ["primitives", "pre-sapients"] as const
+const NONE = -1
+const PRIMITIVES = 0
+const PRE_SAPIENTS = 1
 
 function _write({ ref, stage }: StageParams): void {
 	const { worlds, row } = ENTITIES.rowOf(ref)
@@ -55,4 +60,13 @@ function settle({ system, seed, capital }: SettleParams): void {
 	_write({ ref, stage: BIOSPHERE.awaken(SURVEY.habitat(ref)) })
 }
 
-export const NATIVES = { settle }
+function kindOf(ref: EntityRef): number {
+	if (ENTITIES.isStar(ref)) return NONE
+	const { worlds, row } = ENTITIES.rowOf(ref)
+	const ecology = worlds.ecology[row]
+	if (ecology === BIOSPHERE.REMNANTS || ecology === BIOSPHERE.HOMEWORLD) return NONE
+	const life = worlds.life[row]
+	return life === BIOSPHERE.SAPIENCE ? PRIMITIVES : life === BIOSPHERE.NEAR_SAPIENCE ? PRE_SAPIENTS : NONE
+}
+
+export const NATIVES = { KINDS, NONE, PRIMITIVES, settle, kindOf }

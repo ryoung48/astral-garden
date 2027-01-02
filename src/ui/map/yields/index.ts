@@ -8,7 +8,7 @@ import type { Yields, YieldsParams, YieldsView } from "@/ui/map/yields/types"
 import { YIELDS_WORKER } from "@/ui/workers/yields"
 
 const STYLE = TOKENS.yields
-const { KINDS, STRIDE } = DEPOSIT_TOTALS
+const { KINDS, NATIVES_FROM, STRIDE } = DEPOSIT_TOTALS
 const MOST_PER_BATCH = 256
 
 function _sum(amounts: Uint16Array): number {
@@ -35,7 +35,9 @@ function create({ canvas, galaxy, seed, onChange }: YieldsParams): Yields {
 			const held = totals.subarray(at * STRIDE, (at + 1) * STRIDE)
 			rows.set(
 				system,
-				[RESOURCE_ART.row(held), RESOURCE_ART.worlds(held.subarray(KINDS))].filter((row) => row !== null),
+				[RESOURCE_ART.row(held), RESOURCE_ART.worlds({ scores: held.subarray(KINDS, NATIVES_FROM), natives: held.subarray(NATIVES_FROM) })].filter(
+					(row) => row !== null,
+				),
 			)
 			richness[system] = _sum(held.subarray(0, KINDS))
 			worlds[system] = _sum(held.subarray(KINDS))

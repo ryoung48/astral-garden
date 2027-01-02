@@ -42,3 +42,39 @@
 	padding-top: var(--space-2);
 	text-align: left;
 }
+
+.tooltip dd.tooltip-parts {
+	display: block;
+	flex-basis: 100%;
+}
+
+.tooltip-parts dl > div {
+	position: relative;
+	margin-left: var(--space-1);
+	padding-left: var(--space-4);
+}
+
+.tooltip-parts dl > div::before,
+.tooltip-parts dl > div::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: 0;
+	height: 50%;
+	border: 0 solid var(--color-muted);
+	border-left-width: var(--stroke-hair);
+	opacity: 0.6;
+}
+
+.tooltip-parts dl > div::before {
+	width: var(--space-3);
+	border-bottom-width: var(--stroke-hair);
+}
+
+.tooltip-parts dl > div:not(:last-child)::after {
+	height: 100%;
+}
+
+.tooltip-parts dl > div:last-child::after {
+	content: none;
+}

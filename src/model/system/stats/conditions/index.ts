@@ -102,6 +102,11 @@ function _air({ worlds, row, warmth, age }: AirParams): Stat {
 		return TEXT.capitalize(names.join(", "))
 	}
 	const gases = GASES.ranked(shares).filter((gas) => shares[gas]! >= LEAST_MAIN_SHARE || dangers.toxic.includes(gas))
+	const part = (gas: number): StatInput => ({
+		label: danger(gas),
+		value: `${TEXT.figure(shares[gas]! * 100)}%`,
+		...(dangers.toxic.includes(gas) || dangers.flammable.includes(gas) ? { tint: { scale: "danger", at: 1 } } : {}),
+	})
 	return {
 		label: "Atmosphere",
 		value:
@@ -115,13 +120,7 @@ function _air({ worlds, row, warmth, age }: AirParams): Stat {
 			{ label: "Type", value: TEXT.capitalize(ATMOSPHERE.AIRS[worlds.air[row]!]!), tint: makeup },
 			{ label: "Thickness", value: TEXT.capitalize(ATMOSPHERE.THICKNESSES[worlds.thickness[row]!]!) },
 			{ label: "Pressure", value: UNITS.bar(pressure) },
-			...gases.map(
-				(gas): StatInput => ({
-					label: danger(gas),
-					value: `${TEXT.figure(shares[gas]! * 100)}%`,
-					...(dangers.toxic.includes(gas) || dangers.flammable.includes(gas) ? { tint: { scale: "danger", at: 1 } } : {}),
-				}),
-			),
+			...(gases.length > 0 ? [{ label: "Composition", value: "", parts: gases.map(part) }] : []),
 			...(worlds.oddity[row] ? [{ label: "Oddity", value: TEXT.capitalize(ATMOSPHERE.ODDITIES[worlds.oddity[row]!]!) }] : []),
 			{ label: "Hazards", value: hazards.length > 0 ? TEXT.capitalize(hazards.join(", ")) : "None", tint: { scale: "danger", at: Number(hazards.length > 0) } },
 		],

@@ -116,7 +116,7 @@ test(
 				const world = !ENTITIES.isStar(ref) && !ENTITIES.isBelt(ref)
 				for (const stat of SYSTEM_STATS.entity({ ...ref, within: "AG 000-00" })) {
 					if (world && !stat.tint) bad.push(stat.label)
-					for (const { label, tint } of [stat, ...stat.inputs]) {
+					for (const { label, tint } of [stat, ...stat.inputs, ...stat.inputs.flatMap(({ parts }) => parts ?? [])]) {
 						if (tint && !/^(#[0-9a-f]{6}|hsl\([\d.]+ \d+% [\d.]+%\))$/.test(STAT_COLOR.css(tint))) bad.push(`${label} ${JSON.stringify(tint)}`)
 					}
 				}

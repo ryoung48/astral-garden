@@ -41,6 +41,7 @@ const AIRLESS = new Set([PLANET.type("rockball"), PLANET.type("snowball")])
 const SIZE = { min: 0.5, max: 0.85 }
 const DENSITY = { min: 0.85, max: 1.15 }
 const SUNK = { min: 0.35, max: 0.6 }
+const SHOCK = 1000
 const TOWARD = { min: 0.1, max: 0.45 }
 
 function _mix({ type, air, water, surface }: World): Mix {
@@ -51,6 +52,10 @@ function _mix({ type, air, water, surface }: World): Mix {
 
 function _stream({ mass, diameter }: PlanetBulk): Rng {
 	return RANDOM.create(RANDOM.seedToNumber(`collision:${PLANET.seedOf({ mass, diameter })}`))
+}
+
+function shock({ size }: Collision): number {
+	return SHOCK * size
 }
 
 function happens({ type, sapient, ...bulk }: HappensParams): boolean {
@@ -76,4 +81,4 @@ function of(world: World): Collision {
 	}
 }
 
-export const COLLISION = { happens, of }
+export const COLLISION = { happens, of, shock }

@@ -12,7 +12,7 @@ const LAND_NAMES = { one: "continent", many: "continents" }
 const SEA_NAMES = { one: "major sea", many: "major seas" }
 const MOST_TIDES = 4
 const LEAST_POINTS = 0.01
-const SOURCES = { inner: 0, flexing: 1, surge: 2 }
+const SOURCES = { inner: 0, flexing: 1, surge: 2, impact: 3 }
 const HALF = 0.5
 const LEAST_SEA = 0.01
 
@@ -57,7 +57,7 @@ function _crust(crust: number): StatInput[] {
 
 function of(ref: DesignationParams): Stat[] {
 	if (ENTITIES.worldOf(ref).kind === PLANET.JOVIAN) return []
-	const { residual, flexing, tides, surge, stress, regime, crust } = SURVEY.quakes(ref)
+	const { residual, flexing, tides, surge, impact, stress, regime, crust } = SURVEY.quakes(ref)
 	const tint: Tint = { scale: "quakes", at: regime }
 	return [
 		{
@@ -76,6 +76,7 @@ function of(ref: DesignationParams): Stat[] {
 						]
 					: []),
 				..._tides({ ref, tides, surge }),
+				...(impact > 0 ? [{ label: "Collision with another planet", value: TEXT.signed(impact), tint: { scale: "source" as const, at: SOURCES.impact } }] : []),
 				{ label: "Total", value: TEXT.figure(_settled(stress)), tint },
 				..._crust(crust),
 			],

@@ -21,6 +21,7 @@ uniform float uGather;
 uniform float uSea;
 uniform float uDry;
 uniform float uFrost;
+uniform float uHoar;
 uniform float uCold;
 uniform float uBare;
 uniform float uIced;
@@ -124,8 +125,8 @@ Surface surface(vec3 p) {
 	float wet = 1.0 - smoothstep(0.0, 0.012, rise);
 
 	float cold = mix(north, 0.5 - p.x * 1.1, uLocked) + 0.3 * (patches - 0.5) + 0.1 * (fine - 0.5);
-	float frost = smoothstep(uFrost, uFrost + 0.06, cold + 0.16 * peaks);
-	frost = max(frost, uIced * wet);
+	float edge = mix(uHoar, uFrost, wet);
+	float frost = max(smoothstep(edge, edge + 0.06, cold + 0.16 * peaks), uIced * wet);
 	float drift = clamp(0.5 * patches + 0.5 * fine, 0.0, 1.0);
 	float bare = smoothstep(uBare, uBare + 0.3, 0.5 * field[BARE] + 0.3 * peaks + 0.4 * (patches - 0.5) + 0.3 * (fine - 0.5)) * 0.85;
 	vec3 snow = mix(mix(uSnow[0], uSnow[1], drift), uSnow[2], smoothstep(0.55, 0.9, drift));

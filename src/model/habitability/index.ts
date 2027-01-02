@@ -16,6 +16,7 @@ const FACTORS = [
 	"Quakes",
 	"Tides",
 	"Asteroid impacts",
+	"Collision",
 ] as const
 const LABELS = ["hostile", "barely habitable", "marginal", "habitable in places", "suitable", "garden world"] as const
 const LABEL_ABOVE = Uint8Array.of(0, 2, 4, 6, 8)
@@ -28,6 +29,7 @@ const CHILLING = 253
 const SWELTERING = 323
 const GRAVITY_MAX = Float64Array.of(0.2, 0.4, 0.7, 0.9, 1.1, 1.4, 2, Number.POSITIVE_INFINITY)
 const GRAVITY_MODIFIER = Int8Array.of(-4, -2, -1, 1, 0, -1, -3, -6)
+const COLLISION_MODIFIER = -10
 const SMALL = 4
 const LARGE = 9
 const scratch = new Int8Array(FACTORS.length)
@@ -44,7 +46,7 @@ function _gravity(gravity: number): number {
 }
 
 function _write(setting: Setting, points: Int8Array): void {
-	const { size, air, hazards, liquid, kelvin, hottest, coldest, gravity, facesStar, stress, surge, bombarded } = setting
+	const { size, air, hazards, liquid, kelvin, hottest, coldest, gravity, facesStar, stress, surge, bombarded, colliding } = setting
 	const breathed = air === ATMOSPHERE.BREATHABLE ? hazards : 0
 	let at = 0
 	points[at++] = size <= SMALL ? -1 : size >= LARGE ? 1 : 0
@@ -59,6 +61,7 @@ function _write(setting: Setting, points: Int8Array): void {
 	points[at++] = -Math.min(5, Math.floor(stress / 100))
 	points[at++] = -Math.min(2, Math.floor(surge / 5))
 	points[at++] = bombarded ? -2 : 0
+	points[at++] = colliding ? COLLISION_MODIFIER : 0
 }
 
 function modifiers(setting: Setting): Int8Array {

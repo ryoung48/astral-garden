@@ -7,7 +7,20 @@ import type { World } from "@/model/system/entities/types"
 import { TIDES } from "@/model/tides"
 import { RANDOM } from "@/shared/random"
 import { RING_ART } from "@/ui/art/rings"
-import type { Band, DrawParams, ImpactParams, Liquid, Look, PlanetLook, RequestParams, SmolderParams, Style, YoungAir, Youth } from "@/ui/art/surfaces/types"
+import type {
+	Band,
+	DrawParams,
+	FrostParams,
+	ImpactParams,
+	Liquid,
+	Look,
+	PlanetLook,
+	RequestParams,
+	SmolderParams,
+	Style,
+	YoungAir,
+	Youth,
+} from "@/ui/art/surfaces/types"
 import { CARBON_TOKENS, LIQUID_TOKENS, PLANET_TOKENS, YOUNG_TOKENS } from "@/ui/components/planet-tokens"
 import { TOKENS } from "@/ui/components/tokens"
 import type { Colors, Impact, Kind, SurfaceParams } from "@/ui/workers/surfaces/types"
@@ -82,7 +95,7 @@ function colorOf(world: World): string {
 	return (world.water > 0.5 && liquid ? liquid : (_soot(world) ?? _look(world))).color
 }
 
-function _frost({ type, thaw, lock }: World): number {
+function _frost({ type, thaw, lock }: FrostParams): number {
 	const { polar, arid, locked, least } = STYLE.climate
 	const caps = lock === TIDES.STAR ? locked : type === ARID ? arid : polar
 	return Math.max(least, caps.edge.min + (caps.edge.max - caps.edge.min) * ((thaw - caps.thaw.min) / (caps.thaw.max - caps.thaw.min)))
@@ -142,6 +155,7 @@ function request({ world, rings, light, radius }: RequestParams): SurfaceParams 
 	if (living) {
 		rolled.sea = world.water
 		rolled.frost = Math.max(_frost(world), rolled.rime ?? least)
+		rolled.hoar = Math.min(rolled.frost, _frost({ ...world, thaw: world.surface - CLIMATE.FREEZING[WATER]! }))
 		rolled.cold = _share(cold.from, cold.to, world.surface)
 		rolled.cover = Math.max(hazy, rolled.cover! * thickness * (breath.least + (1 - breath.least) * _share(breath.from, breath.to, world.surface)))
 	}

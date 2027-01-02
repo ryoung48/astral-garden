@@ -30,6 +30,7 @@ const EARTH = {
 	stress: 25,
 	surge: 0.8,
 	bombarded: false,
+	colliding: false,
 }
 
 test("Earth is a garden world and airless or scorching versions are not", () => {
@@ -77,10 +78,10 @@ test("only worlds with solid ground have a crust, and every crust turns up", () 
 	const seen = new Set<number>()
 	let wrong = 0
 	for (const ref of worlds) {
-		const { crust, residual, flexing, surge, tides, stress } = SURVEY.quakes(ref)
+		const { crust, residual, flexing, surge, impact, tides, stress } = SURVEY.quakes(ref)
 		const { kind } = ENTITIES.worldOf(ref)
 		if ((crust !== SEISMOLOGY.NONE) !== (kind === PLANET.DWARF || kind === PLANET.TERRESTRIAL)) wrong++
-		if (flexing < 0 || surge < 0 || Math.abs((residual + flexing + surge) / (stress || 1) - Math.sign(stress)) > 1e-6) wrong++
+		if (flexing < 0 || surge < 0 || Math.abs((residual + flexing + surge + impact) / (stress || 1) - Math.sign(stress)) > 1e-6) wrong++
 		if (tides.some(({ entity }) => entity === ref.entity)) wrong++
 		seen.add(crust)
 	}
@@ -93,8 +94,8 @@ test("strong seismic activity warms worlds and melts small ones", () => {
 	let heated = 0
 	for (const ref of worlds) {
 		const { kind, type, surface, kelvin } = ENTITIES.worldOf(ref)
-		const { stress } = SURVEY.quakes(ref)
-		if (kind === PLANET.JOVIAN || stress < 500) continue
+		const { stress, impact } = SURVEY.quakes(ref)
+		if (kind === PLANET.JOVIAN || stress - impact < 500) continue
 		heated++
 		if (surface < 499) wrong++
 		if (kind === PLANET.DWARF && stress > 1001 && type !== PLANET.MELTBALL) wrong++

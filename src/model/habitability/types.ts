@@ -12,6 +12,7 @@ export type Setting = {
 	stress: number
 	surge: number
 	bombarded: boolean
+	colliding: boolean
 }
 
 export type AirParams = Pick<Setting, "air" | "thickness">

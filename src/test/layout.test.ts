@@ -7,20 +7,19 @@ import type { Stars } from "@/model/star/types"
 import { ENTITIES } from "@/model/system/entities"
 import { SYSTEM_STATS } from "@/model/system/stats"
 import type { System } from "@/model/system/types"
-import { YOUTH } from "@/model/youth"
+import { GPU_TEST } from "@/test/gpu"
 import { STAT_COLOR } from "@/ui/components/stat-color"
 import { LAYOUT } from "@/ui/system/layout"
 import { TAGS } from "@/ui/system/tags"
-import { GPU_TEST } from "@/test/gpu"
 
 const SLOW_MS = 15_000
 const seed = "starreach"
 const skies = await GPU_TEST.stars({ seed, systems: GPU_TEST.first(6000) })
-const young = GPU_TEST.first(6000).filter((system) => YOUTH.isYoung(stageOf(skies[system]!)))
+const young = GPU_TEST.first(6000).filter((system) => isYoung(skies[system]!))
 const systems = await GPU_TEST.systems({ seed, systems: [...GPU_TEST.first(1000), ...young] })
 
-function stageOf(stars: Stars) {
-	return { protostar: STAR.isProtostar({ stars, star: 0 }), primordial: STAR.isPrimordial({ stars, star: 0 }) }
+function isYoung(stars: Stars): boolean {
+	return STAR.isProtostar({ stars, star: 0 }) || STAR.isPrimordial({ stars, star: 0 })
 }
 
 function orbitsInDisk({ system, moon, planet }: { system: System; moon: number; planet: number }): boolean {

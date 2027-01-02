@@ -10,9 +10,9 @@ import { SEARCH } from "@/model/search"
 import { FACETS } from "@/model/search/facets"
 import { ENTITIES } from "@/model/system/entities"
 import { SYSTEM_STATS } from "@/model/system/stats"
+import { GPU_TEST } from "@/test/gpu"
 import { STAT_COLOR } from "@/ui/components/stat-color"
 import { LAYOUT } from "@/ui/system/layout"
-import { GPU_TEST } from "@/test/gpu"
 
 const seed = "rogues"
 const SYSTEMS = 40_000
@@ -32,8 +32,8 @@ test("about 1 in 100 systems is a rogue planet, and no capital is", async () => 
 
 test("about 6 in 10 rogues are gas giants, mostly small ones, and the rest are large rocky planets", () => {
 	const share = (size: number) => rogues.filter(({ bodies }) => bodies.size[0] === size).length / rogues.length
-	inRange({ value: share(PLANET.SMALL_JOVIAN), from: 0.24, to: 0.36 })
-	inRange({ value: share(PLANET.LARGE_JOVIAN), from: 0.06, to: 0.14 })
+	inRange({ value: share(16), from: 0.24, to: 0.36 })
+	inRange({ value: share(18), from: 0.06, to: 0.14 })
 	const rocky = rogues.filter(({ bodies }) => bodies.kind[0] !== PLANET.JOVIAN)
 	inRange({ value: rocky.length / rogues.length, from: 0.34, to: 0.46 })
 	expect(rocky.every(({ bodies }) => bodies.kind[0] === PLANET.TERRESTRIAL && bodies.size[0]! >= 10 && bodies.size[0]! <= 15)).toBe(true)
@@ -128,7 +128,7 @@ test("hydrogen air holds in heat as published models of dark worlds found", () =
 		const surface = leaking * CLIMATE.blanket({ air: ATMOSPHERE.GAS, pressure, gravity: 1 })
 		inRange({ value: surface, from: 250, to: 300 })
 	}
-	expect(CLIMATE.blanket({ air: ATMOSPHERE.EXOTIC, pressure: 100, gravity: 1 })).toBe(1)
+	expect(CLIMATE.blanket({ air: ATMOSPHERE.AIRS.indexOf("exotic"), pressure: 100, gravity: 1 })).toBe(1)
 })
 
 test("the temperature tooltip adds up to the average", () => {

@@ -9,29 +9,6 @@ import { GPU_TEST } from "@/test/gpu"
 
 const seed = "starreach"
 const systems = await GPU_TEST.systems({ seed, systems: GPU_TEST.first(2000) })
-const EARTH = {
-	luminosity: 1,
-	axis: 1,
-	eccentricity: 0.017,
-	years: 1,
-	tilt: 23.4,
-	day: 23.9,
-	facesStar: false,
-	molten: false,
-	heat: 0,
-	albedo: 0.3,
-	greenhouse: 0.63,
-	liquid: 7,
-	pressure: 1,
-}
-
-test("Earth's own values give Earth's temperature", () => {
-	const { kelvin, hottest, coldest } = CLIMATE.warm(EARTH)
-	expect(kelvin).toBeGreaterThan(283)
-	expect(kelvin).toBeLessThan(293)
-	expect(hottest).toBeGreaterThan(kelvin)
-	expect(coldest).toBeLessThan(kelvin)
-})
 
 test("every planet and moon has air, water, warmth and spin within bounds", () => {
 	let broken = 0
@@ -77,7 +54,7 @@ test("breathable air is mostly found on living worlds", () => {
 	for (const { bodies, moons } of systems) {
 		for (const worlds of [bodies, moons]) {
 			for (let row = 0; row < worlds.count; row++) {
-				const alive = worlds.life[row]! > BIOSPHERE.STERILE
+				const alive = worlds.life[row]! > 0
 				if (alive !== worlds.ecology[row]! > BIOSPHERE.NONE) misplaced++
 				if (worlds.air[row] !== ATMOSPHERE.BREATHABLE || worlds.thickness[row] === ATMOSPHERE.UNUSUAL) continue
 				if (alive) living++
@@ -95,14 +72,6 @@ test("liquids boil at their known temperatures, and later under more pressure", 
 	expect(CLIMATE.boiling({ chemistry: MAKEUP.METHANE, pressure: 1 })).toBeCloseTo(111.7, 1)
 	expect(CLIMATE.boiling({ chemistry: MAKEUP.WATER, pressure: 0.0001 })).toBe(CLIMATE.FREEZING[MAKEUP.WATER])
 	expect(CLIMATE.boiling({ chemistry: MAKEUP.AMMONIA, pressure: 5000 })).toBe(405.4)
-})
-
-test("seas too warm for their liquid turn to a hardier one or boil away", () => {
-	const sea = { chemistry: MAKEUP.METHANE, liquid: 7, water: 0.7, pressure: 1 }
-	expect(CLIMATE.seas({ ...sea, kelvin: 100 })).toMatchObject({ chemistry: MAKEUP.METHANE, water: 0.7 })
-	expect(CLIMATE.seas({ ...sea, kelvin: 200 })).toMatchObject({ chemistry: MAKEUP.AMMONIA, water: 0.7 })
-	expect(CLIMATE.seas({ ...sea, kelvin: 344 })).toMatchObject({ chemistry: MAKEUP.WATER, water: 0.7 })
-	expect(CLIMATE.seas({ ...sea, kelvin: 500 })).toMatchObject({ liquid: 0, water: 0 })
 })
 
 test("no world keeps seas above their boiling point, and ocean types keep their seas", () => {

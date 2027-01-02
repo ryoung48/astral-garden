@@ -1,7 +1,7 @@
 import { SEARCH } from "@/model/search"
-import type { Span } from "@/shared/span/types"
 import type { Found, PartParams, SearchPart } from "@/model/search/types"
 import { SPAN } from "@/shared/span"
+import type { Span } from "@/shared/span/types"
 import { WORKER } from "@/ui/workers/client"
 import { GENERATOR_WORKER } from "@/ui/workers/generator"
 import type { SearchCommand, SearchHandle, SearchParams } from "@/ui/workers/search/types"

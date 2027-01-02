@@ -4,20 +4,22 @@ import { BIOSPHERE } from "@/model/biosphere"
 import { MAKEUP } from "@/model/climate/makeup"
 import { HABITABILITY } from "@/model/habitability"
 import { SPECTRUM } from "@/model/star/spectrum"
-import { HOMEWORLD } from "@/model/system/homeworld"
 import { SYSTEM_STATS } from "@/model/system/stats"
 import { SURVEY } from "@/model/system/survey"
+import type { System } from "@/model/system/types"
 import { GPU_TEST } from "@/test/gpu"
 
 const seed = "homeworlds"
 const capitals = await GPU_TEST.systems({ seed, systems: GPU_TEST.first(500), homes: GPU_TEST.first(500) })
 
+const bodyOf = ({ bodies }: System) => bodies.ecology.indexOf(BIOSPHERE.HOMEWORLD)
+
 test("every capital has one settled, Sun-like star", () => {
 	for (const { stars } of capitals) {
 		expect(stars.count).toBe(1)
 		expect(stars.luminosityClass[0]).toBe(SPECTRUM.V)
-		expect(stars.spectral[0]).toBeGreaterThanOrEqual(SPECTRUM.F)
-		expect(stars.spectral[0]).toBeLessThanOrEqual(SPECTRUM.K)
+		expect(stars.spectral[0]).toBeGreaterThanOrEqual(SPECTRUM.IDS.indexOf("F"))
+		expect(stars.spectral[0]).toBeLessThanOrEqual(SPECTRUM.IDS.indexOf("K"))
 		expect(stars.age[0]).toBeGreaterThanOrEqual(3)
 		expect(stars.age[0]).toBeLessThanOrEqual(8)
 	}
@@ -26,7 +28,7 @@ test("every capital has one settled, Sun-like star", () => {
 test("every capital has exactly one homeworld, a mild garden world with clean air and seas", () => {
 	for (const system of capitals) {
 		const { ecology, life } = system.bodies
-		const body = HOMEWORLD.bodyOf(system)
+		const body = bodyOf(system)
 		const ref = { system, entity: system.stars.count + body }
 		const setting = SURVEY.setting(ref)
 		expect(ecology.filter((other) => other === BIOSPHERE.HOMEWORLD)).toHaveLength(1)
@@ -38,7 +40,8 @@ test("every capital has exactly one homeworld, a mild garden world with clean ai
 		expect(system.bodies.day[body]).toBeLessThanOrEqual(72)
 		expect(setting.liquid).toBeGreaterThanOrEqual(3)
 		expect(system.bodies.chemistry[body]).toBe(MAKEUP.WATER)
-		expect(BIOSPHERE.isTemperate(setting.kelvin)).toBe(true)
+		expect(setting.kelvin).toBeGreaterThanOrEqual(279)
+		expect(setting.kelvin).toBeLessThanOrEqual(303)
 		expect(SYSTEM_STATS.kind(ref)).toBe("Tectonic")
 	}
 })
@@ -46,5 +49,5 @@ test("every capital has exactly one homeworld, a mild garden world with clean ai
 test("a capital's stars match on the map and in its system, and other systems have no homeworld", async () => {
 	const some = GPU_TEST.first(50)
 	expect(await GPU_TEST.stars({ seed, systems: some, homes: some })).toEqual(capitals.slice(0, 50).map(({ stars }) => stars))
-	for (const system of await GPU_TEST.systems({ seed, systems: some })) expect(HOMEWORLD.bodyOf(system)).toBe(-1)
+	for (const system of await GPU_TEST.systems({ seed, systems: some })) expect(bodyOf(system)).toBe(-1)
 })

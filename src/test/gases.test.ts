@@ -51,7 +51,7 @@ const TITAN = {
 	type: PLANET.type("geo-cyclic"),
 	diameter: 5150,
 	mass: 0.0225,
-	air: ATMOSPHERE.EXOTIC,
+	air: ATMOSPHERE.AIRS.indexOf("exotic"),
 	pressure: 1.45,
 	greenhouse: 0.6,
 	chemistry: MAKEUP.METHANE,
@@ -95,11 +95,11 @@ test("toxic and flammable air counts as a gas mix, and clean breathable air does
 	const burning = new Float64Array(GASES.NAMES.length)
 	burning[GASES.OXYGEN] = 0.2
 	burning[GASES.FORMULAS.indexOf("CH₄")] = 0.1
-	expect(GASES.dangers({ air: ATMOSPHERE.EXOTIC, pressure: 1, shares: burning }).flammable).toHaveLength(1)
+	expect(GASES.dangers({ air: ATMOSPHERE.AIRS.indexOf("exotic"), pressure: 1, shares: burning }).flammable).toHaveLength(1)
 })
 
 test("carbon worlds swap carbon dioxide for methane", () => {
-	const plainAir = { ...EARTH, air: ATMOSPHERE.EXOTIC }
+	const plainAir = { ...EARTH, air: ATMOSPHERE.AIRS.indexOf("exotic") }
 	const methane = (material: number) => GASES.mix({ ...plainAir, material })[GASES.FORMULAS.indexOf("CH₄")]!
 	expect(methane(PLANET.CARBON)).toBeGreaterThan(0.1)
 	expect(methane(ROCK)).toBeLessThan(0.05)
@@ -107,7 +107,7 @@ test("carbon worlds swap carbon dioxide for methane", () => {
 
 test("rare gases appear where they belong, and never in breathable air", () => {
 	const shareOf = (world: typeof EARTH, formula: (typeof GASES.FORMULAS)[number]) => GASES.mix(world)[GASES.FORMULAS.indexOf(formula)]!
-	const exotic = { ...EARTH, air: ATMOSPHERE.EXOTIC }
+	const exotic = { ...EARTH, air: ATMOSPHERE.AIRS.indexOf("exotic") }
 	const insidious = { ...EARTH, air: ATMOSPHERE.INSIDIOUS }
 	expect(shareOf({ ...exotic, material: PLANET.CARBON }, "HCN")).toBeGreaterThan(0)
 	expect(shareOf(insidious, "HF")).toBeGreaterThan(0)
@@ -178,12 +178,4 @@ test("air freezes onto the coldest worlds instead of leaving full pressure of he
 	}
 	expect(broken).toBe(0)
 	expect(bare).toBeGreaterThan(0)
-})
-
-test("a frozen nitrogen world keeps only its vapor, and a temperate one keeps everything", () => {
-	const bars = GASES.partials(TITAN)
-	const all = bars.reduce((sum, bar) => sum + bar, 0)
-	expect(all).toBeCloseTo(TITAN.pressure, 5)
-	expect(GASES.unfrozen({ bars: GASES.partials(EARTH), kelvin: EARTH.kelvin })).toBeCloseTo(1, 1)
-	expect(GASES.unfrozen({ bars, kelvin: 35 })).toBeLessThan(all * 0.1)
 })

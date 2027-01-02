@@ -4,8 +4,8 @@ import { MAKEUP } from "@/model/climate/makeup"
 import { PLANET } from "@/model/planet"
 import { ENTITIES } from "@/model/system/entities"
 import { TIDES } from "@/model/tides"
-import { SURFACES } from "@/ui/art/surfaces"
 import { GPU_TEST } from "@/test/gpu"
+import { SURFACES } from "@/ui/art/surfaces"
 
 const worlds = (await GPU_TEST.systems({ seed: "surfaces", systems: GPU_TEST.first(400) })).flatMap((system) =>
 	Array.from({ length: ENTITIES.count(system) }, (_, entity) => ({ system, entity }))
@@ -67,7 +67,7 @@ test("geo-cyclics change with their air and geo-tidals with their liquid", () =>
 		const world = worlds.find(({ type }) => PLANET.TYPES[type] === look)!
 		return SURFACES.request({ world: { ...world, ...change }, rings: null, light: 0, radius: 10 }).colors.ramp!.join()
 	}
-	expect(palette("geo-cyclic", { air: ATMOSPHERE.TRACE })).not.toBe(palette("geo-cyclic", { air: ATMOSPHERE.EXOTIC }))
+	expect(palette("geo-cyclic", { air: ATMOSPHERE.TRACE })).not.toBe(palette("geo-cyclic", { air: ATMOSPHERE.AIRS.indexOf("exotic") }))
 	const liquids = (["water", "ammonia", "methane"] as const).map((name) => palette("geo-tidal", { surface: 90, chemistry: MAKEUP.CHEMISTRIES.indexOf(name) }))
 	expect(new Set(liquids).size).toBe(liquids.length)
 })

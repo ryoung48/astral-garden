@@ -1,6 +1,3 @@
-import type { RegionRef } from "@/model/system/regions/types"
-import type { Rng } from "@/shared/random/types"
-
 export type Belts = {
 	count: number
 	body: Uint16Array
@@ -13,19 +10,5 @@ export type Belts = {
 	bulk: Uint8Array
 	richness: Uint8Array
 }
-
-export type BeltParams = RegionRef & {
-	rng: Rng
-	belts: Belts
-	body: number
-	axis: number
-	spread: number
-	age: number
-	besideGiant: boolean
-	outermost: boolean
-	vast: boolean
-}
-
-export type ShareParams = { rng: Rng; base: Uint8Array; die: Float64Array; row: number }
 
 export type BeltRef = { belts: Belts; belt: number }

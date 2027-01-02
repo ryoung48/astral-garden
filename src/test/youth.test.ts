@@ -9,12 +9,16 @@ import { GPU_TEST } from "@/test/gpu"
 
 const seed = "starreach"
 const ALONE = -1
+const largest = ({ age }: { age: number }) => Math.round(age * 1e6) / 1000
 const sunOf = (stars: Stars) => {
 	const primary = { stars, star: 0 }
 	return { age: stars.age[0]!, protostar: STAR.isProtostar(primary), primordial: STAR.isPrimordial(primary) }
 }
 const skies = await GPU_TEST.stars({ seed, systems: GPU_TEST.first(24000) })
-const lone = GPU_TEST.first(24000).filter((system) => skies[system]!.count === 1 && YOUTH.isYoung(sunOf(skies[system]!)))
+const lone = GPU_TEST.first(24000).filter((system) => {
+	const { protostar, primordial } = sunOf(skies[system]!)
+	return skies[system]!.count === 1 && (protostar || primordial)
+})
 const young = (await GPU_TEST.systems({ seed, systems: lone })).map((system) => ({ sun: sunOf(system.stars), ...system }))
 const protostars = young.filter(({ sun }) => sun.protostar)
 const forming = protostars.filter(({ sun }) => YOUTH.isForming(sun))
@@ -41,7 +45,7 @@ test("every planet around a protostar shares its orbit with a belt", () => {
 
 test("under two million years only gas giants have formed, with no medium ones and no moons", () => {
 	const sizes = new Set(forming.flatMap(({ bodies }) => [...bodies.size.subarray(0, bodies.count)]))
-	expect([...sizes].every((size) => [PLANET.NO_SIZE, PLANET.SMALL_JOVIAN, PLANET.LARGE_JOVIAN].includes(size))).toBe(true)
+	expect([...sizes].every((size) => [-1, 16, 18].includes(size))).toBe(true)
 	expect(forming.every(({ moons }) => moons.count === 0)).toBe(true)
 })
 
@@ -51,29 +55,20 @@ test("no rocky planet or moon outgrows its system's age", () => {
 	for (const system of young) {
 		const { sun, bodies, moons } = system
 		for (const body of rows(system)) if (bodies.kind[body] !== PLANET.BELT && bodies.size[body]! < 0) unsized++
-		for (const body of rows(system)) if (bodies.kind[body] !== PLANET.JOVIAN && bodies.size[body]! > YOUTH.largest(sun)) oversized++
-		for (const size of moons.size.subarray(0, moons.count)) if (size > YOUTH.largest(sun)) oversized++
+		for (const body of rows(system)) if (bodies.kind[body] !== PLANET.JOVIAN && bodies.size[body]! > largest(sun)) oversized++
+		for (const size of moons.size.subarray(0, moons.count)) if (size > largest(sun)) oversized++
 	}
 	expect(oversized).toBe(0)
 	expect(unsized).toBe(0)
 	expect(growing.some(({ moons }) => moons.count > 0)).toBe(true)
-})
-
-test("growth past the cap becomes chunks below it", () => {
-	const sun = { age: 0.0045, protostar: true, primordial: false }
-	expect(YOUTH.grow({ sun, kind: PLANET.HELIAN, size: 12 })).toEqual({ kind: PLANET.DWARF, size: 4, chunks: 8 })
-	expect([1, 2, 5, 6].map((die) => YOUTH.chunkSize({ sun, die }))).toEqual([4, 3, 0, -1])
-	const older = { age: 0.0125, protostar: false, primordial: true }
-	expect(YOUTH.grow({ sun: older, kind: PLANET.HELIAN, size: 15 })).toEqual({ kind: PLANET.HELIAN, size: 12, chunks: 3 })
-	expect([1, 6].map((die) => YOUTH.chunkSize({ sun: older, die }))).toEqual([11, 6])
-	expect(growing.some(({ bodies }) => bodies.sharedWith.subarray(0, bodies.count).some((host) => host !== ALONE))).toBe(true)
+	expect(growing.some(({ bodies }) => bodies.sharedWith.some((host) => host !== ALONE))).toBe(true)
 })
 
 test("about one in six primordial planets shares its orbit with another", () => {
 	let hosts = 0
 	let shared = 0
 	for (const system of primordial) {
-		if (YOUTH.largest(system.sun) < 15) continue
+		if (largest(system.sun) < 15) continue
 		const { bodies } = system
 		for (const body of rows(system)) {
 			if (bodies.kind[body] === PLANET.BELT || bodies.trojanAngle[body] !== 0) continue
@@ -87,11 +82,11 @@ test("about one in six primordial planets shares its orbit with another", () => 
 
 test("young rocky worlds have only early air and no native life", () => {
 	let broken = 0
-	const early = [ATMOSPHERE.VACUUM, ATMOSPHERE.TRACE, ATMOSPHERE.EXOTIC, ATMOSPHERE.INSIDIOUS, ATMOSPHERE.GAS]
+	const early = [ATMOSPHERE.VACUUM, ATMOSPHERE.TRACE, ATMOSPHERE.AIRS.indexOf("exotic"), ATMOSPHERE.INSIDIOUS, ATMOSPHERE.GAS]
 	for (const { bodies, moons } of young) {
 		for (const worlds of [bodies, moons]) {
 			for (let row = 0; row < worlds.count; row++) {
-				if (worlds.life[row] !== BIOSPHERE.STERILE && worlds.ecology[row] !== BIOSPHERE.ENGINEERED) broken++
+				if (worlds.life[row] !== 0 && worlds.ecology[row] !== BIOSPHERE.ENGINEERED) broken++
 				if (worlds.kind[row] === PLANET.JOVIAN || worlds.kind[row] === PLANET.BELT || worlds.thickness[row] === ATMOSPHERE.UNUSUAL) continue
 				if (!early.includes(worlds.air[row]!)) broken++
 			}

@@ -41,7 +41,7 @@ test("each air hazard costs habitability, and only in breathable air", () => {
 	const costs = ATMOSPHERE.HAZARDS.map((_, hazard) => clean - HABITABILITY.score({ ...EARTH, hazards: 1 << hazard }))
 	expect(costs).toEqual([3, 1, 3, 3, 2, 1, 2, 4])
 	expect(HABITABILITY.score({ ...EARTH, hazards: ATMOSPHERE.GAS_MIX | ATMOSPHERE.SULPHUR })).toBe(clean - 5)
-	const exotic = { ...EARTH, air: ATMOSPHERE.EXOTIC }
+	const exotic = { ...EARTH, air: ATMOSPHERE.AIRS.indexOf("exotic") }
 	expect(HABITABILITY.score({ ...exotic, hazards: ATMOSPHERE.GAS_MIX })).toBe(HABITABILITY.score(exotic))
 })
 
@@ -95,7 +95,7 @@ test("strong seismic activity warms worlds and melts small ones", () => {
 		if (kind === PLANET.JOVIAN || stress < 500) continue
 		heated++
 		if (surface < 499) wrong++
-		if (kind === PLANET.DWARF && stress > 1001 && type !== PLANET.MELTBALL) wrong++
+		if (kind === PLANET.DWARF && stress > 1001 && type !== PLANET.type("meltball")) wrong++
 		if (!Number.isFinite(surface + kelvin)) wrong++
 	}
 	expect(heated).toBeGreaterThan(0)
@@ -108,7 +108,7 @@ test("carbon worlds are rare, never breathable and never around hot young stars"
 	expect(carbon.length / rocky.length).toBeGreaterThan(0.004)
 	expect(carbon.length / rocky.length).toBeLessThan(0.02)
 	expect(carbon.some((ref) => ENTITIES.worldOf(ref).air === ATMOSPHERE.BREATHABLE)).toBe(false)
-	expect(carbon.some(({ system: { stars } }) => stars.count === 1 && stars.spectral[0]! < SPECTRUM.F)).toBe(false)
+	expect(carbon.some(({ system: { stars } }) => stars.count === 1 && stars.spectral[0]! < SPECTRUM.IDS.indexOf("F"))).toBe(false)
 })
 
 test("good worlds exist but are rare", () => {

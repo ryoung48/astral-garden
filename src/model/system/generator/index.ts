@@ -184,4 +184,4 @@ async function stars(params: GenerateParams): Promise<Batch> {
 	return _collect({ ...params, tries: _firstTries(params), stages: ["stars"] })
 }
 
-export const GENERATOR = { MOST_AT_ONCE, device, create, stars, systems }
+export const GENERATOR = { device, create, stars, systems }

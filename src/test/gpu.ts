@@ -1,8 +1,8 @@
 import { create, globals } from "webgpu"
-import type { System } from "@/model/system/types"
 import { GENERATOR } from "@/model/system/generator"
 import { DECODE } from "@/model/system/generator/decode"
 import type { Batch } from "@/model/system/generator/types"
+import type { System } from "@/model/system/types"
 import { SPAN } from "@/shared/span"
 
 type Wanted = { seed: string; systems: Iterable<number>; homes?: Iterable<number> }
@@ -16,8 +16,11 @@ async function _start() {
 	return GENERATOR.create(await GENERATOR.device(gpu))
 }
 
-
-async function _each<T>({ seed, systems, homes = [] }: Wanted, build: typeof GENERATOR.systems, decode: (ref: { batch: Batch; at: number }) => T): Promise<T[]> {
+async function _each<T>(
+	{ seed, systems, homes = [] }: Wanted,
+	build: typeof GENERATOR.systems,
+	decode: (ref: { batch: Batch; at: number }) => T,
+): Promise<T[]> {
 	const wanted = Int32Array.from(systems)
 	const found: T[] = []
 	for (const { first, count } of SPAN.split({ total: wanted.length, size: PART_SIZE })) {

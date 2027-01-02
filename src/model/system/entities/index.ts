@@ -5,14 +5,11 @@ import { PLANET } from "@/model/planet"
 import { RINGS } from "@/model/rings"
 import type { Rings } from "@/model/rings/types"
 import { STAR } from "@/model/star"
-import type { Stars } from "@/model/star/types"
 import type { DesignationParams, EntityRef, Sun, World, WorldRow } from "@/model/system/entities/types"
 import { REGIONS } from "@/model/system/regions"
-import type { Regions } from "@/model/system/regions/types"
 import type { System } from "@/model/system/types"
 import { TEXT } from "@/shared/text"
 
-const regionsByStars = new WeakMap<Stars, Regions>()
 const NONE = -1
 const FIRST_LETTER = 65
 const FIRST_PLANET_LETTER = 98
@@ -89,20 +86,11 @@ function sharersOf({ system, entity }: EntityRef): number[] {
 	return Array.from({ length: count(system) }, (_, other) => other).filter((other) => sharedHost({ system, entity: other }) === entity)
 }
 
-function _regionsOf(stars: Stars): Regions {
-	const known = regionsByStars.get(stars)
-	if (known) return known
-	const regions = REGIONS.of(stars)
-	regionsByStars.set(stars, regions)
-	return regions
-}
-
 function sunOf(ref: EntityRef): Sun {
-	const { stars, bodies, moons } = ref.system
+	const { stars, regions, bodies, moons } = ref.system
 	const body = isMoon(ref) ? moons.body[moonOf(ref)]! : bodyOf(ref)
 	const place = { axis: bodies.axis[body]!, eccentricity: bodies.eccentricity[body]!, age: bodies.age[body]! }
 	if (isAdrift(ref.system)) return { ...place, mass: 0, luminosity: 0, protostar: false }
-	const regions = _regionsOf(stars)
 	const region = regions.center.indexOf(bodies.center[body]!)
 	const host = regions.host[region]!
 	return {

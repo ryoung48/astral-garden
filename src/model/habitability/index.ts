@@ -74,8 +74,4 @@ function label(points: number): string {
 	return LABELS[rank(points)]!
 }
 
-function isGarden(points: number): boolean {
-	return points > LABEL_ABOVE.at(-1)!
-}
-
-export const HABITABILITY = { BASE, FACTORS, LABELS, modifiers, score, rank, label, isGarden }
+export const HABITABILITY = { BASE, FACTORS, LABELS, modifiers, score, rank, label }

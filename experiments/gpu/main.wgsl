@@ -339,7 +339,7 @@ const CARBON_DIE = array<f32, 13>(0, 0.5, 1, 1, 1, 2, 5, 5, 5, 5, 5, 5, 5);
 fn addBelt(r: ptr<function, u32>, g: Region, slot: i32, axis: f32) {
 	let number = numberOf(axis);
 	let beyond = number - numberOf(sqrt(g.lum));
-	let row = clamp(two(r) + select(select(0, 4, beyond > 2.0), -4, beyond < 0.0), 0, 12);
+	let row = clamp(two(r) + select(select(0, 4, beyond > 2.00002), -4, beyond < -0.00002), 0, 12);
 	var metal = METAL_BASE[row] + i32(ceil(f32(d6(r)) * METAL_DIE[row]));
 	var stone = STONE_BASE[row] + i32(ceil(f32(d6(r)) * STONE_DIE[row]));
 	var carbon = CARBON_BASE[row] + i32(ceil(f32(d6(r)) * CARBON_DIE[row]));

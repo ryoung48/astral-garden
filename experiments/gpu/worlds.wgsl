@@ -180,7 +180,7 @@ fn walk(r: ptr<function, u32>, first: i32, steps: i32, start: f32, spread0: f32,
 				number = select(from_, to, direction > 0.0);
 				spread += to - from_;
 			}
-			if (direction * (number - limit) > 0.0) { fits = false; break; }
+			if (direction * (number - limit) > 0.00002) { fits = false; break; }
 			L[s].number = number; L[s].spread = spread;
 		}
 		if (fits) { return; }
@@ -339,7 +339,7 @@ struct Ground { material: i32, density: f32 }
 fn rollGround(r: ptr<function, u32>, size: i32, axis: f32) -> Ground {
 	if (size >= 16) { return Ground(6, uni(r, 0.08, 0.35)); }
 	let beyond = numberOf(axis) - numberOf(sqrt(sun.lum));
-	var roll = two(r) + select(-1 - i32(floor(beyond)), 1, beyond <= 0.0);
+	var roll = two(r) + select(-1 - i32(floor(beyond + 0.00002)), 1, beyond <= 0.00002);
 	if (size <= 4) { roll -= 1; } else if (size >= 10) { roll += 3; } else if (size >= 6) { roll += 1; }
 	if (sun.age > 10.0) { roll -= 1; }
 	let m = select(select(select(select(select(5, 4, roll <= 14), 3, roll <= 11), 2, roll <= 6), 1, roll <= 2), 0, roll <= -4);

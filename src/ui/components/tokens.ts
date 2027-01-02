@@ -165,6 +165,12 @@ export const TOKENS = {
 			night: "#050814",
 			shadow: { color: "#03050c8c", widths: [0.94, 0.98, 1.02], least: 0.05 },
 		},
+		collision: {
+			margin: 1.3,
+			mostPixels: 1024,
+			blaze: ["#7a1e08", "#f0641c", "#ffc266", "#fff6dc"],
+			rock: ["#1a1210", "#6e5a4c"],
+		},
 		surface: {
 			reach: 1.08,
 			cloud: "#eeeeee",

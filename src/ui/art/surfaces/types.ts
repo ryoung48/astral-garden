@@ -1,4 +1,5 @@
 import type { MAKEUP } from "@/model/climate/makeup"
+import type { Collision } from "@/model/collision/types"
 import type { PLANET } from "@/model/planet"
 import type { Rings } from "@/model/rings/types"
 import type { World } from "@/model/system/entities/types"
@@ -35,10 +36,12 @@ export type SmolderParams = { world: World; youth: Youth; thickness: number; rng
 
 export type Liquid = { color: string; air: string; cloud: string; ramp: string[]; water: string[]; snow: string[]; ice: string[] }
 
-export type Globe = { surface: ImageBitmap; rings: RingArt | null }
+export type Globe = { surface: ImageBitmap; reach: number; rings: RingArt | null }
 
 export type Surfaces = ReadonlyMap<number, Globe>
 
 export type RequestParams = { world: World; rings: Rings | null; light: number; radius: number }
+
+export type ImpactParams = { collision: Collision; light: number; radius: number }
 
 export type DrawParams = { ctx: CanvasRenderingContext2D; color: string; light: number; globe: Globe | undefined }

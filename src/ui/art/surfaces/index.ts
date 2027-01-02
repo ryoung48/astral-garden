@@ -1,17 +1,18 @@
 import { ATMOSPHERE } from "@/model/atmosphere"
 import { CLIMATE } from "@/model/climate"
 import { MAKEUP } from "@/model/climate/makeup"
+import type { Collision } from "@/model/collision/types"
 import { PLANET } from "@/model/planet"
 import type { World } from "@/model/system/entities/types"
 import { TIDES } from "@/model/tides"
 import { RANDOM } from "@/shared/random"
 import { RING_ART } from "@/ui/art/rings"
-import type { Band, DrawParams, Liquid, Look, PlanetLook, RequestParams, SmolderParams, Style, YoungAir, Youth } from "@/ui/art/surfaces/types"
+import type { Band, DrawParams, ImpactParams, Liquid, Look, PlanetLook, RequestParams, SmolderParams, Style, YoungAir, Youth } from "@/ui/art/surfaces/types"
 import { CARBON_TOKENS, LIQUID_TOKENS, PLANET_TOKENS, YOUNG_TOKENS } from "@/ui/components/planet-tokens"
 import { TOKENS } from "@/ui/components/tokens"
-import type { Colors, Kind, SurfaceParams } from "@/ui/workers/surfaces/types"
+import type { Colors, Impact, Kind, SurfaceParams } from "@/ui/workers/surfaces/types"
 
-const { surface: STYLE, rings: ringStyle, planetShadow } = TOKENS.system
+const { surface: STYLE, collision: COLLISION_STYLE, rings: ringStyle, planetShadow } = TOKENS.system
 const STYLES = PLANET_TOKENS satisfies Record<PlanetLook, object> as Record<PlanetLook, object> as Record<PlanetLook, Style>
 const LIQUIDS: Partial<Record<string, Liquid>> = LIQUID_TOKENS
 const DEGREE = Math.PI / 180
@@ -27,6 +28,10 @@ const YOUNG_AIRS: Partial<Record<string, YoungAir[]>> = YOUNG_TOKENS.airs
 const SEEDS = 2 ** 31
 
 const _share = (from: number, to: number, value: number) => Math.max(0, Math.min(1, (value - from) / (to - from)))
+
+function _pixels(radius: number): number {
+	return STYLE.pixels.find(({ upTo }) => radius <= upTo)!.size
+}
 
 function _youth({ type, age, crusted, kelvin, water }: World): Youth | null {
 	const { until, scarred, hot } = STYLE.young
@@ -141,7 +146,7 @@ function request({ world, rings, light, radius }: RequestParams): SurfaceParams 
 		rolled.cover = Math.max(hazy, rolled.cover! * thickness * (breath.least + (1 - breath.least) * _share(breath.from, breath.to, world.surface)))
 	}
 	return {
-		pixels: STYLE.pixels.find(({ upTo }) => radius <= upTo)!.size,
+		pixels: _pixels(radius),
 		kind,
 		seed,
 		dials: { ...rolled, thick: smoke ? STYLE.young.thick : clouds, iced: Number(world.frozen || (kind === "restless" && world.thaw < 0)) },
@@ -159,11 +164,23 @@ function request({ world, rings, light, radius }: RequestParams): SurfaceParams 
 	}
 }
 
+function span({ size, apart }: Collision): number {
+	return ((1 + apart + size) / 2) * COLLISION_STYLE.margin
+}
+
+function impact({ collision, light, radius }: ImpactParams): Impact {
+	const { partner, size, apart, angle, toward } = collision
+	const reach = span(collision)
+	const other = request({ world: partner, rings: null, light, radius: radius * size })
+	const pixels = Math.min(COLLISION_STYLE.mostPixels, Math.round((_pixels(radius) * reach) / STYLE.reach))
+	return { other, size, apart, angle, toward, reach, pixels }
+}
+
 function draw({ ctx, color, light, globe }: DrawParams): void {
 	if (globe) {
 		if (globe.rings) RING_ART.behind({ ctx, art: globe.rings })
 		ctx.imageSmoothingQuality = "high"
-		ctx.drawImage(globe.surface, -STYLE.reach, -STYLE.reach, 2 * STYLE.reach, 2 * STYLE.reach)
+		ctx.drawImage(globe.surface, -globe.reach, -globe.reach, 2 * globe.reach, 2 * globe.reach)
 		if (globe.rings) RING_ART.inFront({ ctx, art: globe.rings })
 		return
 	}
@@ -177,4 +194,4 @@ function draw({ ctx, color, light, globe }: DrawParams): void {
 	}
 }
 
-export const SURFACES = { colorOf, request, draw }
+export const SURFACES = { REACH: STYLE.reach, colorOf, span, request, impact, draw }

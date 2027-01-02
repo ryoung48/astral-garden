@@ -1,5 +1,6 @@
 import { BAKED } from "@/ui/workers/surfaces/shaders/baked"
 import { CLOUDY } from "@/ui/workers/surfaces/shaders/cloudy"
+import { COLLIDED } from "@/ui/workers/surfaces/shaders/collided"
 import { ENVELOPE } from "@/ui/workers/surfaces/shaders/envelope"
 import { ICY } from "@/ui/workers/surfaces/shaders/icy"
 import { LIGHT } from "@/ui/workers/surfaces/shaders/light"
@@ -74,4 +75,4 @@ void main() {
 }
 `
 
-export const SHADERS = { vertex, surface, light: LIGHT.glsl }
+export const SHADERS = { vertex, surface, light: LIGHT.glsl, collided: COLLIDED.glsl }

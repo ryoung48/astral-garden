@@ -2,6 +2,7 @@ import { PLANET } from "@/model/planet"
 import { RINGS } from "@/model/rings"
 import { ENTITIES } from "@/model/system/entities"
 import type { EntityRef } from "@/model/system/entities/types"
+import { SURFACES } from "@/ui/art/surfaces"
 import { TOKENS } from "@/ui/components/tokens"
 import type { ArrangeParams, FinishParams, Layout, LayoutParams, LightParams, SharedOrbitParams, ShownParams } from "@/ui/system/layout/types"
 
@@ -22,7 +23,8 @@ function _radius(ref: EntityRef): number {
 }
 
 function span(ref: EntityRef): number {
-	return ENTITIES.ringsOf(ref)?.outer ?? 1
+	const collision = ENTITIES.collisionOf(ref)
+	return collision ? SURFACES.span(collision) : (ENTITIES.ringsOf(ref)?.outer ?? 1)
 }
 
 function shownRadius({ system, layout, entity, unit }: ShownParams): number {

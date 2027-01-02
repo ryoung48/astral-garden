@@ -1,4 +1,5 @@
 import type { Rings } from "@/model/rings/types"
+import type { Target } from "@/ui/workers/surfaces/gpu/types"
 
 export type Kind = "rocky" | "icy" | "molten" | "baked" | "volcanic" | "living" | "restless" | "veil" | "banded" | "envelope"
 
@@ -30,6 +31,14 @@ export type SurfaceParams = {
 	nod: number
 }
 
+export type Impact = { other: SurfaceParams; size: number; apart: number; angle: number; toward: number; reach: number; pixels: number }
+
+export type DrawParams = { surface: SurfaceParams; impact: Impact | null }
+
 export type Vector = [number, number, number]
 
 export type GlobeParams = Pick<SurfaceParams, "locked" | "spin" | "lean" | "nod"> & { star: Vector }
+
+export type GlobePicture = SurfaceParams & { picture: Target | null }
+
+export type CollideParams = { surface: SurfaceParams; impact: Impact }

@@ -96,7 +96,7 @@ function _walkOnce({ rng, slots, zones, first, steps, start, spread: initial, di
 			number = direction > 0 ? zones.to[zone]! : zones.from[zone]!
 			spread += zones.to[zone]! - zones.from[zone]!
 		}
-		if (direction * (number - limit) > 0) return false
+		if (direction * (number - limit) > 0.00002) return false
 		slots.number[slot] = number
 		slots.spread[slot] = spread
 	}

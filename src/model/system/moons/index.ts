@@ -82,7 +82,7 @@ function _place({ candidates, reach }: PlaceParams): Placed[] {
 			reserved -= moon.radius * 2 + reach.gap
 			const from = Math.max(moon.nearest, INNERMOST + reach.span * RANGE_FROM[range]!, taken + moon.radius + reach.gap)
 			const to = farthest - reserved - moon.radius
-			if (to <= from) continue
+			if (to < from - 0.001) continue
 			const at = Math.min(Math.max(moon.rolled, from), to)
 			placed.push({ ...moon, at })
 			taken = at + moon.radius

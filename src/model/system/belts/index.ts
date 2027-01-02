@@ -39,7 +39,7 @@ function _share({ rng, base, die, row }: ShareParams): number {
 function _compose({ rng, belts, regions, region, axis }: BeltParams): void {
 	const belt = belts.count
 	const beyond = ORBIT.numberOf(axis) - ORBIT.numberOf(ORBIT.habitableAxis(regions.luminosity[region]!))
-	const modifier = beyond < 0 ? -4 : beyond > 2 ? 4 : 0
+	const modifier = beyond < -0.00002 ? -4 : beyond > 2.00002 ? 4 : 0
 	const row = Math.max(0, Math.min(LAST_ROW, DICE.two(rng) + modifier))
 	const metal = _share({ rng, base: METAL_BASE, die: METAL_DIE, row })
 	const stone = _share({ rng, base: STONE_BASE, die: STONE_DIE, row })

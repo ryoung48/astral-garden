@@ -8,6 +8,7 @@ const WORD = 4
 const GROUP = 64
 const CAPITAL_BIT = 2 ** 31
 const TRIES = 32
+const MOST = 8192
 const ROOMIER = 1.25
 const PER_SYSTEM: Room = { bodies: 12, moons: 24, belts: 4 }
 const LEAST: Room = { bodies: 256, moons: 512, belts: 256 }
@@ -118,17 +119,22 @@ async function _attempts({ generator, seed, systems }: GenerateParams): Promise<
 	let open = systems.flatMap(({ capital }, at) => (capital ? [at] : []))
 	for (let first = 0; open.length > 0; first += TRIES) {
 		const tries = open.flatMap((at) => Array.from({ length: TRIES }, (_, step) => ({ at, attempt: first + step })))
-		const asked = _pack(
-			tries.map(({ at }) => systems[at]!),
-			Uint32Array.from(tries, ({ attempt }) => attempt),
-		)
-		const { buffers } = await _roomy({ generator, seed, asked, searching: true })
-		const [held] = await _read({ device: generator.device, parts: [[buffers[1]!, asked.length]] })
-		for (const buffer of buffers) buffer.destroy()
-		const verdicts = new Uint32Array(held!)
+		const verdicts = new Uint8Array(tries.length)
+		for (let from = 0; from < tries.length; from += MOST) {
+			const some = tries.slice(from, from + MOST)
+			const asked = _pack(
+				some.map(({ at }) => systems[at]!),
+				Uint32Array.from(some, ({ attempt }) => attempt),
+			)
+			const { buffers } = await _roomy({ generator, seed, asked, searching: true })
+			const [held] = await _read({ device: generator.device, parts: [[buffers[1]!, asked.length]] })
+			for (const buffer of buffers) buffer.destroy()
+			const answers = new Uint32Array(held!)
+			for (let row = 0; row < some.length; row++) verdicts[from + row] = answers[row * 2]!
+		}
 		const found = new Set<number>()
 		tries.forEach(({ at, attempt }, row) => {
-			if (verdicts[row * 2] !== 1 || found.has(at)) return
+			if (verdicts[row] !== 1 || found.has(at)) return
 			attempts[at] = attempt
 			found.add(at)
 		})
@@ -153,4 +159,4 @@ async function generate({ generator, seed, systems }: GenerateParams): Promise<B
 	return { count: systems.length, systems: heads!, bodies: bodies!, moons: moons!, belts: belts! }
 }
 
-export const GENERATOR = { create, generate }
+export const GENERATOR = { MOST, create, generate }

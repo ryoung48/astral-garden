@@ -73,9 +73,9 @@ function _settle(params: SettleParams): Settled | null {
 	const { regions, region } = params
 	const roll = (axis: number) => PLANET.roll({ ...params, rng: params.rng(), axis, luminosity: regions.luminosity[region]! })
 	const axis = _clear({ ...params, mass: roll(params.axis).mass })
-	if (axis < regions.innermost[region]! || axis > regions.outermost[region]!) return null
+	if (axis < regions.innermost[region]! * 0.99999 || axis > regions.outermost[region]! * 1.00001) return null
 	const planet = roll(axis)
-	return _clear({ ...params, axis, mass: planet.mass }) > axis ? null : { ...planet, axis }
+	return _clear({ ...params, axis, mass: planet.mass }) > axis * 1.000001 ? null : { ...planet, axis }
 }
 
 function _orbit({ rng, stars, bodies, body, host, anomaly, stretch }: OrbitParams): void {

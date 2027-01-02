@@ -186,7 +186,7 @@ function _settle({ worlds, row, sun, axis, eccentricity, years, rng, scorched, g
 	const { place } = frost
 	let { warmth } = frost
 	if (warmth.kelvin > CLIMATE.BOILING_AWAY && worlds.liquid[row] !== MAKEUP.MOLTEN && worlds.kind[row] !== PLANET.JOVIAN) {
-		warmth = CLIMATE.warm({ ...place, molten: true })
+		warmth = CLIMATE.warm({ ...place, liquid: MAKEUP.MOLTEN, molten: true })
 		worlds.liquid[row] = MAKEUP.MOLTEN
 		worlds.water[row] = 0
 		if (blanket > 1 && worlds.kind[row] === PLANET.TERRESTRIAL) worlds.type[row] = TELLURIC

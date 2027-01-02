@@ -1,7 +1,7 @@
 import { DEPOSITS } from "@/model/system/deposits"
 import type { Resource } from "@/model/system/deposits/catalog/types"
 import { TEXT } from "@/shared/text"
-import type { DrawParams, YieldRow } from "@/ui/art/resources/types"
+import type { DrawParams, RowParams, YieldRow } from "@/ui/art/resources/types"
 import { STAT_COLOR } from "@/ui/components/stat-color"
 import { TOKENS } from "@/ui/components/tokens"
 
@@ -20,18 +20,24 @@ const PATHS: Record<Resource, string> = {
 	"engineering research":
 		"M10.5 2 H13.5 L14 4.6 L15.8 5.4 L18 4 L20 6 L18.6 8.2 L19.4 10 L22 10.5 V13.5 L19.4 14 L18.6 15.8 L20 18 L18 20 L15.8 18.6 L14 19.4 L13.5 22 H10.5 L10 19.4 L8.2 18.6 L6 20 L4 18 L5.4 15.8 L4.6 14 L2 13.5 V10.5 L4.6 10 L5.4 8.2 L4 6 L6 4 L8.2 5.4 L10 4.6 Z M12 8.6 A3.4 3.4 0 1 0 12 15.4 A3.4 3.4 0 1 0 12 8.6 Z",
 }
+const WORLD = "M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12 M3 9L8 10L11 13L9 16L10 21 M14 3L13 7L18 10L22 9 M21 14L17 13L14 16L16 21"
 const SHAPES = new Map<string, Path2D>()
 
-function row(amounts: ArrayLike<number>): YieldRow | null {
+function row({ amounts, habitable = 0 }: RowParams): YieldRow | null {
+	const held = DEPOSITS.RESOURCES.map((resource, at) => ({
+		path: PATHS[resource],
+		color: STAT_COLOR.css({ scale: "resource", at }),
+		label: TEXT.capitalize(resource),
+		amount: amounts[at]!,
+	}))
 	let width: number = STYLE.gapPx
-	const items = DEPOSITS.RESOURCES.flatMap((resource, at) => {
-		if (!amounts[at]) return []
-		const value = String(amounts[at])
+	const items = [...held, { path: WORLD, color: STYLE.habitable, label: "Habitable worlds", amount: habitable }].flatMap(({ amount, ...item }) => {
+		if (amount === 0) return []
+		const value = String(amount)
 		const digits = value.length * STYLE.digitPx
 		const x = width
 		width += STYLE.iconPx + STYLE.iconGapPx + digits + STYLE.gapPx
-		const center = x + STYLE.iconPx + STYLE.iconGapPx + digits / 2
-		return [{ path: PATHS[resource], color: STAT_COLOR.css({ scale: "resource", at }), label: TEXT.capitalize(resource), value, x, center }]
+		return [{ ...item, value, x, center: x + STYLE.iconPx + STYLE.iconGapPx + digits / 2 }]
 	})
 	return items.length > 0 ? { items, width } : null
 }

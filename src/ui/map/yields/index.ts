@@ -8,7 +8,7 @@ import type { Yields, YieldsParams, YieldsView } from "@/ui/map/yields/types"
 import { YIELDS_WORKER } from "@/ui/workers/yields"
 
 const STYLE = TOKENS.yields
-const { KINDS } = DEPOSIT_TOTALS
+const { KINDS, STRIDE } = DEPOSIT_TOTALS
 const MOST_PER_BATCH = 256
 
 function create({ canvas, galaxy, seed, onChange }: YieldsParams): Yields {
@@ -27,8 +27,8 @@ function create({ canvas, galaxy, seed, onChange }: YieldsParams): Yields {
 		const totals = await YIELDS_WORKER.total({ seed, systems, homes })
 		asking = false
 		for (const [at, system] of systems.entries()) {
-			const held = totals.subarray(at * KINDS, (at + 1) * KINDS)
-			rows.set(system, RESOURCE_ART.row(held))
+			const held = totals.subarray(at * STRIDE, (at + 1) * STRIDE)
+			rows.set(system, RESOURCE_ART.row({ amounts: held, habitable: held[KINDS]! }))
 			richness[system] = held.reduce((sum, amount) => sum + amount, 0)
 		}
 		if (!disposed) onChange()

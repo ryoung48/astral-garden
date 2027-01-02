@@ -46,8 +46,10 @@ const FLOORS: Partial<Record<Resource, number>> = { energy: 3, minerals: 1, food
 const FLOOR = Uint8Array.from(RESOURCES, (id) => FLOORS[id] ?? 0)
 const COMMON = FLOOR.findLastIndex((least) => least > 0)
 const MOST = 15
+const COMMON_PER_SLOT = 8
+const RARE_PER_SLOT = 3
 
-function _isSettled(ref: EntityRef): boolean {
+function isHabitable(ref: EntityRef): boolean {
 	if (ENTITIES.isStar(ref) || ENTITIES.isBelt(ref)) return false
 	const { worlds, row } = ENTITIES.rowOf(ref)
 	if (worlds.air[row] !== ATMOSPHERE.BREATHABLE) return false
@@ -72,7 +74,7 @@ function site(ref: EntityRef): Site {
 	if (ENTITIES.isAsteroid(ref)) return site({ ...ref, entity: ENTITIES.sharedHost(ref) })
 	const place = ENTITIES.rowOf(ref)
 	const { worlds, row } = place
-	if (_isSettled(ref)) return _isCold(place) ? "cold world" : worlds.water[row]! < DRY_BELOW ? "dry world" : "wet world"
+	if (isHabitable(ref)) return _isCold(place) ? "cold world" : worlds.water[row]! < DRY_BELOW ? "dry world" : "wet world"
 	const fixed = SITES_BY_TYPE[worlds.type[row]!]
 	if (fixed) return fixed
 	if (_isCold(place)) return "frozen"
@@ -104,6 +106,7 @@ function _settle({ homeworld, ...params }: SettleParams): void {
 	_draw({ ...params, sure: false })
 	for (let resource = 0; resource <= COMMON; resource++) amounts[resource] = Math.min(MOST, Math.max(FLOOR[resource]!, amounts[resource]!))
 	if (homeworld) amounts.fill(0, COMMON + 1)
+	for (let resource = 0; resource < amounts.length; resource++) amounts[resource]! *= resource <= COMMON ? COMMON_PER_SLOT : RARE_PER_SLOT
 }
 
 function fill({ amounts, ...ref }: FillParams): void {
@@ -127,4 +130,4 @@ function of(ref: EntityRef): Uint8Array {
 	return amounts
 }
 
-export const DEPOSITS = { RESOURCES, site, fill, of }
+export const DEPOSITS = { RESOURCES, isHabitable, site, fill, of }

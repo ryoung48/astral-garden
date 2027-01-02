@@ -31,7 +31,10 @@ export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index,
 		() => new Set([STAR.PRIMARY, ...Array.from({ length: system.stars.count }, (_, star) => star), ...ENTITIES.above({ system, entity: first })]),
 	)
 	const view = useCamera(layout)
-	const rows = useMemo(() => Array.from({ length: layout.count }, (_, entity) => RESOURCE_ART.row(DEPOSITS.of({ system, entity }))), [system, layout])
+	const rows = useMemo(
+		() => Array.from({ length: layout.count }, (_, entity) => RESOURCE_ART.row({ amounts: DEPOSITS.of({ system, entity }) })),
+		[system, layout],
+	)
 	const surfaces = useSurfaces({ system, layout, selected })
 	const rocks = useRocks()
 	const place = { naming, snapshot, system: index }

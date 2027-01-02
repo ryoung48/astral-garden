@@ -25,6 +25,7 @@ function of(ref: EntityRef): Stat {
 		inputs: [
 			...held,
 			...(ENTITIES.isBelt(ref) ? [{ label: "Asteroids", value: String(ENTITIES.sharersOf(ref).length) }] : []),
+			...(DEPOSITS.isHabitable(ref) ? [{ label: "Amounts", value: "A month, fully populated" }] : []),
 			{ label: "Counts as", value: TEXT.capitalize(DEPOSITS.site(ref)) },
 		],
 	}

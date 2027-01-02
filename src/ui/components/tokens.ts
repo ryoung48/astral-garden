@@ -82,6 +82,7 @@ export const TOKENS = {
 		stroke: 1.5,
 		back: "#050810cc",
 		ink: "#f8fafc",
+		habitable: "#8fe585",
 		offsetPx: 3,
 		leastSpacingPx: 36,
 		viewMarginPx: 80,

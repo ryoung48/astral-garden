@@ -14,8 +14,7 @@ import type { Stat, StatInput, Tint } from "@/shared/stat/types"
 import { TEXT } from "@/shared/text"
 import { UNITS } from "@/shared/units"
 
-const MAIN_GASES = 2
-const LEAST_MAIN_SHARE = 0.005
+const LEAST_SHOWN_SHARE = 0.005
 const SPECIAL_SURFACES = { [MAKEUP.DEEP]: "Deep ocean", [MAKEUP.MOLTEN]: "Molten", [MAKEUP.CORE]: "No surface" }
 
 function _heat(kelvin: number): Pick<Required<StatInput>, "value" | "tint"> {
@@ -75,6 +74,8 @@ function _temperature({ worlds, row, warmth, adrift }: TemperatureParams): Stat 
 
 function _air({ worlds, row, warmth, age }: AirParams): Stat {
 	const pressure = worlds.pressure[row]!
+	const air = ATMOSPHERE.AIRS[worlds.air[row]!]!
+	const thickness = worlds.thickness[row]!
 	const bulk = { diameter: worlds.diameter[row]!, mass: worlds.mass[row]! }
 	const shares = GASES.mix({
 		...bulk,
@@ -101,7 +102,7 @@ function _air({ worlds, row, warmth, age }: AirParams): Stat {
 		const names = [GASES.NAMES[gas]!, ...(dangers.toxic.includes(gas) ? ["toxic"] : []), ...(dangers.flammable.includes(gas) ? ["flammable"] : [])]
 		return TEXT.capitalize(names.join(", "))
 	}
-	const gases = GASES.ranked(shares).filter((gas) => shares[gas]! >= LEAST_MAIN_SHARE || dangers.toxic.includes(gas))
+	const gases = GASES.ranked(shares).filter((gas) => shares[gas]! >= LEAST_SHOWN_SHARE || dangers.toxic.includes(gas))
 	const part = (gas: number): StatInput => ({
 		label: danger(gas),
 		value: `${TEXT.figure(shares[gas]! * 100)}%`,
@@ -109,16 +110,9 @@ function _air({ worlds, row, warmth, age }: AirParams): Stat {
 	})
 	return {
 		label: "Atmosphere",
-		value:
-			gases
-				.slice(0, MAIN_GASES)
-				.filter((gas) => shares[gas]! >= LEAST_MAIN_SHARE)
-				.map((gas) => `${GASES.FORMULAS[gas]} ${TEXT.percent(shares[gas]!)}`)
-				.join(", ") || "None",
+		value: TEXT.capitalize(thickness ? `${air} (${ATMOSPHERE.THICKNESSES[thickness]!})` : air),
 		tint: makeup,
 		inputs: [
-			{ label: "Type", value: TEXT.capitalize(ATMOSPHERE.AIRS[worlds.air[row]!]!), tint: makeup },
-			{ label: "Thickness", value: TEXT.capitalize(ATMOSPHERE.THICKNESSES[worlds.thickness[row]!]!) },
 			{ label: "Pressure", value: UNITS.bar(pressure) },
 			...(gases.length > 0 ? [{ label: "Composition", value: "", parts: gases.map(part) }] : []),
 			...(worlds.oddity[row] ? [{ label: "Oddity", value: TEXT.capitalize(ATMOSPHERE.ODDITIES[worlds.oddity[row]!]!) }] : []),

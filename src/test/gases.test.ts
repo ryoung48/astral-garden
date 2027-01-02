@@ -83,6 +83,12 @@ test("known worlds get the gases they really have", () => {
 	expect(main(JUPITER).slice(0, 2)).toEqual(["H₂", "He"])
 })
 
+test("giants hold water vapor only inside the snow line", () => {
+	const steam = (warmth: number) => GASES.mix({ ...JUPITER, warmth })[GASES.STEAM]!
+	expect(steam(200)).toBeGreaterThan(0)
+	expect(steam(JUPITER.warmth)).toBe(0)
+})
+
 test("toxic and flammable air counts as a gas mix, except that exotic air must roll it or burn", () => {
 	const hazards = (world: typeof EARTH) => {
 		const dangers = GASES.dangers({ ...world, shares: GASES.mix(world) })

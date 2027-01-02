@@ -113,3 +113,14 @@ test("only young systems get young looks", () => {
 	expect(kind(0.05)).toBe("molten")
 	expect(kind(4)).toBe("living")
 })
+
+test("land below freezing is icy even where the sea stays liquid", () => {
+	const world = { ...worlds.find(({ type }) => PLANET.TYPES[type] === "arid")!, lock: TIDES.FREE, surface: 211, water: 0.28 }
+	const dials = (chemistry: (typeof MAKEUP.CHEMISTRIES)[number], thaw: number) =>
+		SURFACES.request({ world: { ...world, chemistry: MAKEUP.CHEMISTRIES.indexOf(chemistry), thaw }, rings: null, light: 0, radius: 10 }).dials
+	const ammonia = dials("ammonia", 16)
+	expect(ammonia.hoar).toBeLessThan(ammonia.frost!)
+	const water = dials("water", 211 - 273.15)
+	expect(water.hoar).toBe(water.frost)
+	expect(ammonia.hoar).toBe(water.hoar)
+})

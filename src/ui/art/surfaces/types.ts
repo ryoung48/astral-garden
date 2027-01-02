@@ -42,6 +42,8 @@ export type Surfaces = ReadonlyMap<number, Globe>
 
 export type RequestParams = { world: World; rings: Rings | null; light: number; radius: number }
 
+export type FrostParams = Pick<World, "type" | "thaw" | "lock">
+
 export type ImpactParams = { collision: Collision; light: number; radius: number }
 
 export type DrawParams = { ctx: CanvasRenderingContext2D; color: string; light: number; globe: Globe | undefined }

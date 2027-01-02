@@ -1,10 +1,13 @@
 import { expect, test } from "vitest"
 import { BIOSPHERE } from "@/model/biosphere"
 import { COLLISION } from "@/model/collision"
+import { HABITABILITY } from "@/model/habitability"
 import { PLANET } from "@/model/planet"
 import { FACETS } from "@/model/search/facets"
+import { SEISMOLOGY } from "@/model/seismology"
 import { ENTITIES } from "@/model/system/entities"
 import { SYSTEM_STATS } from "@/model/system/stats"
+import { SURVEY } from "@/model/system/survey"
 import { SYSTEMS } from "@/test/systems"
 import { SURFACES } from "@/ui/art/surfaces"
 
@@ -64,4 +67,18 @@ test("only collided planets say so in Details and in search", () => {
 		expect(FACETS.has({ picks: words, option: id })).toBe(expected)
 		expect(SYSTEM_STATS.entity({ ...ref, within: "Test" }).some(({ label }) => label === "Collision")).toBe(expected)
 	}
+})
+
+test("a collision shakes the planet to the extreme and leaves it hostile", () => {
+	for (const { ref } of collided) {
+		const { impact, stress, regime } = SURVEY.quakes(ref)
+		expect(impact).toBeGreaterThanOrEqual(500)
+		expect(stress).toBeGreaterThanOrEqual(impact)
+		expect(regime).toBe(SEISMOLOGY.EXTREME)
+		expect(HABITABILITY.label(HABITABILITY.score(SURVEY.setting(ref)))).toBe("hostile")
+		const quakes = SYSTEM_STATS.entity({ ...ref, within: "Test" }).find(({ label }) => label === "Seismology")!
+		expect(quakes.inputs.some(({ label }) => label === "Collision with another planet")).toBe(true)
+	}
+	const calm = planets.filter((ref) => !ENTITIES.collisionOf(ref)).slice(0, 200)
+	expect(calm.every((ref) => SURVEY.quakes(ref).impact === 0)).toBe(true)
 })

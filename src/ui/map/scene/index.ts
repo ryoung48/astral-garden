@@ -7,6 +7,7 @@ import type { Galaxy } from "@/model/galaxy/types"
 import { TOKENS } from "@/ui/components/tokens"
 import { FRAME } from "@/ui/frame"
 import { MARKS } from "@/ui/map/marks"
+import { NAMES } from "@/ui/map/names"
 import { NEBULAE } from "@/ui/map/nebulae"
 import type { NebulaLayer } from "@/ui/map/nebulae/types"
 import { OVERLAY } from "@/ui/map/overlay"
@@ -40,7 +41,18 @@ function _lanes({ positions, lanes, laneCount }: Galaxy) {
 	return new LineSegments2(geometry, material)
 }
 
-function create({ canvas, yields: yieldsCanvas, frame: frameElement, galaxy, seed, onPick, onHover, onReady }: SceneParams): SceneHandle {
+function create({
+	canvas,
+	yields: yieldsCanvas,
+	names: namesCanvas,
+	frame: frameElement,
+	galaxy,
+	seed,
+	nations,
+	onPick,
+	onHover,
+	onReady,
+}: SceneParams): SceneHandle {
 	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
 	renderer.setPixelRatio(window.devicePixelRatio)
 	const scene = new THREE.Scene()
@@ -67,6 +79,8 @@ function create({ canvas, yields: yieldsCanvas, frame: frameElement, galaxy, see
 	let marked = false
 	const yields = YIELDS.create({ canvas: yieldsCanvas, galaxy, seed, onChange: () => requestDraw() })
 	const overlay = OVERLAY.create({ scene, galaxy, onChange: () => requestDraw() })
+
+	const names = NAMES.create({ canvas: namesCanvas, galaxy, names: nations, spacing: overlay.spacing, onChange: () => requestDraw() })
 
 	let view = FRAME.measure({ stage: canvas, frame: frameElement })
 	const worldPerPixel = () => (2 * galaxy.radius * farthest * STYLE.viewMargin) / (zoom * Math.min(view.width, view.height))
@@ -107,6 +121,7 @@ function create({ canvas, yields: yieldsCanvas, frame: frameElement, galaxy, see
 		if (dust) dust.material.opacity = Math.max(STYLE.dustOpacity.min, STYLE.dustOpacity.max / Math.sqrt(zoom / farthest))
 		overlay.prepare({ renderer, camera })
 		renderer.render(scene, camera)
+		names.draw({ left: camera.left, top: camera.top, scale, dimmed: marked })
 		yields.draw({ left: camera.left, top: camera.top, scale, starPx: diameter, spacingPx })
 	}
 
@@ -249,7 +264,10 @@ function create({ canvas, yields: yieldsCanvas, frame: frameElement, galaxy, see
 	void reveal()
 
 	return {
-		update: overlay.update,
+		update(snapshot) {
+			names.update(snapshot)
+			overlay.update(snapshot)
+		},
 		mark(systems) {
 			marked = systems !== null
 			marks.set(systems)
@@ -273,6 +291,7 @@ function create({ canvas, yields: yieldsCanvas, frame: frameElement, galaxy, see
 		dispose() {
 			disposed = true
 			yields.dispose()
+			names.dispose()
 			cancelAnimationFrame(frame)
 			observer.disconnect()
 			canvas.removeEventListener("pointerdown", grab)

@@ -1,5 +1,5 @@
 import type { Atmosphere } from "@/model/atmosphere/types"
-import type { Climate, Sunlight } from "@/model/climate/types"
+import type { Climate, Sunlight, WarmParams, Warmth } from "@/model/climate/types"
 import type { Stars } from "@/model/star/types"
 import type { Bodies } from "@/model/system/bodies/types"
 import type { Moons } from "@/model/system/moons/types"
@@ -36,6 +36,10 @@ export type Conditions = {
 export type SunlightParams = RegionRef & { stars: Stars }
 
 export type WriteParams = { worlds: Conditions; row: number; climate: Climate; spin: Spin; heat: number }
+
+export type Frost = { place: Omit<WarmParams, "molten">; warmth: Warmth }
+
+export type FreezeParams = Pick<SettleParams, "worlds" | "row" | "sun"> & Frost
 
 export type SettleParams = {
 	worlds: Conditions & { kind: Uint8Array; type: Uint8Array; mass: Float64Array; diameter: Float64Array }

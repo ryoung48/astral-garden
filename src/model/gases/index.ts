@@ -1,6 +1,17 @@
 import { ATMOSPHERE } from "@/model/atmosphere"
 import { MAKEUP } from "@/model/climate/makeup"
-import type { DangerParams, Dangers, GasParams, HazardParams, HoldParams, LimitParams, TolerableParams, VapourParams } from "@/model/gases/types"
+import type {
+	DangerParams,
+	Dangers,
+	GasParams,
+	HazardParams,
+	HoldParams,
+	LimitParams,
+	Recipe,
+	TolerableParams,
+	UnfrozenParams,
+	VapourParams,
+} from "@/model/gases/types"
 import { PLANET } from "@/model/planet"
 import { RANDOM } from "@/shared/random"
 
@@ -195,24 +206,41 @@ function _tolerated({ gas, hazards }: TolerableParams): number {
 	return tainted ? MOST_TOXIC_BAR : Math.min(MOST_TOXIC_BAR, TOXIC_BAR[gas]! * SAFE_SHARE)
 }
 
-function mix(world: GasParams): Float64Array {
-	const { air, diameter, mass, hazards, pressure, kelvin, warmth } = world
-	if (air === ATMOSPHERE.VACUUM) return new Float64Array(COUNT)
+function _recipe(world: GasParams): Recipe {
+	const { air, diameter, mass, hazards, warmth } = world
 	const rng = RANDOM.create(PLANET.seedOf({ mass, diameter }))
 	const vary = (weight: number) => weight * Math.exp(rng.uniform({ min: -0.7, max: 0.7 }))
-	const limits = new Float64Array(COUNT).fill(1)
-	if (air === ATMOSPHERE.GAS) return _limited({ weights: _envelope(world, vary), limits })
-
+	if (air === ATMOSPHERE.GAS) return { weights: _envelope(world, vary), oxygen: 0 }
 	const weights = _outgassed(world, vary)
-	const sea = _sea(world)
-	const breathable = air === ATMOSPHERE.BREATHABLE
-	const oxygen = breathable ? _oxygen(world, rng.random) : 0
+	const oxygen = air === ATMOSPHERE.BREATHABLE ? _oxygen(world, rng.random) : 0
 	if (hazards & ATMOSPHERE.GAS_MIX) weights[MONOXIDE]! += vary(0.01)
 	if (hazards & ATMOSPHERE.SULPHUR) weights[SULFUR]! += vary(0.02)
-	for (let gas = 0; gas < COUNT; gas++) {
-		weights[gas]! *= _held({ gas, warmth, diameter, mass })
-		limits[gas] = Math.min(1, _vapour({ gas, kelvin }) / pressure)
-	}
+	for (let gas = 0; gas < COUNT; gas++) weights[gas]! *= _held({ gas, warmth, diameter, mass })
+	return { weights, oxygen }
+}
+
+function partials(world: GasParams): Float64Array {
+	const { weights, oxygen } = _recipe(world)
+	const total = weights.reduce((sum, weight) => sum + weight, 0)
+	const bars = weights.map((weight) => (weight / total) * (1 - oxygen) * world.pressure)
+	bars[OXYGEN]! += oxygen * world.pressure
+	return bars
+}
+
+function unfrozen({ bars, kelvin }: UnfrozenParams): number {
+	return bars.reduce((sum, bar, gas) => sum + Math.min(bar, _vapour({ gas, kelvin })), 0)
+}
+
+function mix(world: GasParams): Float64Array {
+	const { air, hazards, pressure, kelvin } = world
+	if (air === ATMOSPHERE.VACUUM) return new Float64Array(COUNT)
+	const { weights, oxygen } = _recipe(world)
+	const limits = new Float64Array(COUNT).fill(1)
+	if (air === ATMOSPHERE.GAS) return _limited({ weights, limits })
+
+	const sea = _sea(world)
+	const breathable = air === ATMOSPHERE.BREATHABLE
+	for (let gas = 0; gas < COUNT; gas++) limits[gas] = Math.min(1, _vapour({ gas, kelvin }) / pressure)
 	if (breathable) {
 		for (const gas of [AMMONIA, DIOXIDE, MONOXIDE, SULFUR, SULFIDE, CHLORIDE, CHLORINE]) {
 			limits[gas] = Math.min(limits[gas]!, _tolerated({ gas, hazards }) / pressure)
@@ -250,4 +278,4 @@ function ranked(shares: Float64Array): number[] {
 		.sort((a, b) => shares[b]! - shares[a]!)
 }
 
-export const GASES = { NAMES, FORMULAS, OXYGEN, mix, ranked, dangers, hazardsIn }
+export const GASES = { NAMES, FORMULAS, OXYGEN, partials, unfrozen, mix, ranked, dangers, hazardsIn }

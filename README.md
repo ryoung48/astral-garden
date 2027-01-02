@@ -7,7 +7,7 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm test` runs every check. To run the simulation without a browser, write a task like `headless/census.ts` and run it with `name=value` settings. Its jobs are spread over every processor core:
+`pnpm test` runs every check, and opens the built game in Chrome. To run the simulation without a browser, write a task like `headless/census.ts` and run it with `name=value` settings. Its jobs are spread over every processor core:
 
 ```
 pnpm headless headless/census.ts seed=starreach systems=100000

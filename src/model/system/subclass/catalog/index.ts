@@ -18,7 +18,7 @@ const NOTES = {
 	Lithic: "Quiet, plain rock.",
 	Janian: "Rock that always turns one face to its star.",
 	Hermian: "Rock with a large metal core, close to its star.",
-	Cerean: "Rock holding some ice.",
+	Cerean: "Icy, and closer in than the snow line.",
 	Selenian: "A rocky moon, like ours.",
 	Phaethonic: "Metal-rich. Its crust melts each time its stretched orbit nears the star.",
 	Apollonian: "Rocky. Its crust melts each time its stretched orbit nears the star.",

@@ -4,6 +4,7 @@ import { MAKEUP } from "@/model/climate/makeup"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { SYSTEM } from "@/model/system"
+import { BELTS } from "@/model/system/belts"
 import { ENTITIES } from "@/model/system/entities"
 import { SUBCLASS } from "@/model/system/subclass"
 
@@ -60,6 +61,13 @@ test("rogue planets are named for having no star, and nothing else is", () => {
 
 test("carbon names only go to carbon worlds", () => {
 	for (const { world } of named("Carbonian", "Lokian", "Idunnian", "Iapetean")) expect(world.material).toBe(PLANET.CARBON)
+})
+
+test("cereans are icy rockballs inside the snow line", () => {
+	for (const { world } of named("Cerean")) {
+		expect(world.material).toBe(PLANET.ICE)
+		expect(world.kelvin).toBeGreaterThanOrEqual(BELTS.SNOW_KELVIN)
+	}
 })
 
 test("about one vesperian in ten has chlorine seas, with air nobody can breathe", () => {

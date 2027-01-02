@@ -61,10 +61,10 @@ const _rockball: Rule = (subject) => {
 	if (_visiting(subject, CLIMATE.BOILING_AWAY)) return MELTING(subject)
 	if (isIce(subject) && _visiting(subject, BELTS.SNOW_KELVIN)) return "Erisian"
 	const quiet = QUIET(subject)
+	if (quiet === "Gelidian" && !isBeyondSnow(subject)) return "Cerean"
 	if (quiet !== "Lithic") return quiet
 	if (subject.lock === TIDES.STAR) return "Janian"
 	if (isClose(subject) && subject.material === PLANET.ROCK_AND_METAL) return "Hermian"
-	if (isWet(subject)) return "Cerean"
 	return subject.moon ? "Selenian" : "Lithic"
 }
 

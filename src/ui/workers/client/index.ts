@@ -1,6 +1,8 @@
 import type { Client, Pending, Pool, PoolParams, Request, Response, ServeParams } from "@/ui/workers/client/types"
 
 const SPARED_CORES = 1
+// More workers than this finish no sooner: they wait on each other for memory.
+const MOST_WORKERS = 8
 const JOBS_IN_HAND = 2
 
 function create<P, R>(spawn: () => Worker): Client<P, R> {
@@ -71,7 +73,7 @@ function pool<P, R>({ spawn, jobs, onDone }: PoolParams<P, R>): Pool<R> {
 		})
 		return Promise.all(Array.from({ length: JOBS_IN_HAND }, () => work(run)))
 	}
-	const cores = Math.max(1, navigator.hardwareConcurrency - SPARED_CORES)
+	const cores = Math.max(1, Math.min(MOST_WORKERS, navigator.hardwareConcurrency - SPARED_CORES))
 	const finished = Promise.all(Array.from({ length: Math.min(cores, jobs.length) }, staff))
 	return { results: finished.then(() => results).finally(stop), stop }
 }

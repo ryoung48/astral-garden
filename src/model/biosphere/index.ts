@@ -53,12 +53,13 @@ const STRIPPED_CHANCE = 0.8
 const REMNANT_CHANCE = 0.05
 const ENGINEERED_CHANCE = 0.002
 
+const scratch = new Int8Array(FACTORS.length)
+
 function isTemperate(kelvin: number): boolean {
 	return kelvin >= TEMPERATE.from && kelvin <= TEMPERATE.to
 }
 
-function modifiers({ air, thickness, hazards, liquid, kelvin, hottest, coldest, age }: Habitat): Int8Array {
-	const values = new Int8Array(FACTORS.length)
+function _write({ air, thickness, hazards, liquid, kelvin, hottest, coldest, age }: Habitat, values: Int8Array): void {
 	values[AIR] = air === ATMOSPHERE.BREATHABLE ? BREATHABLE_MODIFIER[thickness]! : AIR_MODIFIER[air]!
 	values[OXYGEN] = hazards & ATMOSPHERE.LOW_OXYGEN ? -1 : 0
 	values[HYDROSPHERE] = LIQUID_MODIFIER[liquid]!
@@ -67,12 +68,24 @@ function modifiers({ air, thickness, hazards, liquid, kelvin, hottest, coldest, 
 	values[COLDEST] = coldest < CHILLING ? -2 : 0
 	values[HOTTEST] = hottest > SWELTERING ? -2 : 0
 	values[BURIED] = kelvin <= FROZEN && liquid > 1 && liquid < MAKEUP.FULL ? 2 : 0
+}
+
+function modifiers(habitat: Habitat): Int8Array {
+	const values = new Int8Array(FACTORS.length)
+	_write(habitat, values)
 	return values
+}
+
+function _total(habitat: Habitat): number {
+	_write(habitat, scratch)
+	let sum = 0
+	for (let factor = 0; factor < scratch.length; factor++) sum += scratch[factor]!
+	return sum
 }
 
 function chance(habitat: Habitat): number {
 	if (habitat.age < YOUNGEST) return 0
-	return DICE.odds(3 - modifiers(habitat).reduce((sum, value) => sum + value, 0))
+	return DICE.odds(3 - _total(habitat))
 }
 
 function _ecology({ rng, life, oxygen }: EcologyParams): number {
@@ -85,10 +98,7 @@ function roll(params: LifeParams): Biosphere {
 	const breathable = air === ATMOSPHERE.BREATHABLE
 	const oxygen = breathable && thickness !== ATMOSPHERE.UNUSUAL
 	const luck = DICE.two(rng) - 2
-	let life = Math.max(
-		STERILE,
-		modifiers(params).reduce((sum, value) => sum + value, luck),
-	)
+	let life = Math.max(STERILE, luck + _total(params))
 	if (life > SAPIENCE) life = rng.randint({ min: 0, max: 8 })
 	if (age < YOUNGEST) life = STERILE
 	if (life === STERILE && hazards & (ATMOSPHERE.BIOLOGIC | ATMOSPHERE.LOW_OXYGEN | ATMOSPHERE.HIGH_OXYGEN)) life = PREBIOTIC

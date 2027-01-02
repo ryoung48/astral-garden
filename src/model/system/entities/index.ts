@@ -117,11 +117,10 @@ function rowOf(ref: EntityRef): WorldRow {
 	return isMoon(ref) ? { worlds: ref.system.moons, row: moonOf(ref) } : { worlds: ref.system.bodies, row: bodyOf(ref) }
 }
 
-function worldOf(ref: EntityRef): World {
+function worldOf(ref: EntityRef, sun = sunOf(ref)): World {
 	const { worlds: source, row: index } = rowOf(ref)
 	const type = source.type[index]!
 	const chemistry = source.chemistry[index]!
-	const sun = sunOf(ref)
 	const adrift = isAdrift(ref.system)
 	return {
 		type,
@@ -150,7 +149,9 @@ function worldOf(ref: EntityRef): World {
 
 function ringsOf(ref: EntityRef): Rings | null {
 	if (!_isBody(ref) || isBelt(ref)) return null
-	return RINGS.roll({ ...worldOf(ref), protostar: sunOf(ref).protostar })
+	const { kind, mass, diameter } = ref.system.bodies
+	const body = bodyOf(ref)
+	return RINGS.roll({ kind: kind[body]!, mass: mass[body]!, diameter: diameter[body]!, protostar: sunOf(ref).protostar })
 }
 
 function below(ref: EntityRef): number[] {

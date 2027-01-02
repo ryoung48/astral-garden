@@ -32,12 +32,8 @@ export type AddParams = {
 
 export type Reach = { innermost: number; stable: number; span: number; gap: number }
 
-export type Candidate = Moon & { range: number; rolled: number; nearest: number; radius: number }
+export type Candidate = Moon & { range: number; rolled: number; nearest: number; radius: number; at: number }
 
-export type Placed = Candidate & { at: number }
-
-export type RollParams = AddParams & { reach: Reach }
+export type RollParams = AddParams & { reach: Reach; luminosity: number; age: number; largest: number }
 
 export type PlaceParams = { candidates: Candidate[]; reach: Reach }
-
-export type WriteParams = RollParams & { moon: Placed }

@@ -39,9 +39,7 @@ export type ClimateParams = { worlds: Conditions; row: number; climate: Climate 
 
 export type WriteParams = ClimateParams & { spin: Spin; heat: number }
 
-export type Frost = { place: Omit<WarmParams, "molten">; warmth: Warmth }
-
-export type FreezeParams = Pick<SettleParams, "worlds" | "row" | "sun"> & Frost
+export type Frost = { place: WarmParams; warmth: Warmth }
 
 export type SettleParams = {
 	worlds: Conditions & { kind: Uint8Array; type: Uint8Array; size: Int8Array; mass: Float64Array; diameter: Float64Array }

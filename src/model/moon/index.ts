@@ -67,14 +67,14 @@ function _mirrored({ value, most }: MirrorParams): number {
 }
 
 function roll(params: MoonParams): Moon {
-	const { rng, parent } = params
+	const { rng, parent, axis, luminosity, age } = params
 	const { size: wished, twin } = _rollSize(params)
 	const rolled = Math.min(params.largest, wished)
 	const largest = Math.fround(parent.diameter * Math.fround(Math.fround(rng.random()) * (MAX_SHARE - MIN_SHARE) + MIN_SHARE))
 	const wanted = PLANET.rollDiameter({ rng, size: rolled })
 	const diameter = twin ? _mirrored({ value: wanted, most: parent.diameter }) : Math.min(largest, wanted)
 	const size = PLANET.sizeWithin({ size: rolled, diameter })
-	const { material, density } = PLANET.rollGround({ ...params, size })
+	const { material, density } = PLANET.rollGround({ rng, size, axis, luminosity, age })
 	const mass = PLANET.massOf({ density, diameter })
 	return { size, diameter, mass: twin ? _mirrored({ value: mass, most: parent.mass }) : mass, material }
 }

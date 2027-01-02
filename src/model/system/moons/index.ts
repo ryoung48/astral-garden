@@ -4,7 +4,7 @@ import { MOON } from "@/model/moon"
 import { ORBIT } from "@/model/orbit"
 import { PLANET } from "@/model/planet"
 import { CONDITIONS } from "@/model/system/conditions"
-import type { AddParams, Candidate, Moons, Placed, PlaceParams, Reach, RollParams, WriteParams } from "@/model/system/moons/types"
+import type { AddParams, Candidate, Moons, PlaceParams, Reach, RollParams } from "@/model/system/moons/types"
 import { TIDES } from "@/model/tides"
 import { YOUTH } from "@/model/youth"
 import { DICE } from "@/shared/dice"
@@ -53,8 +53,8 @@ function _reach({ parent, axis, eccentricity, sun, count }: AddParams): Reach {
 }
 
 function _candidate(params: RollParams): Candidate {
-	const { rng, parent, reach, sun } = params
-	const moon = MOON.roll({ ...params, luminosity: sun.luminosity, age: sun.age, largest: YOUTH.largest(sun) })
+	const { rng, parent, reach } = params
+	const moon = MOON.roll(params)
 	const roche = Math.cbrt((2 * PLANET.densityOf(parent)) / PLANET.densityOf(moon)) / 2
 	const roll = DICE.one(rng) + (reach.span < WIDE_SPAN ? 1 : 0)
 	const share =
@@ -65,6 +65,7 @@ function _candidate(params: RollParams): Candidate {
 				: rng.uniform({ min: 0.5, max: FARTHEST_SHARE })
 	return {
 		...moon,
+		at: 0,
 		range: RANGE_TO.findIndex((to) => share <= to),
 		rolled: INNERMOST + reach.span * share,
 		nearest: Math.max(roche * ROCHE_MARGIN, INNERMOST + reach.gap),
@@ -72,8 +73,8 @@ function _candidate(params: RollParams): Candidate {
 	}
 }
 
-function _place({ candidates, reach }: PlaceParams): Placed[] {
-	const placed: Placed[] = []
+function _place({ candidates, reach }: PlaceParams): Candidate[] {
+	const placed: Candidate[] = []
 	let taken = reach.innermost
 	for (let range = 0; range < RANGES; range++) {
 		const moons = candidates.filter((moon) => moon.range === range).sort((a, b) => a.nearest - b.nearest)
@@ -84,45 +85,51 @@ function _place({ candidates, reach }: PlaceParams): Placed[] {
 			const from = Math.max(moon.nearest, INNERMOST + reach.span * RANGE_FROM[range]!, taken + moon.radius + reach.gap)
 			const to = farthest - reserved - moon.radius
 			if (to < from - PACKING_ROUNDING) continue
-			const at = Math.min(Math.max(moon.rolled, from), to)
-			placed.push({ ...moon, at })
-			taken = at + moon.radius
+			moon.at = Math.min(Math.max(moon.rolled, from), to)
+			placed.push(moon)
+			taken = moon.at + moon.radius
 		}
 	}
 	return placed
 }
 
-function _write(params: WriteParams): void {
-	const { rng, climates, moons, body, parent, reach, moon, axis, sun, scorched } = params
+function _write(params: RollParams, moon: Candidate): void {
+	const { rng, climates, moons, body, parent, reach, axis, sun, scorched } = params
 	const distance = moon.at * parent.diameter
 	const twin = MOON.isTwin({ parent, moon })
 	const days = ORBIT.moonDays({ distance, mass: twin ? parent.mass + moon.mass : parent.mass })
 	const zone = ORBIT.zone({ luminosity: sun.luminosity, axis })
 	const kind = PLANET.kindOf(moon.size)
 	const close = moon.range === INNER || moon.at <= CLOSE_DIAMETERS
-	const rolled = MOON.rollType({ ...moon, rng, parent, kind, zone, close, scorched })
+	const rolled = MOON.rollType({ rng, parent, kind, size: moon.size, diameter: moon.diameter, zone, close, scorched })
 	const material = PLANET.settleMaterial({ material: moon.material, mass: moon.mass, diameter: moon.diameter, spectral: sun.spectral })
-	const form = (type: number) => CLIMATE.form({ rng: climates, sun, axis, type, kind, material, size: moon.size, diameter: moon.diameter, mass: moon.mass })
-	let climate = form(rolled)
+	const setting = { rng: climates, sun, axis, type: rolled, kind, material, size: moon.size, diameter: moon.diameter, mass: moon.mass }
+	let climate = CLIMATE.form(setting)
 
-	const rollEccentricity = () => ORBIT.eccentricity({ rng, modifier: moon.range * 2 - (moon.size > 4 ? 6 : 0) + YOUTH.stretch(sun) })
-	let eccentricity = rollEccentricity()
+	const stretching = { rng, modifier: moon.range * 2 - (moon.size > 4 ? 6 : 0) + YOUTH.stretch(sun) }
+	let eccentricity = ORBIT.eccentricity(stretching)
 	const day = TIDES.rollDay({ rng: climates, step: DAY_STEP, extra: 0 })
 	const tilt = ORBIT.tilt(climates)
 	const grip = TIDES.grip({ size: moon.size, eccentricity, tilt, pressure: climate.pressure, age: sun.age })
 	const modifier = grip + TIDES.planetPull({ diameters: moon.at, tilt, mass: parent.mass })
 	const spin = TIDES.settle({ rng: climates, modifier, period: days * UNITS.HOURS_PER_DAY, lock: TIDES.PLANET, day, tilt, mutual: twin })
-	if (spin.lock === TIDES.PLANET && eccentricity > 0.1) eccentricity = Math.min(eccentricity, rollEccentricity())
+	if (spin.lock === TIDES.PLANET && eccentricity > 0.1) eccentricity = Math.min(eccentricity, ORBIT.eccentricity(stretching))
 	if (twin) eccentricity = Math.min(eccentricity, TWIN_ECCENTRICITY)
 	eccentricity = Math.min(eccentricity, 1 - INNERMOST / moon.at, reach.stable / moon.at - 1)
 
-	const heatAt = () => TIDES.heat({ planet: parent, moon, distance, days, eccentricity })
-	for (let tries = 0; tries < CALMING_TRIES && heatAt() > SHREDDING_HEAT; tries++) eccentricity = rng.uniform({ min: 0, max: eccentricity / 2 })
-	const tidal = heatAt()
+	const kneading = { planet: parent, moon, distance, days, eccentricity }
+	let tidal = TIDES.heat(kneading)
+	for (let tries = 0; tries < CALMING_TRIES && tidal > SHREDDING_HEAT; tries++) {
+		kneading.eccentricity = rng.uniform({ min: 0, max: kneading.eccentricity / 2 })
+		tidal = TIDES.heat(kneading)
+	}
 	if (tidal > SHREDDING_HEAT) return
 	const heat = GEOLOGY.heat({ size: moon.size, age: sun.age, density: PLANET.densityOf(moon), moonSizes: 0, isMoon: true })
 	const type = GEOLOGY.mature({ rng, type: rolled, kind, zone, tidal, heat, size: moon.size, sun })
-	if (type !== rolled) climate = form(type)
+	if (type !== rolled) {
+		setting.type = type
+		climate = CLIMATE.form(setting)
+	}
 
 	const row = moons.count++
 	moons.body[row] = body
@@ -133,7 +140,7 @@ function _write(params: WriteParams): void {
 	moons.mass[row] = moon.mass
 	moons.material[row] = material
 	moons.distance[row] = distance
-	moons.eccentricity[row] = eccentricity
+	moons.eccentricity[row] = kneading.eccentricity
 	moons.inclination[row] = ORBIT.inclination(rng)
 	moons.days[row] = days
 	CONDITIONS.write({ worlds: moons, row, climate, spin, heat: heat + tidal })
@@ -142,8 +149,10 @@ function _write(params: WriteParams): void {
 function add(params: AddParams): void {
 	const reach = _reach(params)
 	if (params.count === 0 || reach.stable <= INNERMOST) return
-	const candidates = Array.from({ length: params.count }, () => _candidate({ ...params, reach }))
-	for (const moon of _place({ candidates, reach })) _write({ ...params, reach, moon })
+	const { luminosity, age } = params.sun
+	const rolling = { ...params, reach, luminosity, age, largest: YOUTH.largest(params.sun) }
+	const candidates = Array.from({ length: params.count }, () => _candidate(rolling))
+	for (const moon of _place({ candidates, reach })) _write(rolling, moon)
 }
 
 export const MOONS = { create, add }

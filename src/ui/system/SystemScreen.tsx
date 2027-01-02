@@ -2,6 +2,7 @@ import type React from "react"
 import { useMemo, useState } from "react"
 import { NAMING } from "@/model/naming"
 import { STAR } from "@/model/star"
+import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
 import { SYSTEM_STATS } from "@/model/system/stats"
 import { Shell } from "@/ui/components/composites/Shell"
@@ -13,20 +14,14 @@ import { TOKENS } from "@/ui/components/tokens"
 import { LAYOUT } from "@/ui/system/layout"
 import { SystemInspector } from "@/ui/system/SystemInspector"
 import { SystemPlot } from "@/ui/system/SystemPlot"
-import type { InspectorTab, SystemScreenProps, SystemViewProps } from "@/ui/system/types"
+import type { InspectorTab, SystemScreenProps } from "@/ui/system/types"
 import { useCamera } from "@/ui/system/useCamera"
 import { useRocks } from "@/ui/system/useRocks"
 import { useSurfaces } from "@/ui/system/useSurfaces"
-import { useSystem } from "@/ui/system/useSystem"
 import "./system.css"
 
-const BackButton: React.FC<Pick<SystemScreenProps, "onBack">> = ({ onBack }) => (
-	<Button variant="plain" aria-label="Galaxy map" title="Back to the galaxy map (Esc)" onClick={onBack}>
-		<Icon name="back" />
-	</Button>
-)
-
-const SystemView: React.FC<SystemViewProps> = ({ seed, index, generated: system, entity: first, naming, snapshot, transport, onBack }) => {
+export const SystemScreen: React.FC<SystemScreenProps> = ({ seed, system: index, entity: first, capital, naming, snapshot, transport, onBack }) => {
+	const system = useMemo(() => SYSTEM.generate({ seed, system: index, capital }), [seed, index, capital])
 	const layout = useMemo(() => LAYOUT.build({ system, index }), [system, index])
 	const [selected, setSelected] = useState(first)
 	const [tab, setTab] = useState<InspectorTab>("details")
@@ -65,7 +60,11 @@ const SystemView: React.FC<SystemViewProps> = ({ seed, index, generated: system,
 		<Shell
 			frame={view.frame}
 			transport={transport}
-			lead={<BackButton onBack={onBack} />}
+			lead={
+				<Button variant="plain" aria-label="Galaxy map" title="Back to the galaxy map (Esc)" onClick={onBack}>
+					<Icon name="back" />
+				</Button>
+			}
 			title={title}
 			subtitle={NAMING.owner(place)}
 			readings={SYSTEM_STATS.overview(named).map((stat) => <StatReadout key={stat.label} stat={stat} side="below" />)}
@@ -87,26 +86,6 @@ const SystemView: React.FC<SystemViewProps> = ({ seed, index, generated: system,
 			tools={<ViewTools onZoom={view.zoomBy} onFit={view.reset} atFarthest={view.camera.zoom <= 1} atNearest={view.camera.zoom >= TOKENS.system.zoomMax} />}
 		>
 			<SystemPlot {...scene} layout={layout} view={view} onSelect={pick} />
-		</Shell>
-	)
-}
-
-export const SystemScreen: React.FC<SystemScreenProps> = ({ system: index, homes, ...props }) => {
-	const { seed, naming, snapshot, transport, onBack } = props
-	const { system, slow, error } = useSystem({ seed, system: index, homes })
-	if (system) return <SystemView {...props} index={index} generated={system} />
-	const place = { naming, snapshot, system: index }
-	return (
-		<Shell
-			transport={transport}
-			lead={<BackButton onBack={onBack} />}
-			title={NAMING.system(place)}
-			subtitle={NAMING.owner(place)}
-			rail={error && <p role="alert">This system could not be built. {error}</p>}
-			status={slow && !error ? "Preparing the system generator. Your graphics card does this once, in under a minute." : ""}
-			tools={null}
-		>
-			{null}
 		</Shell>
 	)
 }

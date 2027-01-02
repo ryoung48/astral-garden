@@ -18,7 +18,7 @@ export type GasParams = {
 	age: number
 }
 
-export type HoldParams = Pick<GasParams, "diameter" | "mass" | "warmth"> & { gas: number }
+export type HoldParams = { gas: number; warmth: number; escapeSpeed: number }
 
 export type VapourParams = { gas: number; kelvin: number }
 
@@ -33,5 +33,7 @@ export type Dangers = { toxic: number[]; flammable: number[] }
 export type HazardParams = Dangers & Pick<GasParams, "air" | "hazards">
 
 export type Recipe = { weights: Float64Array; oxygen: number }
+
+export type UnfrozenParams = { bars: Float64Array; kelvin: number }
 
 export type RareParams = { world: GasParams; weights: Float64Array; vary: (weight: number) => number }

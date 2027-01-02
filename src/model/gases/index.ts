@@ -10,6 +10,7 @@ import type {
 	RareParams,
 	Recipe,
 	TolerableParams,
+	UnfrozenParams,
 	VapourParams,
 } from "@/model/gases/types"
 import { PLANET } from "@/model/planet"
@@ -159,8 +160,8 @@ function _escapeSpeed({ mass, diameter }: Pick<GasParams, "mass" | "diameter">):
 	return EARTH_ESCAPE * Math.sqrt(mass / (diameter / PLANET.EARTH_KM))
 }
 
-function _held({ gas, warmth, ...world }: HoldParams): number {
-	const ratio = _escapeSpeed(world) / (THERMAL_SPEED * Math.sqrt((UPPER_AIR * warmth) / MOLAR[gas]!))
+function _held({ gas, warmth, escapeSpeed }: HoldParams): number {
+	const ratio = escapeSpeed / (THERMAL_SPEED * Math.sqrt((UPPER_AIR * warmth) / MOLAR[gas]!))
 	return 1 / (1 + Math.exp((HOLDING_RATIO - ratio) * HOLDING_SHARPNESS))
 }
 
@@ -289,8 +290,21 @@ function _recipe(world: GasParams): Recipe {
 	if (hazards & ATMOSPHERE.GAS_MIX) weights[MONOXIDE]! += vary(0.01)
 	if (hazards & ATMOSPHERE.SULPHUR) weights[SULFUR]! += vary(0.02)
 	if (air !== ATMOSPHERE.BREATHABLE) _addRare({ world, weights, vary })
-	for (let gas = 0; gas < COUNT; gas++) weights[gas]! *= _held({ gas, warmth, diameter, mass })
+	const escapeSpeed = _escapeSpeed({ diameter, mass })
+	for (let gas = 0; gas < COUNT; gas++) weights[gas]! *= _held({ gas, warmth, escapeSpeed })
 	return { weights, oxygen }
+}
+
+function partials(world: GasParams): Float64Array {
+	const { weights, oxygen } = _recipe(world)
+	const total = weights.reduce((sum, weight) => sum + weight, 0)
+	const bars = weights.map((weight) => (weight / total) * (1 - oxygen) * world.pressure)
+	bars[OXYGEN]! += oxygen * world.pressure
+	return bars
+}
+
+function unfrozen({ bars, kelvin }: UnfrozenParams): number {
+	return bars.reduce((sum, bar, gas) => sum + Math.min(bar, _vapour({ gas, kelvin })), 0)
 }
 
 function mix(world: GasParams): Float64Array {
@@ -341,4 +355,4 @@ function ranked(shares: Float64Array): number[] {
 		.sort((a, b) => shares[b]! - shares[a]!)
 }
 
-export const GASES = { MOLAR, BOILS, STEEPNESS, NAMES, FORMULAS, OXYGEN, STEAM, mix, ranked, dangers, hazardsIn }
+export const GASES = { NAMES, FORMULAS, OXYGEN, STEAM, partials, unfrozen, mix, ranked, dangers, hazardsIn }

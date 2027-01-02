@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react"
 import { NAMING } from "@/model/naming"
 import { FACETS } from "@/model/search/facets"
 import type { Option } from "@/model/search/facets/types"
+import { SYSTEM } from "@/model/system"
 import { ENTITIES } from "@/model/system/entities"
 import { SYSTEM_STATS } from "@/model/system/stats"
 import { TEXT } from "@/shared/text"
@@ -16,7 +17,6 @@ import { SectionHead } from "@/ui/components/primitives/SectionHead"
 import { Tooltip } from "@/ui/components/primitives/Tooltip"
 import { VirtualList } from "@/ui/components/primitives/VirtualList"
 import type { SearchPanelProps, Visit } from "@/ui/map/search/types"
-import { useSystem } from "@/ui/system/useSystem"
 import "./search.css"
 
 const systemsText = (count: number) => `${TEXT.figure(count)} ${count === 1 ? "system" : "systems"}`
@@ -39,12 +39,11 @@ type MatchProps = Omit<SearchPanelProps, "search"> & Visit
 const Match: React.FC<MatchProps> = ({ seed, homes, naming, snapshot, system, entity, onLocate, onOpen }) => {
 	const name = NAMING.system({ naming, snapshot, system })
 	const nation = NAMING.claimant({ naming, snapshot, system })
-	const { system: found } = useSystem({ seed, system, homes })
 	const what = useMemo(() => {
-		if (!found) return ""
+		const found = SYSTEM.generate({ seed, system, capital: homes.includes(system) })
 		const ref = { system: NAMING.bodies({ naming, nation, system, title: name, bodies: found }), entity }
 		return `${ENTITIES.name(ref)}, ${SYSTEM_STATS.kind(ref)}`
-	}, [found, system, entity, naming, nation, name])
+	}, [seed, homes, system, entity, naming, nation, name])
 	return (
 		<div className="search-match">
 			<Row layout="match" title={`Show ${name} on the map`} onClick={() => onLocate(system)}>
@@ -74,7 +73,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({ search, ...place }) =>
 	}
 	const surveying = progress < 1 && (
 		<output className="search-note">
-			{progress === 0 ? "Preparing the survey" : `Surveying every system, ${TEXT.percent(progress)}`}
+			Surveying every system, {TEXT.percent(progress)}
 			<Meter share={progress} color="var(--color-primary)" />
 		</output>
 	)

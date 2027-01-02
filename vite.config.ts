@@ -4,7 +4,8 @@ import { defineConfig } from "vitest/config"
 
 export default defineConfig({
 	worker: { format: "es" },
-	test: { globalSetup: "./src/test/driver/index.ts", testTimeout: 30_000 },
+	// Files share one set of loaded modules, so systems built by one test file are ready for the next.
+	test: { isolate: false, pool: "threads" },
 	plugins: [react()],
 	resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
 })

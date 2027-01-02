@@ -1,5 +1,5 @@
 import { ATMOSPHERE } from "@/model/atmosphere"
-import type { Habitat } from "@/model/biosphere/types"
+import type { Biosphere, EcologyParams, Habitat, LifeParams } from "@/model/biosphere/types"
 import { MAKEUP } from "@/model/climate/makeup"
 import { DICE } from "@/shared/dice"
 
@@ -16,11 +16,18 @@ const STAGES = [
 	"near sapience",
 	"sapience",
 ] as const
+const STERILE = 0
+const PREBIOTIC = 1
+const NEAR_SAPIENCE = 9
 const SAPIENCE = 10
+const COMPLEX = 7
+const SIMPLEST_LARGE = 6
 
 const ECOLOGIES = ["none", "remnants", "engineered", "miscible", "hybrid", "immiscible", "homeworld"] as const
 const NONE = 0
+const REMNANTS = 1
 const ENGINEERED = 2
+const MISCIBLE = 3
 const HOMEWORLD = 6
 
 const FACTORS = ["Air", "Oxygen", "Hydrosphere", "System age", "Average temperature", "Coldest season", "Hottest season", "Buried oceans"] as const
@@ -42,6 +49,9 @@ const SWELTERING = 323
 const TEMPERATE = { from: 279, to: 303 }
 const FROZEN = 223
 const YOUNGEST = 0.1
+const STRIPPED_CHANCE = 0.8
+const REMNANT_CHANCE = 0.05
+const ENGINEERED_CHANCE = 0.002
 
 function isTemperate(kelvin: number): boolean {
 	return kelvin >= TEMPERATE.from && kelvin <= TEMPERATE.to
@@ -65,17 +75,32 @@ function chance(habitat: Habitat): number {
 	return DICE.odds(3 - modifiers(habitat).reduce((sum, value) => sum + value, 0))
 }
 
-export const BIOSPHERE = {
-	AIR_MODIFIER,
-	BREATHABLE_MODIFIER,
-	LIQUID_MODIFIER,
-	STAGES,
-	SAPIENCE,
-	ECOLOGIES,
-	NONE,
-	ENGINEERED,
-	HOMEWORLD,
-	FACTORS,
-	modifiers,
-	chance,
+function _ecology({ rng, life, oxygen }: EcologyParams): number {
+	if (!oxygen) return MISCIBLE + 2
+	return MISCIBLE + rng.weighted(life < SIMPLEST_LARGE ? Float64Array.of(2, 1, 2) : Float64Array.of(1, 2, 2))
 }
+
+function roll(params: LifeParams): Biosphere {
+	const { rng, air, thickness, hazards, age, scorched } = params
+	const breathable = air === ATMOSPHERE.BREATHABLE
+	const oxygen = breathable && thickness !== ATMOSPHERE.UNUSUAL
+	const luck = DICE.two(rng) - 2
+	let life = Math.max(
+		STERILE,
+		modifiers(params).reduce((sum, value) => sum + value, luck),
+	)
+	if (life > SAPIENCE) life = rng.randint({ min: 0, max: 8 })
+	if (age < YOUNGEST) life = STERILE
+	if (life === STERILE && hazards & (ATMOSPHERE.BIOLOGIC | ATMOSPHERE.LOW_OXYGEN | ATMOSPHERE.HIGH_OXYGEN)) life = PREBIOTIC
+	const stripped = oxygen && life === STERILE && rng.random() <= STRIPPED_CHANCE
+	const gentle = oxygen && thickness < ATMOSPHERE.VERY_DENSE
+	if (life >= NEAR_SAPIENCE && !gentle) life = rng.randint({ min: 2, max: 8 })
+	if (life >= SAPIENCE && rng.random() > 0.8) life = rng.randint({ min: 2, max: 8 })
+
+	const settled = { life, luck, air: stripped ? ATMOSPHERE.EXOTIC : air }
+	if ((scorched || rng.random() < REMNANT_CHANCE) && life > STERILE) return { ...settled, ecology: REMNANTS }
+	if (life < COMPLEX && rng.random() < ENGINEERED_CHANCE) return { ...settled, life: rng.randint({ min: 2, max: 8 }), ecology: ENGINEERED }
+	return { ...settled, ecology: life > STERILE ? _ecology({ rng, life, oxygen }) : NONE }
+}
+
+export const BIOSPHERE = { STAGES, STERILE, SAPIENCE, ECOLOGIES, NONE, ENGINEERED, HOMEWORLD, FACTORS, isTemperate, modifiers, chance, roll }

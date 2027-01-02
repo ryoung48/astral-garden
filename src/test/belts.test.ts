@@ -2,13 +2,13 @@ import { expect, test } from "vitest"
 import { ORBIT } from "@/model/orbit"
 import { BELTS } from "@/model/system/belts"
 import { ENTITIES } from "@/model/system/entities"
-import { GPU_TEST } from "@/test/gpu"
+import { SYSTEMS } from "@/test/systems"
 
-test("belts hold ice only past the snow line, where most are icy", async () => {
+test("belts hold ice only past the snow line, where most are icy", () => {
 	let broken = 0
 	let cold = 0
 	let icy = 0
-	for (const system of await GPU_TEST.systems({ seed: "starreach", systems: GPU_TEST.first(1500) })) {
+	for (const system of SYSTEMS.first({ seed: "starreach", count: 1500 })) {
 		const { belts, stars } = system
 		for (let belt = 0; belt < belts.count; belt++) {
 			const kelvin = ORBIT.kelvin(ENTITIES.sunOf({ system, entity: stars.count + belts.body[belt]! }))

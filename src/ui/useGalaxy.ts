@@ -13,12 +13,8 @@ export function useGalaxy() {
 
 	const generate = useCallback(async (next: GenerateParams) => {
 		setParams(next)
-		if (!("gpu" in navigator)) {
-			setError("Astral Garden builds its systems on the graphics card through WebGPU, which this browser does not offer. Try a recent Chrome, Edge or Safari.")
-			return
-		}
-		setError(null)
 		setBusy(true)
+		setError(null)
 		try {
 			setGalaxy(await GALAXY_WORKER.generate(next))
 		} catch (failure) {

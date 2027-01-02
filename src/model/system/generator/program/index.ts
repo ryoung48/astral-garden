@@ -1,4 +1,8 @@
+import { BIOSPHERE } from "@/model/biosphere"
+import { CLIMATE } from "@/model/climate"
 import { GASES } from "@/model/gases"
+import { GEOLOGY } from "@/model/geology"
+import { HABITABILITY } from "@/model/habitability"
 import type { Stage } from "@/model/system/generator/types"
 import { RANDOM } from "@/shared/random"
 import climate from "./shader/climate.wgsl?raw"
@@ -14,12 +18,30 @@ import worlds from "./shader/worlds.wgsl?raw"
 
 const HASHED_TEXT = /\bH\("([^"]+)"\)/g
 
-function _table(name: string, values: Float64Array): string {
-	return `const ${name} = array<f32, GASES>(${Array.from(values, (value) => value.toFixed(4)).join(", ")});`
+function _table(name: string, values: Float64Array | Int8Array): string {
+	const kind = values instanceof Float64Array ? "f32" : "i32"
+	return `const ${name} = array<${kind}, ${values.length}>(${values.join(", ")});`
 }
 
-const gases = [`const GASES = ${GASES.NAMES.length};`, _table("MOLAR", GASES.MOLAR), _table("BOILS", GASES.BOILS), _table("STEEP", GASES.STEEPNESS)].join("\n")
-const climates = [layout, random, planets, gases, climate, spin]
+const shared = [
+	`const GASES = ${GASES.NAMES.length};`,
+	`const HEAVY_DENSITY = ${GEOLOGY.HEAVY_DENSITY}; const LIGHT_DENSITY = ${GEOLOGY.LIGHT_DENSITY};`,
+	_table("MOLAR", GASES.MOLAR),
+	_table("BOILS", GASES.BOILS),
+	_table("STEEP", GASES.STEEPNESS),
+	_table("FREEZING", CLIMATE.FREEZING),
+	_table("BOILING", CLIMATE.BOILING),
+	_table("BOILING_SHIFT", CLIMATE.BOILING_SHIFT),
+	_table("CRITICAL", CLIMATE.CRITICAL),
+	_table("AIRED", BIOSPHERE.AIR_MODIFIER),
+	_table("BREATHED", BIOSPHERE.BREATHABLE_MODIFIER),
+	_table("WETTED", BIOSPHERE.LIQUID_MODIFIER),
+	_table("AIR_POINTS", HABITABILITY.AIR_MODIFIER),
+	_table("CLEAN_POINTS", HABITABILITY.CLEAN_MODIFIER),
+	_table("HAZARD_POINTS", HABITABILITY.HAZARD_MODIFIER),
+	_table("LIQUID_POINTS", HABITABILITY.LIQUID_MODIFIER),
+].join("\n")
+const climates = [layout, random, planets, shared, climate, spin]
 
 const PARTS: Record<Stage, string[]> = {
 	stars: [layout, random, pairs, stars],

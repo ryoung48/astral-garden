@@ -63,7 +63,6 @@ export const ATMOSPHERE = {
 	HIGH_OXYGEN,
 	GAS_MIX,
 	SULPHUR,
-	CODES,
 	codeOf,
 	hazardNames,
 }

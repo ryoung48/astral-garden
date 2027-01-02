@@ -20,4 +20,4 @@ function boiling({ chemistry, pressure }: BoilingParams): number {
 	return Math.max(FREEZING[chemistry]!, Math.min(CRITICAL[chemistry]!, boils))
 }
 
-export const CLIMATE = { BOILING_AWAY, FREEZING, boiling, blanket }
+export const CLIMATE = { BOILING, BOILING_SHIFT, CRITICAL, BOILING_AWAY, FREEZING, boiling, blanket }

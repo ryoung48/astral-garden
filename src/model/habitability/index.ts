@@ -74,4 +74,4 @@ function label(points: number): string {
 	return LABELS[rank(points)]!
 }
 
-export const HABITABILITY = { BASE, FACTORS, LABELS, modifiers, score, rank, label }
+export const HABITABILITY = { AIR_MODIFIER, CLEAN_MODIFIER, HAZARD_MODIFIER, LIQUID_MODIFIER, BASE, FACTORS, LABELS, modifiers, score, rank, label }

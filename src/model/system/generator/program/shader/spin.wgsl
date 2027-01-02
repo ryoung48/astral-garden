@@ -48,7 +48,7 @@ fn settleSpin(r: ptr<function, u32>, modifier: i32, period: f32, lock: i32, day:
 	return Spin(day * select(select(select(select(1.0, 1.5, roll == 5), 2.0, roll == 6), 3.0, roll == 7), 5.0, roll == 8), tilt, 0, modifier);
 }
 fn coreHeat(size: i32, dense: f32, moonSizes: i32, isMoon: bool) -> f32 {
-	let stress = f32(size) - sun.age + select(0.0, 1.0, isMoon) + select(select(0.0, -1.0, dense < 0.5), 2.0, dense > 1.0) + f32(moonSizes);
+	let stress = f32(size) - sun.age + select(0.0, 1.0, isMoon) + select(select(0.0, -1.0, dense < LIGHT_DENSITY), 2.0, dense > HEAVY_DENSITY) + f32(moonSizes);
 	let f = floor(stress);
 	return select(f * f, 0.0, stress < 1.0);
 }

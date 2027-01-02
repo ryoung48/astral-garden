@@ -1,5 +1,6 @@
 import { expect, test } from "vitest"
 import { ATMOSPHERE } from "@/model/atmosphere"
+import { BIOSPHERE } from "@/model/biosphere"
 import { HABITABILITY } from "@/model/habitability"
 import { PLANET } from "@/model/planet"
 import { SEISMOLOGY } from "@/model/seismology"
@@ -117,4 +118,29 @@ test("good worlds exist but are rare", () => {
 	const good = scores.filter((score) => score > 6).length / scores.length
 	expect(good).toBeGreaterThan(0)
 	expect(good).toBeLessThan(0.02)
+})
+
+test("the details explain the same life, heat and tides that the generator rolled", () => {
+	let wrong = 0
+	let checked = 0
+	for (const ref of worlds) {
+		const { worlds: table, row } = ENTITIES.rowOf(ref)
+		const at = (column: ArrayLike<number>) => column[row]!
+		const { residual, flexing, tides, surge } = SURVEY.quakes(ref)
+		const raised = tides.reduce((sum, { meters }) => sum + meters, 0)
+		if (at(table.kind) !== PLANET.JOVIAN && Math.abs(raised - surge) > 0.01 * Math.max(0.01, surge)) wrong++
+		if (!ENTITIES.isMoon(ref) && at(table.kind) !== PLANET.JOVIAN && flexing > 0) wrong++
+		if (residual < 0) wrong++
+		const age = ENTITIES.sunOf(ref).age
+		const habitat = { age, air: at(table.air), thickness: at(table.thickness), hazards: at(table.hazards), liquid: at(table.liquid) }
+		const warmth = { kelvin: at(table.kelvin), hottest: at(table.hottest), coldest: at(table.coldest) }
+		const points = at(table.luck) + BIOSPHERE.modifiers({ ...habitat, ...warmth }).reduce((sum, modifier) => sum + modifier, 0)
+		if (age < 0.1 || points < 2 || points > 8 || at(table.ecology) === BIOSPHERE.ENGINEERED || at(table.ecology) === BIOSPHERE.HOMEWORLD) continue
+		const suffocated = at(table.life) === 0 && at(table.air) === 3
+		if (suffocated) continue
+		checked++
+		if (at(table.life) !== points) wrong++
+	}
+	expect(wrong).toBe(0)
+	expect(checked).toBeGreaterThan(50)
 })

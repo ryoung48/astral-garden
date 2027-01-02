@@ -1,7 +1,3 @@
-const AIR_POINTS = array<i32, 7>(-8, -8, 0, -8, -10, -12, -12);
-const CLEAN_POINTS = array<i32, 9>(0, -3, -1, 0, -1, -3, -12, 0, 0);
-const HAZARD_POINTS = array<i32, 8>(-3, -1, -3, -3, -2, -1, -2, -4);
-const LIQUID_POINTS = array<i32, 14>(-4, -2, -2, -2, 0, 0, 0, 0, 0, -1, -2, -2, 0, 0);
 fn scoreOf(w: World) -> i32 {
 	var s = 10 + select(select(0, 1, w.size >= 9), -1, w.size <= 4);
 	s += select(AIR_POINTS[w.air], CLEAN_POINTS[w.thick], w.thick == 6 || w.air == 2);

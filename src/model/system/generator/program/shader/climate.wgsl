@@ -299,15 +299,9 @@ fn freezeOut(w: ptr<function, World>, o: Orbit, warmth0: vec3f) -> vec3f {
 	return warmth;
 }
 fn boiling(chem: i32, pressure: f32) -> f32 {
-	var freezing = 273.15; var boils = 373.15; var shift = 2.045e-4; var critical = 647.1;
-	if (chem == 2) { freezing = 195.4; boils = 239.8; shift = 3.561e-4; critical = 405.4; }
-	if (chem == 3) { freezing = 90.7; boils = 111.7; shift = 1.015e-3; critical = 190.6; }
-	let inverse = 1.0 / boils - shift * log(pressure);
-	return max(freezing, min(critical, select(BIG, 1.0 / inverse, inverse > 0.0)));
+	let inverse = 1.0 / BOILING[chem] - BOILING_SHIFT[chem] * log(pressure);
+	return max(FREEZING[chem], min(CRITICAL[chem], select(BIG, 1.0 / inverse, inverse > 0.0)));
 }
-const BREATHED = array<i32, 9>(0, -3, -2, 0, 2, 2, -5, 0, 0);
-const AIRED = array<i32, 7>(-6, -4, 0, -3, -5, -6, -5);
-const WETTED = array<i32, 14>(-4, -2, -2, -2, 0, 0, 1, 1, 1, 2, 2, 2, 0, -4);
 fn settle(r: ptr<function, u32>, world: World, orbit: Orbit, glow: f32) -> World {
 	var w = world;
 	var o = orbit;

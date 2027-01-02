@@ -65,4 +65,17 @@ function chance(habitat: Habitat): number {
 	return DICE.odds(3 - modifiers(habitat).reduce((sum, value) => sum + value, 0))
 }
 
-export const BIOSPHERE = { STAGES, SAPIENCE, ECOLOGIES, NONE, ENGINEERED, HOMEWORLD, FACTORS, modifiers, chance }
+export const BIOSPHERE = {
+	AIR_MODIFIER,
+	BREATHABLE_MODIFIER,
+	LIQUID_MODIFIER,
+	STAGES,
+	SAPIENCE,
+	ECOLOGIES,
+	NONE,
+	ENGINEERED,
+	HOMEWORLD,
+	FACTORS,
+	modifiers,
+	chance,
+}

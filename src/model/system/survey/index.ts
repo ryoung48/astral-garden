@@ -1,3 +1,4 @@
+import type { Habitat } from "@/model/biosphere/types"
 import { COLLISION } from "@/model/collision"
 import { CONTINENTS } from "@/model/continents"
 import type { Continents } from "@/model/continents/types"
@@ -106,6 +107,20 @@ function _bombarded(ref: EntityRef): boolean {
 	return false
 }
 
+function habitat(ref: EntityRef): Habitat {
+	const { worlds, row } = ENTITIES.rowOf(ref)
+	return {
+		age: ENTITIES.sunOf(ref).age,
+		air: worlds.air[row]!,
+		thickness: worlds.thickness[row]!,
+		hazards: worlds.hazards[row]!,
+		liquid: worlds.liquid[row]!,
+		kelvin: worlds.kelvin[row]!,
+		hottest: worlds.hottest[row]!,
+		coldest: worlds.coldest[row]!,
+	}
+}
+
 function setting(ref: EntityRef): Setting {
 	const { worlds, row } = ENTITIES.rowOf(ref)
 	const surge = worlds.surge[row]!
@@ -139,4 +154,4 @@ function faced(ref: EntityRef): number {
 	return stars.count + bodies.count + SURGES.facing({ bodies, moons, body: ENTITIES.bodyOf(ref), firstMoon, endMoon: firstMoon + own.length })
 }
 
-export const SURVEY = { quakes, kneading, continents, setting, habitability, faced }
+export const SURVEY = { quakes, kneading, continents, habitat, setting, habitability, faced }

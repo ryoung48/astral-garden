@@ -3,6 +3,7 @@ import { SYSTEM } from "@/model/system"
 import { DEPOSITS } from "@/model/system/deposits"
 import { DEPOSIT_TOTALS } from "@/model/system/deposits/totals"
 import { ENTITIES } from "@/model/system/entities"
+import { NATIVES } from "@/model/system/natives"
 import { SURVEY } from "@/model/system/survey"
 import { BOX } from "@/shared/box"
 import { SYSTEMS } from "@/test/systems"
@@ -22,7 +23,9 @@ test("a system's total adds up its station deposits and counts its worlds by hab
 		for (let entity = 0; entity < ENTITIES.count(system); entity++) {
 			const ref = { system, entity }
 			const score = SURVEY.habitability(ref)
-			if (score > 0) expected[DEPOSIT_TOTALS.KINDS + Math.min(score, 10) - 1]!++
+			const native = NATIVES.kindOf(ref)
+			if (native >= 0) expected[DEPOSIT_TOTALS.NATIVES_FROM + native]!++
+			if (score > 0 && native !== NATIVES.PRIMITIVES) expected[DEPOSIT_TOTALS.KINDS + Math.min(score, 10) - 1]!++
 			if (DEPOSITS.isHabitable(ref)) continue
 			for (const [resource, amount] of DEPOSITS.of(ref).entries()) expected[resource]! += amount
 		}
@@ -39,10 +42,15 @@ test("a resource row lists only what is there, in order, and is empty when nothi
 })
 
 test("worlds are listed most habitable first, each in the color of its score, and worlds at 0 are left out", () => {
-	expect(RESOURCE_ART.worlds(new Uint8Array(10))).toBeNull()
-	const { items } = RESOURCE_ART.worlds(Uint8Array.of(2, 0, 0, 0, 0, 0, 0, 1, 0, 0))!
+	expect(RESOURCE_ART.worlds({ scores: new Uint8Array(10), natives: new Uint8Array(2) })).toBeNull()
+	const { items } = RESOURCE_ART.worlds({ scores: Uint8Array.of(2, 0, 0, 0, 0, 0, 0, 1, 0, 0), natives: Uint8Array.of(0, 0) })!
 	expect(items.map(({ label, value }) => `${label}: ${value}`)).toEqual(["Worlds at habitability 8: 1", "Worlds at habitability 1: 2"])
 	expect(items.map(({ color }) => color)).toEqual([8, 1].map((at) => STAT_COLOR.css({ scale: "habitability", at })))
+})
+
+test("natives follow the worlds, primitives first", () => {
+	const { items } = RESOURCE_ART.worlds({ scores: Uint8Array.of(0, 0, 0, 0, 0, 0, 0, 1, 0, 0), natives: Uint8Array.of(1, 2) })!
+	expect(items.map(({ label, value }) => `${label}: ${value}`)).toEqual(["Worlds at habitability 8: 1", "Primitives: 1", "Pre-sapients: 2"])
 })
 
 test("a body's row counts itself by habitability and lists resources only where stations collect them", () => {
@@ -52,7 +60,9 @@ test("a body's row counts itself by habitability and lists resources only where 
 			const ref = { system, entity }
 			const score = SURVEY.habitability(ref)
 			const labels = RESOURCE_ART.body(ref)?.items.map(({ label, value }) => `${label}: ${value}`) ?? []
+			const native = NATIVES.kindOf(ref)
 			const world = score > 0 ? [`Worlds at habitability ${Math.min(score, 10)}: 1`] : []
+			if (native >= 0) world.push(native === NATIVES.PRIMITIVES ? "Primitives: 1" : "Pre-sapients: 1")
 			const held = DEPOSITS.isHabitable(ref) ? [] : (RESOURCE_ART.row(DEPOSITS.of(ref))?.items ?? []).map(({ label, value }) => `${label}: ${value}`)
 			expect(labels).toEqual([...world, ...held])
 			habitable += Number(DEPOSITS.isHabitable(ref))

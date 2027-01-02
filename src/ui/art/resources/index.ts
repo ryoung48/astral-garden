@@ -2,9 +2,10 @@ import { HABITABILITY } from "@/model/habitability"
 import { DEPOSITS } from "@/model/system/deposits"
 import type { Resource } from "@/model/system/deposits/catalog/types"
 import type { EntityRef } from "@/model/system/entities/types"
+import { NATIVES } from "@/model/system/natives"
 import { SURVEY } from "@/model/system/survey"
 import { TEXT } from "@/shared/text"
-import type { DrawParams, Entry, YieldRow } from "@/ui/art/resources/types"
+import type { DrawParams, Entry, WorldCounts, YieldRow } from "@/ui/art/resources/types"
 import { STAT_COLOR } from "@/ui/components/stat-color"
 import { TOKENS } from "@/ui/components/tokens"
 
@@ -24,6 +25,11 @@ const PATHS: Record<Resource, string> = {
 		"M10.5 2 H13.5 L14 4.6 L15.8 5.4 L18 4 L20 6 L18.6 8.2 L19.4 10 L22 10.5 V13.5 L19.4 14 L18.6 15.8 L20 18 L18 20 L15.8 18.6 L14 19.4 L13.5 22 H10.5 L10 19.4 L8.2 18.6 L6 20 L4 18 L5.4 15.8 L4.6 14 L2 13.5 V10.5 L4.6 10 L5.4 8.2 L4 6 L6 4 L8.2 5.4 L10 4.6 Z M12 8.6 A3.4 3.4 0 1 0 12 15.4 A3.4 3.4 0 1 0 12 8.6 Z",
 }
 const WORLD = "M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12 M3 9L8 10L11 13L9 16L10 21 M14 3L13 7L18 10L22 9 M21 14L17 13L14 16L16 21"
+const NATIVE_PATHS: Record<(typeof NATIVES.KINDS)[number], string> = {
+	primitives: "M2 20L12 4L22 20Z M9 20L12 14L15 20 M9 2L14 8 M15 2L10 8",
+	"pre-sapients":
+		"M12 12C9 12 6 16 6 18.5C6 22 9.5 21 12 21C14.5 21 18 22 18 18.5C18 16 15 12 12 12Z M4.5 9A2 2.5 0 1 0 4.5 14A2 2.5 0 1 0 4.5 9 M9 3A2 2.5 0 1 0 9 8A2 2.5 0 1 0 9 3 M15 3A2 2.5 0 1 0 15 8A2 2.5 0 1 0 15 3 M19.5 9A2 2.5 0 1 0 19.5 14A2 2.5 0 1 0 19.5 9",
+}
 const SHAPES = new Map<string, Path2D>()
 
 function _line(entries: Entry[]): YieldRow | null {
@@ -48,6 +54,10 @@ function _worlds(counts: ArrayLike<number>): Entry[] {
 	})).reverse()
 }
 
+function _natives(counts: ArrayLike<number>): Entry[] {
+	return NATIVES.KINDS.map((kind, at) => ({ path: NATIVE_PATHS[kind], color: STYLE.native, label: TEXT.capitalize(kind), amount: counts[at]! }))
+}
+
 function _resources(amounts: ArrayLike<number>): Entry[] {
 	return DEPOSITS.RESOURCES.map((resource, at) => ({
 		path: PATHS[resource],
@@ -61,14 +71,16 @@ function row(amounts: ArrayLike<number>): YieldRow | null {
 	return _line(_resources(amounts))
 }
 
-function worlds(counts: ArrayLike<number>): YieldRow | null {
-	return _line(_worlds(counts))
+function worlds({ scores, natives }: WorldCounts): YieldRow | null {
+	return _line([..._worlds(scores), ..._natives(natives)])
 }
 
 function body(ref: EntityRef): YieldRow | null {
 	const score = SURVEY.habitability(ref)
-	const counts = Array.from({ length: HABITABILITY.BASE }, (_, at) => Number(at + 1 === Math.min(score, HABITABILITY.BASE)))
-	return _line([..._worlds(counts), ...(DEPOSITS.isHabitable(ref) ? [] : _resources(DEPOSITS.of(ref)))])
+	const native = NATIVES.kindOf(ref)
+	const scores = Array.from({ length: HABITABILITY.BASE }, (_, at) => Number(at + 1 === Math.min(score, HABITABILITY.BASE)))
+	const natives = NATIVES.KINDS.map((_, kind) => Number(kind === native))
+	return _line([..._worlds(scores), ..._natives(natives), ...(DEPOSITS.isHabitable(ref) ? [] : _resources(DEPOSITS.of(ref)))])
 }
 
 function _shape(path: string): Path2D {

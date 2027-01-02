@@ -15,21 +15,11 @@ function _factors({ labels, modifiers }: FactorParams): StatInput[] {
 
 function _life(ref: EntityRef): Stat {
 	const { worlds, row } = ENTITIES.rowOf(ref)
-	const { age } = ENTITIES.sunOf(ref)
 	const ecology = worlds.ecology[row]!
 	const stage = worlds.life[row]!
 	const luck = worlds.luck[row]!
 	const tint: Tint = { scale: "life", at: stage }
-	const habitat = {
-		age,
-		air: worlds.air[row]!,
-		thickness: worlds.thickness[row]!,
-		hazards: worlds.hazards[row]!,
-		liquid: worlds.liquid[row]!,
-		kelvin: worlds.kelvin[row]!,
-		hottest: worlds.hottest[row]!,
-		coldest: worlds.coldest[row]!,
-	}
+	const habitat = SURVEY.habitat(ref)
 	return {
 		label: "Life",
 		value: TEXT.capitalize(BIOSPHERE.STAGES[stage]!),

@@ -1,5 +1,5 @@
 import { ATMOSPHERE } from "@/model/atmosphere"
-import type { Biosphere, EcologyParams, Habitat, LifeParams } from "@/model/biosphere/types"
+import type { Biosphere, EcologyParams, Habitat, LifeParams, Stage, TameParams } from "@/model/biosphere/types"
 import { MAKEUP } from "@/model/climate/makeup"
 import { DICE } from "@/shared/dice"
 
@@ -18,9 +18,12 @@ const STAGES = [
 ] as const
 const STERILE = 0
 const PREBIOTIC = 1
+const SIMPLE = 2
 const NEAR_SAPIENCE = 9
 const SAPIENCE = 10
 const COMPLEX = 7
+const SOCIAL = 8
+const LUCKIEST = 10
 const SIMPLEST_LARGE = 6
 
 const ECOLOGIES = ["none", "remnants", "engineered", "miscible", "hybrid", "immiscible", "homeworld"] as const
@@ -93,6 +96,25 @@ function _ecology({ rng, life, oxygen }: EcologyParams): number {
 	return MISCIBLE + rng.weighted(life < SIMPLEST_LARGE ? Float64Array.of(2, 1, 2) : Float64Array.of(1, 2, 2))
 }
 
+function _isGentle({ air, thickness }: Habitat): boolean {
+	return air === ATMOSPHERE.BREATHABLE && thickness < ATMOSPHERE.VERY_DENSE
+}
+
+function couldThink(habitat: Habitat): boolean {
+	const total = _total(habitat)
+	return _isGentle(habitat) && total >= SAPIENCE - LUCKIEST && total <= SAPIENCE
+}
+
+function awaken(habitat: Habitat): Stage {
+	return { life: SAPIENCE, luck: SAPIENCE - _total(habitat) }
+}
+
+function tame({ rng, habitat }: TameParams): Stage {
+	const total = _total(habitat)
+	const luck = rng.randint({ min: Math.max(0, SIMPLE - total), max: Math.max(0, SOCIAL - total) })
+	return { life: Math.min(SOCIAL, luck + total), luck }
+}
+
 function roll(params: LifeParams): Biosphere {
 	const { rng, air, thickness, hazards, age, scorched } = params
 	const breathable = air === ATMOSPHERE.BREATHABLE
@@ -103,8 +125,7 @@ function roll(params: LifeParams): Biosphere {
 	if (age < YOUNGEST) life = STERILE
 	if (life === STERILE && hazards & (ATMOSPHERE.BIOLOGIC | ATMOSPHERE.LOW_OXYGEN | ATMOSPHERE.HIGH_OXYGEN)) life = PREBIOTIC
 	const stripped = oxygen && life === STERILE && rng.random() <= STRIPPED_CHANCE
-	const gentle = oxygen && thickness < ATMOSPHERE.VERY_DENSE
-	if (life >= NEAR_SAPIENCE && !gentle) life = rng.randint({ min: 2, max: 8 })
+	if (life >= NEAR_SAPIENCE && !_isGentle(params)) life = rng.randint({ min: 2, max: 8 })
 	if (life >= SAPIENCE && rng.random() > 0.8) life = rng.randint({ min: 2, max: 8 })
 
 	const settled = { life, luck, air: stripped ? ATMOSPHERE.EXOTIC : air }
@@ -113,4 +134,23 @@ function roll(params: LifeParams): Biosphere {
 	return { ...settled, ecology: life > STERILE ? _ecology({ rng, life, oxygen }) : NONE }
 }
 
-export const BIOSPHERE = { STAGES, STERILE, SAPIENCE, ECOLOGIES, NONE, ENGINEERED, HOMEWORLD, FACTORS, isTemperate, modifiers, chance, roll }
+export const BIOSPHERE = {
+	STAGES,
+	STERILE,
+	NEAR_SAPIENCE,
+	SAPIENCE,
+	ECOLOGIES,
+	NONE,
+	REMNANTS,
+	ENGINEERED,
+	MISCIBLE,
+	HOMEWORLD,
+	FACTORS,
+	isTemperate,
+	modifiers,
+	chance,
+	couldThink,
+	awaken,
+	tame,
+	roll,
+}

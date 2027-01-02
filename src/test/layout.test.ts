@@ -31,7 +31,7 @@ const described = systems.flatMap((system) =>
 const worlds = described.filter(({ isWorld }) => isWorld)
 
 function rowsOf(system: System) {
-	return Array.from({ length: ENTITIES.count(system) }, (_, entity) => RESOURCE_ART.row({ amounts: DEPOSITS.of({ system, entity }) }))
+	return Array.from({ length: ENTITIES.count(system) }, (_, entity) => RESOURCE_ART.row(DEPOSITS.of({ system, entity })))
 }
 
 function stageOf(stars: Stars) {

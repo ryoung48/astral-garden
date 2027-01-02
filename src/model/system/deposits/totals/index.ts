@@ -1,11 +1,14 @@
+import { HABITABILITY } from "@/model/habitability"
 import { SYSTEM } from "@/model/system"
 import { DEPOSITS } from "@/model/system/deposits"
 import type { TotalsParams } from "@/model/system/deposits/totals/types"
 import { ENTITIES } from "@/model/system/entities"
 import { ROOM } from "@/model/system/room"
+import { SURVEY } from "@/model/system/survey"
 
 const KINDS = DEPOSITS.RESOURCES.length
-const STRIDE = KINDS + 1
+const SCORES = HABITABILITY.BASE
+const STRIDE = KINDS + SCORES
 
 function of({ seed, systems, homes }: TotalsParams): Uint16Array {
 	const capitals = new Set(homes)
@@ -15,11 +18,11 @@ function of({ seed, systems, homes }: TotalsParams): Uint16Array {
 	for (const [at, index] of systems.entries()) {
 		const system = SYSTEM.generate({ room, seed, system: index, capital: capitals.has(index) })
 		for (let entity = 0; entity < ENTITIES.count(system); entity++) {
-			if (DEPOSITS.isHabitable({ system, entity })) {
-				totals[at * STRIDE + KINDS]!++
-				continue
-			}
-			DEPOSITS.fill({ system, entity, amounts })
+			const ref = { system, entity }
+			const score = ENTITIES.isStar(ref) || ENTITIES.isBelt(ref) ? 0 : HABITABILITY.score(SURVEY.setting(ref))
+			if (score > 0) totals[at * STRIDE + KINDS + Math.min(score, SCORES) - 1]!++
+			if (DEPOSITS.isHabitable(ref)) continue
+			DEPOSITS.fill({ ...ref, amounts })
 			for (let resource = 0; resource < KINDS; resource++) totals[at * STRIDE + resource]! += amounts[resource]!
 		}
 	}

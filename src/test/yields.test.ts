@@ -1,39 +1,49 @@
 import { expect, test } from "vitest"
+import { HABITABILITY } from "@/model/habitability"
 import { SYSTEM } from "@/model/system"
 import { DEPOSITS } from "@/model/system/deposits"
 import { DEPOSIT_TOTALS } from "@/model/system/deposits/totals"
 import { ENTITIES } from "@/model/system/entities"
+import { SURVEY } from "@/model/system/survey"
 import { BOX } from "@/shared/box"
 import { SYSTEMS } from "@/test/systems"
 import { RESOURCE_ART } from "@/ui/art/resources"
+import { STAT_COLOR } from "@/ui/components/stat-color"
 import { LAYOUT } from "@/ui/system/layout"
 import { TAGS } from "@/ui/system/tags"
 
 const seed = "deposits"
 
-test("a system's total adds up its station deposits and counts its habitable worlds, capitals included", () => {
+test("a system's total adds up its station deposits and counts its worlds by habitability, capitals included", () => {
 	const systems = Int32Array.of(0, 5, 9)
 	const totals = DEPOSIT_TOTALS.of({ seed, systems, homes: Int32Array.of(5) })
 	for (const [at, index] of systems.entries()) {
 		const system = SYSTEM.generate({ seed, system: index, capital: index === 5 })
 		const expected = new Uint16Array(DEPOSIT_TOTALS.STRIDE)
 		for (let entity = 0; entity < ENTITIES.count(system); entity++) {
-			if (DEPOSITS.isHabitable({ system, entity })) {
-				expected[DEPOSIT_TOTALS.KINDS]!++
-				continue
-			}
-			for (const [resource, amount] of DEPOSITS.of({ system, entity }).entries()) expected[resource]! += amount
+			const ref = { system, entity }
+			const score = ENTITIES.isStar(ref) || ENTITIES.isBelt(ref) ? 0 : HABITABILITY.score(SURVEY.setting(ref))
+			if (score > 0) expected[DEPOSIT_TOTALS.KINDS + Math.min(score, 10) - 1]!++
+			if (DEPOSITS.isHabitable(ref)) continue
+			for (const [resource, amount] of DEPOSITS.of(ref).entries()) expected[resource]! += amount
 		}
 		expect(totals.subarray(at * DEPOSIT_TOTALS.STRIDE, (at + 1) * DEPOSIT_TOTALS.STRIDE)).toEqual(expected)
 	}
-	expect(totals[DEPOSIT_TOTALS.STRIDE + DEPOSIT_TOTALS.KINDS]).toBeGreaterThan(0)
+	expect(totals.subarray(DEPOSIT_TOTALS.STRIDE + DEPOSIT_TOTALS.KINDS, 2 * DEPOSIT_TOTALS.STRIDE).some((count) => count > 0)).toBe(true)
 })
 
 test("a resource row lists only what is there, in order, and is empty when nothing is", () => {
-	expect(RESOURCE_ART.row({ amounts: new Uint8Array(DEPOSIT_TOTALS.KINDS) })).toBeNull()
-	const row = RESOURCE_ART.row({ amounts: Uint8Array.of(3, 0, 12, 0, 0, 0, 0, 0, 0, 0), habitable: 1 })!
-	expect(row.items.map(({ label, value }) => `${label} ${value}`)).toEqual(["Energy 3", "Food 12", "Habitable worlds 1"])
+	expect(RESOURCE_ART.row(new Uint8Array(DEPOSIT_TOTALS.KINDS))).toBeNull()
+	const row = RESOURCE_ART.row(Uint8Array.of(3, 0, 12, 0, 0, 0, 0, 0, 0, 0))!
+	expect(row.items.map(({ label, value }) => `${label} ${value}`)).toEqual(["Energy 3", "Food 12"])
 	expect(row.items.at(-1)!.center).toBeLessThan(row.width)
+})
+
+test("worlds are listed most habitable first, each in the color of its score, and worlds at 0 are left out", () => {
+	expect(RESOURCE_ART.worlds(new Uint8Array(10))).toBeNull()
+	const { items } = RESOURCE_ART.worlds(Uint8Array.of(2, 0, 0, 0, 0, 0, 0, 1, 0, 0))!
+	expect(items.map(({ label, value }) => `${label}: ${value}`)).toEqual(["Habitability 8: 1", "Habitability 1: 2"])
+	expect(items.map(({ color }) => color)).toEqual([8, 1].map((at) => STAT_COLOR.css({ scale: "habitability", at })))
 })
 
 test("resource rows sit beside their own body, never over each other, and appear as the view zooms in", () => {
@@ -42,7 +52,7 @@ test("resource rows sit beside their own body, never over each other, and appear
 	let held = 0
 	for (const [index, system] of SYSTEMS.first({ seed, count: 200 }).entries()) {
 		const layout = LAYOUT.build({ system, index })
-		const rows = Array.from({ length: layout.count }, (_, entity) => RESOURCE_ART.row({ amounts: DEPOSITS.of({ system, entity }) }))
+		const rows = Array.from({ length: layout.count }, (_, entity) => RESOURCE_ART.row(DEPOSITS.of({ system, entity })))
 		const names = rows.map((_, entity) => ENTITIES.name({ system, entity }))
 		const place = (unit: number) => TAGS.place({ system, layout, names, rows, selected: 0, unit }).badges
 		const { left, right, top, bottom } = layout.bounds

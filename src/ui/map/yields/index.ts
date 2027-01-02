@@ -11,12 +11,17 @@ const STYLE = TOKENS.yields
 const { KINDS, STRIDE } = DEPOSIT_TOTALS
 const MOST_PER_BATCH = 256
 
+function _sum(amounts: Uint16Array): number {
+	return amounts.reduce((sum, amount) => sum + amount, 0)
+}
+
 function create({ canvas, galaxy, seed, onChange }: YieldsParams): Yields {
 	const { positions, homes, systemCount } = galaxy
 	const ctx = canvas.getContext("2d")!
 	const font = getComputedStyle(canvas).fontFamily
-	const rows = new Map<number, YieldRow | null>()
+	const rows = new Map<number, YieldRow[]>()
 	const richness = new Uint16Array(systemCount)
+	const worlds = new Uint16Array(systemCount)
 	let wanted: Set<number> | null = null
 	let asking = false
 	let disposed = false
@@ -28,8 +33,12 @@ function create({ canvas, galaxy, seed, onChange }: YieldsParams): Yields {
 		asking = false
 		for (const [at, system] of systems.entries()) {
 			const held = totals.subarray(at * STRIDE, (at + 1) * STRIDE)
-			rows.set(system, RESOURCE_ART.row({ amounts: held, habitable: held[KINDS]! }))
-			richness[system] = held.reduce((sum, amount) => sum + amount, 0)
+			rows.set(
+				system,
+				[RESOURCE_ART.row(held), RESOURCE_ART.worlds(held.subarray(KINDS))].filter((row) => row !== null),
+			)
+			richness[system] = _sum(held.subarray(0, KINDS))
+			worlds[system] = _sum(held.subarray(KINDS))
 		}
 		if (!disposed) onChange()
 	}
@@ -54,13 +63,20 @@ function create({ canvas, galaxy, seed, onChange }: YieldsParams): Yields {
 		}
 		const missing = near.filter((system) => !rows.has(system))
 		if (missing.length > 0 && !asking) ask(missing).catch((error) => console.error(error))
-		for (const system of near.sort((a, b) => richness[b]! - richness[a]! || a - b)) {
-			const row = rows.get(system)
-			if (!row) continue
-			const box = { x: x(system), y: y(system) + starPx / 2 + STYLE.offsetPx + STYLE.heightPx / 2, width: row.width, height: STYLE.heightPx }
-			if (occupied.some((other) => BOX.overlaps(box, other))) continue
+		for (const system of near.sort((a, b) => worlds[b]! - worlds[a]! || richness[b]! - richness[a]! || a - b)) {
+			const lines = rows.get(system)
+			if (!lines?.length) continue
+			const height = lines.length * STYLE.heightPx
+			const width = Math.max(...lines.map((line) => line.width))
+			const away = starPx / 2 + STYLE.offsetPx + height / 2
+			const box = [away, -away]
+				.map((offset) => ({ x: x(system), y: y(system) + offset, width, height }))
+				.find((place) => !occupied.some((other) => BOX.overlaps(place, other)))
+			if (!box) continue
 			occupied.push(box)
-			RESOURCE_ART.draw({ ctx, row, x: box.x - box.width / 2, y: box.y - box.height / 2, font })
+			for (const [at, row] of lines.entries()) {
+				RESOURCE_ART.draw({ ctx, row, x: box.x - row.width / 2, y: box.y - height / 2 + at * STYLE.heightPx, font })
+			}
 		}
 	}
 
